@@ -37,6 +37,11 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-gold: var(--gold);
   --color-gold-foreground: var(--gold-foreground);
+  --color-brand-pink: var(--brand-pink);
+  --color-brand-teal: var(--brand-teal);
+  --color-brand-green: var(--brand-green);
+  --color-brand-orange: var(--brand-orange);
+  --color-brand-sun: var(--brand-sun);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
@@ -81,8 +86,15 @@
   --primary: oklch(0.40 0.07 195);              /* deep teal */
   --primary-foreground: oklch(0.985 0.008 95);
   --primary-glow: oklch(0.62 0.12 190);         /* luminous teal */
-  --gold: oklch(0.78 0.13 75);                  /* warm gold */
+  --gold: oklch(0.80 0.16 78);                  /* warm gold (sun) */
   --gold-foreground: oklch(0.22 0.03 220);
+
+  /* Institutional brand spectrum (sun-petal palette) */
+  --brand-pink: oklch(0.62 0.22 0);             /* magenta petal */
+  --brand-teal: oklch(0.70 0.13 200);           /* cyan petal */
+  --brand-green: oklch(0.70 0.18 145);          /* green petal */
+  --brand-orange: oklch(0.75 0.17 55);          /* orange petal */
+  --brand-sun: oklch(0.84 0.17 85);             /* radiant yellow sun */
 
   --secondary: oklch(0.95 0.015 190);
   --secondary-foreground: oklch(0.30 0.05 200);
@@ -120,8 +132,12 @@
 
   /* Gradients & shadows */
   --gradient-primary: linear-gradient(135deg, var(--primary), var(--primary-glow));
-  --gradient-aurora: radial-gradient(ellipse at top left, color-mix(in oklab, var(--primary-glow) 35%, transparent), transparent 60%),
-                     radial-gradient(ellipse at bottom right, color-mix(in oklab, var(--gold) 30%, transparent), transparent 65%);
+  --gradient-sun: conic-gradient(from 0deg, var(--brand-pink), var(--brand-orange), var(--brand-sun), var(--brand-green), var(--brand-teal), var(--brand-pink));
+  --gradient-brand: linear-gradient(120deg, var(--brand-pink) 0%, var(--brand-orange) 28%, var(--brand-sun) 52%, var(--brand-green) 76%, var(--brand-teal) 100%);
+  --gradient-aurora: radial-gradient(ellipse at top left, color-mix(in oklab, var(--brand-teal) 28%, transparent), transparent 55%),
+                     radial-gradient(ellipse at top right, color-mix(in oklab, var(--brand-pink) 22%, transparent), transparent 55%),
+                     radial-gradient(ellipse at bottom right, color-mix(in oklab, var(--brand-sun) 28%, transparent), transparent 60%),
+                     radial-gradient(ellipse at bottom left, color-mix(in oklab, var(--brand-green) 22%, transparent), transparent 60%);
   --gradient-hero: linear-gradient(180deg, color-mix(in oklab, var(--background) 0%, transparent), color-mix(in oklab, var(--background) 90%, transparent));
   --shadow-elegant: 0 24px 60px -28px color-mix(in oklab, var(--primary) 40%, transparent);
   --shadow-soft: 0 8px 24px -12px color-mix(in oklab, var(--foreground) 18%, transparent);
@@ -198,6 +214,8 @@
 
 @layer utilities {
   .bg-gradient-primary { background-image: var(--gradient-primary); }
+  .bg-gradient-brand { background-image: var(--gradient-brand); }
+  .bg-gradient-sun { background-image: var(--gradient-sun); }
   .bg-gradient-aurora { background-image: var(--gradient-aurora); }
   .shadow-elegant { box-shadow: var(--shadow-elegant); }
   .shadow-soft { box-shadow: var(--shadow-soft); }
