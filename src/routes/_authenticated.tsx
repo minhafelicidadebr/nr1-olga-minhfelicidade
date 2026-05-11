@@ -1,0 +1,136 @@
+import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import logoFull from "@/assets/ifpt-logo-full.png";
+import logoMark from "@/assets/ifpt-mark.png";
+
+export const Route = createFileRoute("/_authenticated")({
+  component: AuthenticatedLayout,
+});
+
+const navItems = [
+  { to: "/dashboard", label: "Visão geral", icon: "◆" },
+  { to: "/cycles", label: "Ciclos COPSOQ", icon: "◐" },
+  { to: "/risk", label: "Matriz de risco", icon: "▲" },
+  { to: "/actions", label: "Plano de ação", icon: "✓" },
+  { to: "/documents", label: "Documentos", icon: "▤" },
+  { to: "/estrategia", label: "Sra. EstratégIA", icon: "✦" },
+] as const;
+
+function AuthenticatedLayout() {
+  const navigate = useNavigate();
+  const [ready, setReady] = useState(false);
+  const [email, setEmail] = useState<string>("");
+  const [orgName, setOrgName] = useState<string>("");
+
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!mounted) return;
+      if (!session) {
+        navigate({ to: "/login" });
+        return;
+      }
+      setEmail(session.user.email ?? "");
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("organization_id, organizations(name)")
+        .eq("id", session.user.id)
+        .maybeSingle();
+      const org = profile?.organizations as { name?: string } | null;
+      setOrgName(org?.name ?? "Sem organização");
+      setReady(true);
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
+      if (!session) navigate({ to: "/login" });
+    });
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [navigate]);
+
+  if (!ready) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-background">
+        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
+          Autenticando…
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative min-h-screen bg-background">
+      <div className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-40" aria-hidden />
+      <div className="relative flex min-h-screen">
+        <Sidebar orgName={orgName} email={email} />
+        <main className="flex-1 overflow-x-hidden">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function Sidebar({ orgName, email }: { orgName: string; email: string }) {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  return (
+    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-card/80 px-4 py-6 backdrop-blur lg:flex">
+      <Link to="/dashboard" className="flex items-center gap-2 px-2">
+        <img src={logoMark} alt="" className="h-9 w-9" />
+        <div className="leading-tight">
+          <p className="font-display text-sm font-semibold text-foreground">Felicidade NR-1</p>
+          <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Instituto FPT</p>
+        </div>
+      </Link>
+
+      <div className="mt-6 rounded-xl border border-border bg-background p-3">
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+          Organização
+        </p>
+        <p className="mt-0.5 truncate text-sm font-medium text-foreground">{orgName}</p>
+      </div>
+
+      <nav className="mt-6 space-y-1">
+        {navItems.map((item) => {
+          const active = path.startsWith(item.to);
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
+                active
+                  ? "bg-gradient-primary text-primary-foreground shadow-soft"
+                  : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+              }`}
+            >
+              <span aria-hidden className="text-base">
+                {item.icon}
+              </span>
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="mt-auto rounded-xl border border-border bg-background p-3">
+        <p className="truncate text-xs text-muted-foreground">{email}</p>
+        <button
+          onClick={async () => {
+            await supabase.auth.signOut();
+          }}
+          className="mt-2 w-full rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-secondary"
+        >
+          Sair
+        </button>
+        <Link to="/" className="mt-1 block text-center text-[11px] text-muted-foreground hover:text-foreground">
+          ← Voltar ao site
+        </Link>
+        <img src={logoFull} alt="" className="mt-3 h-6 w-auto opacity-70" />
+      </div>
+    </aside>
+  );
+}
