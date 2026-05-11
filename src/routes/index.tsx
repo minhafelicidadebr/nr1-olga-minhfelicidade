@@ -190,19 +190,19 @@ function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <a
-            href="#cta"
+          <Link
+            to="/login"
             className="hidden rounded-full border border-border bg-card/70 px-4 py-2 text-sm font-medium text-foreground backdrop-blur transition hover:bg-card md:inline-flex"
           >
             Entrar
-          </a>
-          <a
-            href="#cta"
+          </Link>
+          <Link
+            to="/login"
             className="inline-flex items-center gap-1.5 rounded-full bg-gradient-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95"
           >
-            Avaliação NR-1 gratuita
+            Acessar plataforma
             <span aria-hidden>→</span>
-          </a>
+          </Link>
         </div>
       </div>
     </header>
