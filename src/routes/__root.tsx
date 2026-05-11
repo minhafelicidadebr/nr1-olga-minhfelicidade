@@ -72,14 +72,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Felicidade OS · NR-1 SaaS do Instituto Felicidade Para Todos" },
+      { title: "Transforme bem-estar em vantagem competitiva mensurável." },
       {
         name: "description",
         content:
           "Plataforma SaaS NR-1 com COPSOQ II, IA Sra. EstratégIA, dashboards e PDFs auditáveis para gestão de riscos psicossociais conforme MTE 2026.",
       },
       { name: "author", content: "Instituto Felicidade Para Todos" },
-      { property: "og:title", content: "Felicidade OS · Ecossistema NR-1" },
+      { property: "og:title", content: "Transforme bem-estar em vantagem competitiva mensurável." },
       {
         property: "og:description",
         content:
@@ -87,6 +87,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Transforme bem-estar em vantagem competitiva mensurável." },
+      { name: "description", content: "Transforme bem-estar em
+vantagem competitiva mensurável.
+A primeira plataforma brasileira que une ciência da felicidade, conformidade NR-1 e impacto ESG em um ú" },
+      { property: "og:description", content: "Transforme bem-estar em
+vantagem competitiva mensurável.
+A primeira plataforma brasileira que une ciência da felicidade, conformidade NR-1 e impacto ESG em um ú" },
+      { name: "twitter:description", content: "Transforme bem-estar em
+vantagem competitiva mensurável.
+A primeira plataforma brasileira que une ciência da felicidade, conformidade NR-1 e impacto ESG em um ú" },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/a6a2a881-47ee-450e-987c-390b02778459" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/a6a2a881-47ee-450e-987c-390b02778459" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
