@@ -97,8 +97,8 @@ A primeira plataforma brasileira que une ciência da felicidade, conformidade NR
       { name: "twitter:description", content: "Transforme bem-estar em
 vantagem competitiva mensurável.
 A primeira plataforma brasileira que une ciência da felicidade, conformidade NR-1 e impacto ESG em um ú" },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/a6a2a881-47ee-450e-987c-390b02778459" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/a6a2a881-47ee-450e-987c-390b02778459" },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/fffe290f-4d9c-4cce-a78d-63772e55bd39" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/fffe290f-4d9c-4cce-a78d-63772e55bd39" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
