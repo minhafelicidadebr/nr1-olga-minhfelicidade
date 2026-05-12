@@ -1,1 +1,4 @@
 project_id = "dberrdzgmjakogofbqay"
+
+[functions.estrategia-chat]
+verify_jwt = true

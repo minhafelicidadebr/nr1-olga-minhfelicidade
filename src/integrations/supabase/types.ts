@@ -14,6 +14,62 @@ export type Database = {
   }
   public: {
     Tables: {
+      action_items: {
+        Row: {
+          control_level: string
+          created_at: string
+          cycle_id: string | null
+          description: string | null
+          dimension: string
+          due_date: string | null
+          evidence_url: string | null
+          id: string
+          organization_id: string
+          owner_name: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          control_level: string
+          created_at?: string
+          cycle_id?: string | null
+          description?: string | null
+          dimension: string
+          due_date?: string | null
+          evidence_url?: string | null
+          id?: string
+          organization_id: string
+          owner_name?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          control_level?: string
+          created_at?: string
+          cycle_id?: string | null
+          description?: string | null
+          dimension?: string
+          due_date?: string | null
+          evidence_url?: string | null
+          id?: string
+          organization_id?: string
+          owner_name?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "action_items_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "cycles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cycles: {
         Row: {
           closes_at: string | null
@@ -57,6 +113,93 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      estrategia_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          organization_id: string
+          role: string
+          sources: Json
+          thread_id: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          organization_id: string
+          role: string
+          sources?: Json
+          thread_id?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          organization_id?: string
+          role?: string
+          sources?: Json
+          thread_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      invitations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          cycle_id: string
+          expires_at: string | null
+          id: string
+          max_uses: number
+          organization_id: string
+          token: string
+          unit_id: string | null
+          uses: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          cycle_id: string
+          expires_at?: string | null
+          id?: string
+          max_uses?: number
+          organization_id: string
+          token?: string
+          unit_id?: string | null
+          uses?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          cycle_id?: string
+          expires_at?: string | null
+          id?: string
+          max_uses?: number
+          organization_id?: string
+          token?: string
+          unit_id?: string | null
+          uses?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invitations_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invitations_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
             referencedColumns: ["id"]
           },
         ]
@@ -119,6 +262,112 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      responses: {
+        Row: {
+          answers: Json
+          cycle_id: string
+          id: string
+          invitation_id: string | null
+          submitted_at: string
+          unit_id: string | null
+        }
+        Insert: {
+          answers: Json
+          cycle_id: string
+          id?: string
+          invitation_id?: string | null
+          submitted_at?: string
+          unit_id?: string | null
+        }
+        Update: {
+          answers?: Json
+          cycle_id?: string
+          id?: string
+          invitation_id?: string | null
+          submitted_at?: string
+          unit_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "responses_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "responses_invitation_id_fkey"
+            columns: ["invitation_id"]
+            isOneToOne: false
+            referencedRelation: "invitations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "responses_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      risk_scores: {
+        Row: {
+          computed_at: string
+          cycle_id: string
+          dimension: string
+          id: string
+          mean_score: number
+          n_responses: number
+          organization_id: string
+          probability: number
+          risk_level: number
+          severity: number
+          unit_id: string | null
+        }
+        Insert: {
+          computed_at?: string
+          cycle_id: string
+          dimension: string
+          id?: string
+          mean_score: number
+          n_responses: number
+          organization_id: string
+          probability: number
+          risk_level: number
+          severity: number
+          unit_id?: string | null
+        }
+        Update: {
+          computed_at?: string
+          cycle_id?: string
+          dimension?: string
+          id?: string
+          mean_score?: number
+          n_responses?: number
+          organization_id?: string
+          probability?: number
+          risk_level?: number
+          severity?: number
+          unit_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "risk_scores_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "risk_scores_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
             referencedColumns: ["id"]
           },
         ]
@@ -195,6 +444,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      compute_cycle_risk: { Args: { _cycle_id: string }; Returns: number }
       current_org: { Args: never; Returns: string }
       has_any_role: {
         Args: {
@@ -211,6 +461,24 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      invitation_lookup: {
+        Args: { _token: string }
+        Returns: {
+          cycle_id: string
+          cycle_name: string
+          expired: boolean
+          instrument: Database["public"]["Enums"]["cycle_instrument"]
+          invitation_id: string
+          organization_name: string
+          unit_id: string
+          unit_name: string
+          uses_remaining: number
+        }[]
+      }
+      submit_response: {
+        Args: { _answers: Json; _token: string }
+        Returns: string
       }
     }
     Enums: {
