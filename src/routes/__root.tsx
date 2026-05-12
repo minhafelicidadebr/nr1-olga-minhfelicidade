@@ -91,8 +91,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "Transforme bem-estar em vantagem competitiva mensurável. A primeira plataforma brasileira que une ciência da felicidade, conformidade NR-1 e impacto ESG em um único ecossistema." },
       { property: "og:description", content: "Transforme bem-estar em vantagem competitiva mensurável. A primeira plataforma brasileira que une ciência da felicidade, conformidade NR-1 e impacto ESG em um único ecossistema." },
       { name: "twitter:description", content: "Transforme bem-estar em vantagem competitiva mensurável. A primeira plataforma brasileira que une ciência da felicidade, conformidade NR-1 e impacto ESG em um único ecossistema." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/fffe290f-4d9c-4cce-a78d-63772e55bd39" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/fffe290f-4d9c-4cce-a78d-63772e55bd39" },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/2097f3b0-4190-4bbf-9396-05b83c7d8613" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/2097f3b0-4190-4bbf-9396-05b83c7d8613" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
