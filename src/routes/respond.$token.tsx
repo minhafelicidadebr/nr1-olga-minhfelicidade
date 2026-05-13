@@ -106,17 +106,7 @@ function RespondPage() {
   if (lookup.uses_remaining <= 0) return <Centered tone="error">Cota deste convite esgotada.</Centered>;
 
   if (done) {
-    return (
-      <Centered tone="success">
-        <div className="text-center">
-          <p className="font-display text-2xl font-semibold text-foreground">Resposta registrada anonimamente.</p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Obrigado por contribuir com a saúde mental no trabalho. Sua resposta é confidencial e
-            agregada com mínimo de 5 pessoas (k-anonimato).
-          </p>
-        </div>
-      </Centered>
-    );
+    return <CompletionScreen />;
   }
 
   return (
