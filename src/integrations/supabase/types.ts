@@ -208,25 +208,40 @@ export type Database = {
         Row: {
           cnpj: string | null
           created_at: string
+          headcount: number
           id: string
+          instrument: Database["public"]["Enums"]["cycle_instrument"]
+          invite_code: string | null
           name: string
           plan: string
+          sector: string | null
+          sectors: string[]
           updated_at: string
         }
         Insert: {
           cnpj?: string | null
           created_at?: string
+          headcount?: number
           id?: string
+          instrument?: Database["public"]["Enums"]["cycle_instrument"]
+          invite_code?: string | null
           name: string
           plan?: string
+          sector?: string | null
+          sectors?: string[]
           updated_at?: string
         }
         Update: {
           cnpj?: string | null
           created_at?: string
+          headcount?: number
           id?: string
+          instrument?: Database["public"]["Enums"]["cycle_instrument"]
+          invite_code?: string | null
           name?: string
           plan?: string
+          sector?: string | null
+          sectors?: string[]
           updated_at?: string
         }
         Relationships: []
@@ -238,6 +253,8 @@ export type Database = {
           id: string
           locale: string
           organization_id: string | null
+          persona: string | null
+          sector: string | null
           updated_at: string
         }
         Insert: {
@@ -246,6 +263,8 @@ export type Database = {
           id: string
           locale?: string
           organization_id?: string | null
+          persona?: string | null
+          sector?: string | null
           updated_at?: string
         }
         Update: {
@@ -254,6 +273,8 @@ export type Database = {
           id?: string
           locale?: string
           organization_id?: string | null
+          persona?: string | null
+          sector?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -446,6 +467,14 @@ export type Database = {
     Functions: {
       compute_cycle_risk: { Args: { _cycle_id: string }; Returns: number }
       current_org: { Args: never; Returns: string }
+      find_org_by_invite_code: {
+        Args: { _code: string }
+        Returns: {
+          id: string
+          name: string
+          sectors: string[]
+        }[]
+      }
       has_any_role: {
         Args: {
           _org_id: string
@@ -476,6 +505,10 @@ export type Database = {
           uses_remaining: number
         }[]
       }
+      join_org_by_invite_code: {
+        Args: { _code: string; _persona: string; _sector: string }
+        Returns: string
+      }
       submit_response: {
         Args: { _answers: Json; _token: string }
         Returns: string
@@ -483,7 +516,11 @@ export type Database = {
     }
     Enums: {
       app_role: "owner" | "admin" | "dpo" | "manager" | "viewer" | "respondent"
-      cycle_instrument: "copsoq_short" | "copsoq_medium" | "copsoq_long"
+      cycle_instrument:
+        | "copsoq_short"
+        | "copsoq_medium"
+        | "copsoq_long"
+        | "copsoq_iii_brasil"
       cycle_status: "draft" | "open" | "closed" | "archived"
     }
     CompositeTypes: {
@@ -613,7 +650,12 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["owner", "admin", "dpo", "manager", "viewer", "respondent"],
-      cycle_instrument: ["copsoq_short", "copsoq_medium", "copsoq_long"],
+      cycle_instrument: [
+        "copsoq_short",
+        "copsoq_medium",
+        "copsoq_long",
+        "copsoq_iii_brasil",
+      ],
       cycle_status: ["draft", "open", "closed", "archived"],
     },
   },
