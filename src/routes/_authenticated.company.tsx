@@ -1,0 +1,327 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Copy, Share2, Building2, Users, X, Check, Plus, Save } from "lucide-react";
+
+type Search = { welcome?: string; code?: string };
+
+export const Route = createFileRoute("/_authenticated/company")({
+  validateSearch: (s: Record<string, unknown>): Search => ({
+    welcome: typeof s.welcome === "string" ? s.welcome : undefined,
+    code: typeof s.code === "string" ? s.code : undefined,
+  }),
+  component: CompanyPage,
+});
+
+type Org = {
+  id: string;
+  name: string;
+  cnpj: string | null;
+  sector: string | null;
+  headcount: number;
+  sectors: string[];
+  invite_code: string | null;
+  instrument: "copsoq_short" | "copsoq_medium" | "copsoq_long" | "copsoq_iii_brasil";
+};
+
+const INSTRUMENTS = [
+  { id: "copsoq_short", name: "COPSOQ II — Versão Curta", q: "41 questões", t: "~8min", desc: "Triagem rápida em 26 dimensões. Ideal para diagnósticos iniciais e monitoramento contínuo." },
+  { id: "copsoq_medium", name: "COPSOQ II — Versão Média", q: "76 questões", t: "~18min", desc: "Avaliação completa em 29 dimensões. Referência internacional para saúde ocupacional." },
+  { id: "copsoq_long", name: "COPSOQ II — Versão Longa", q: "118 questões", t: "~30min", desc: "Avaliação aprofundada em 35 dimensões. Inclui stress somático, cognitivo e conflito família/trabalho." },
+  { id: "copsoq_iii_brasil", name: "COPSOQ III — Padrão Brasil", q: "51 questões", t: "~15min", desc: "Versão adaptada e validada para empresas brasileiras com 20 dimensões (Bounassar, 2024)." },
+] as const;
+
+function CompanyPage() {
+  const search = Route.useSearch();
+  const qc = useQueryClient();
+  const [showWelcome, setShowWelcome] = useState(search.welcome === "1");
+
+  const { data: org, isLoading } = useQuery({
+    queryKey: ["company"],
+    queryFn: async () => {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("organization_id")
+        .maybeSingle();
+      if (!profile?.organization_id) return null;
+      const { data, error } = await supabase
+        .from("organizations")
+        .select("id, name, cnpj, sector, headcount, sectors, invite_code, instrument")
+        .eq("id", profile.organization_id)
+        .single();
+      if (error) throw error;
+      return data as Org;
+    },
+  });
+
+  const { data: memberCount } = useQuery({
+    queryKey: ["company-members", org?.id],
+    enabled: !!org?.id,
+    queryFn: async () => {
+      const { count } = await supabase
+        .from("profiles")
+        .select("*", { count: "exact", head: true })
+        .eq("organization_id", org!.id);
+      return count ?? 0;
+    },
+  });
+
+  const [name, setName] = useState("");
+  const [cnpj, setCnpj] = useState("");
+  const [sector, setSector] = useState("");
+  const [headcount, setHeadcount] = useState<number>(0);
+  const [sectors, setSectors] = useState<string[]>([]);
+  const [newSector, setNewSector] = useState("");
+  const [instrument, setInstrument] = useState<Org["instrument"]>("copsoq_medium");
+  const [copied, setCopied] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    if (!org) return;
+    setName(org.name);
+    setCnpj(org.cnpj ?? "");
+    setSector(org.sector ?? "");
+    setHeadcount(org.headcount ?? 0);
+    setSectors(org.sectors ?? []);
+    setInstrument(org.instrument);
+  }, [org]);
+
+  const save = useMutation({
+    mutationFn: async () => {
+      if (!org) return;
+      const { error } = await supabase
+        .from("organizations")
+        .update({ name, cnpj: cnpj || null, sector: sector || null, headcount, sectors, instrument })
+        .eq("id", org.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["company"] });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2200);
+    },
+  });
+
+  const code = org?.invite_code ?? search.code ?? "";
+
+  function copyCode() {
+    if (!code) return;
+    navigator.clipboard.writeText(code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  }
+
+  function shareCode() {
+    if (!code) return;
+    const url = `${window.location.origin}/signup/collaborator?code=${code}`;
+    if (navigator.share) {
+      navigator.share({ title: "Código de convite Felicidade NR-1", text: code, url }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    }
+  }
+
+  function addSector() {
+    const s = newSector.trim();
+    if (!s) return;
+    if (sectors.includes(s)) return;
+    setSectors([...sectors, s]);
+    setNewSector("");
+  }
+
+  if (isLoading) return <div className="px-6 py-10 text-sm text-muted-foreground">Carregando…</div>;
+  if (!org)
+    return (
+      <div className="px-6 py-10 text-sm text-muted-foreground">
+        Sua conta ainda não está vinculada a uma organização.
+      </div>
+    );
+
+  return (
+    <div className="px-6 py-10 sm:px-10">
+      {showWelcome && (
+        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-success/40 bg-success/10 p-4">
+          <Check className="mt-0.5 h-5 w-5 text-success" />
+          <div className="flex-1">
+            <p className="font-display font-semibold text-foreground">Bem-vindo(a) à Felicidade NR-1!</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Sua organização foi criada. Compartilhe o código abaixo com gestores e colaboradores
+              para começarem a participar da avaliação COPSOQ.
+            </p>
+          </div>
+          <button onClick={() => setShowWelcome(false)} className="text-muted-foreground hover:text-foreground">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      <header>
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">Configurar Empresa</p>
+        <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight text-foreground">
+          Gerencie os dados da organização e convide colaboradores
+        </h1>
+      </header>
+
+      {/* Invite code card */}
+      <section className="mt-8 rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/10 to-transparent p-6 shadow-soft">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="font-display text-base font-semibold text-foreground">🔑 Código de Convite</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Compartilhe com gestores e colaboradores para ingressar na plataforma
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button onClick={copyCode} className="rounded-xl border border-border bg-card p-2 text-foreground transition hover:bg-secondary" title="Copiar">
+              {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
+            </button>
+            <button onClick={shareCode} className="rounded-xl border border-border bg-card p-2 text-foreground transition hover:bg-secondary" title="Compartilhar">
+              <Share2 className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+        <div className="mt-4 rounded-2xl border border-border bg-background p-6 text-center">
+          <p className="font-display text-4xl font-bold tracking-[0.4em] text-primary">{code}</p>
+        </div>
+        <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <Users className="h-3.5 w-3.5" /> {memberCount ?? 0} membro(s) vinculado(s)
+          </span>
+          <span>Compartilhe este código para vincular novos membros</span>
+        </div>
+      </section>
+
+      {/* Company data */}
+      <section className="mt-6 rounded-3xl border border-border bg-card p-6 shadow-soft">
+        <div className="mb-4 flex items-center gap-2">
+          <Building2 className="h-4 w-4 text-primary" />
+          <h2 className="font-display font-semibold text-foreground">Dados da Empresa</h2>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Inp label="Razão Social" value={name} onChange={setName} />
+          <Inp label="CNPJ" value={cnpj} onChange={setCnpj} placeholder="00.000.000/0001-00" />
+          <Inp label="Setor" value={sector} onChange={setSector} placeholder="Bem-Estar" />
+          <Inp
+            label="Número estimado de colaboradores"
+            type="number"
+            value={String(headcount)}
+            onChange={(v) => setHeadcount(Number(v) || 0)}
+            hint="Funcionários que responderão ao questionário COPSOQ"
+          />
+        </div>
+      </section>
+
+      {/* Sectors */}
+      <section className="mt-6 rounded-3xl border border-border bg-card p-6 shadow-soft">
+        <h2 className="font-display font-semibold text-foreground">Setores da Empresa</h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Setores que os colaboradores poderão selecionar ao registrar-se
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {sectors.map((s) => (
+            <span key={s} className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+              {s}
+              <button onClick={() => setSectors(sectors.filter((x) => x !== s))} className="text-primary/70 hover:text-primary">
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+          {sectors.length === 0 && <span className="text-xs text-muted-foreground">Nenhum setor cadastrado.</span>}
+        </div>
+        <div className="mt-3 flex gap-2">
+          <input
+            value={newSector}
+            onChange={(e) => setNewSector(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addSector())}
+            placeholder="Nome do setor"
+            className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+          />
+          <button onClick={addSector} className="inline-flex items-center gap-1 rounded-xl bg-gradient-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+            <Plus className="h-4 w-4" /> Adicionar
+          </button>
+        </div>
+      </section>
+
+      {/* Instrument selection */}
+      <section className="mt-6 rounded-3xl border border-border bg-card p-6 shadow-soft">
+        <h2 className="font-display font-semibold text-foreground">Questionário Aplicado</h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Selecione o instrumento que será aplicado aos colaboradores. Esta escolha define a base
+          metodológica dos scores psicométricos.
+        </p>
+        <ul className="mt-4 space-y-3">
+          {INSTRUMENTS.map((opt) => {
+            const active = instrument === opt.id;
+            return (
+              <li key={opt.id}>
+                <button
+                  type="button"
+                  onClick={() => setInstrument(opt.id)}
+                  className={`w-full rounded-2xl border p-4 text-left transition ${
+                    active ? "border-primary bg-primary/5 shadow-soft" : "border-border bg-background hover:border-primary/40"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className={`grid h-5 w-5 place-items-center rounded-full border ${active ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>
+                        {active ? "✓" : ""}
+                      </span>
+                      <p className="font-display text-sm font-semibold text-foreground">{opt.name}</p>
+                    </div>
+                    <span className="text-[11px] text-muted-foreground">{opt.q} · {opt.t}</span>
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">{opt.desc}</p>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <div className="sticky bottom-4 mt-6 flex items-center justify-end gap-3 rounded-2xl border border-border bg-card/95 p-4 shadow-elegant backdrop-blur">
+        {saved && <span className="text-xs text-success">✓ Salvo</span>}
+        {save.error && <span className="text-xs text-destructive">{(save.error as Error).message}</span>}
+        <button
+          onClick={() => save.mutate()}
+          disabled={save.isPending}
+          className="inline-flex items-center gap-2 rounded-full bg-gradient-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-elegant disabled:opacity-50"
+        >
+          <Save className="h-4 w-4" /> {save.isPending ? "Salvando…" : "Salvar Configurações"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Inp({
+  label,
+  value,
+  onChange,
+  type = "text",
+  placeholder,
+  hint,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  type?: string;
+  placeholder?: string;
+  hint?: string;
+}) {
+  return (
+    <label className="block">
+      <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{label}</span>
+      <input
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="mt-1.5 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/30"
+      />
+      {hint && <span className="mt-1 block text-[11px] text-muted-foreground">{hint}</span>}
+    </label>
+  );
+}
