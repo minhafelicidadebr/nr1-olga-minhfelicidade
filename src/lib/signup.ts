@@ -73,7 +73,7 @@ export async function joinOrgByCode(code: string, persona: "manager" | "collabor
   const { data, error } = await supabase.rpc("join_org_by_invite_code", {
     _code: code,
     _persona: persona,
-    _sector: sector ?? null,
+    _sector: sector ?? "",
   });
   if (error) {
     if (/invalid_code/.test(error.message)) throw new Error("Código de empresa inválido.");
