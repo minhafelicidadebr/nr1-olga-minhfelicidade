@@ -9,17 +9,27 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SignupRouteImport } from './routes/signup'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SignupSstRouteImport } from './routes/signup.sst'
+import { Route as SignupManagerRouteImport } from './routes/signup.manager'
+import { Route as SignupCollaboratorRouteImport } from './routes/signup.collaborator'
 import { Route as RespondTokenRouteImport } from './routes/respond.$token'
 import { Route as AuthenticatedRiskRouteImport } from './routes/_authenticated.risk'
 import { Route as AuthenticatedEstrategiaRouteImport } from './routes/_authenticated.estrategia'
 import { Route as AuthenticatedDocumentsRouteImport } from './routes/_authenticated.documents'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated.dashboard'
 import { Route as AuthenticatedCyclesRouteImport } from './routes/_authenticated.cycles'
+import { Route as AuthenticatedCompanyRouteImport } from './routes/_authenticated.company'
 import { Route as AuthenticatedActionsRouteImport } from './routes/_authenticated.actions'
 
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -33,6 +43,21 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const SignupSstRoute = SignupSstRouteImport.update({
+  id: '/sst',
+  path: '/sst',
+  getParentRoute: () => SignupRoute,
+} as any)
+const SignupManagerRoute = SignupManagerRouteImport.update({
+  id: '/manager',
+  path: '/manager',
+  getParentRoute: () => SignupRoute,
+} as any)
+const SignupCollaboratorRoute = SignupCollaboratorRouteImport.update({
+  id: '/collaborator',
+  path: '/collaborator',
+  getParentRoute: () => SignupRoute,
 } as any)
 const RespondTokenRoute = RespondTokenRouteImport.update({
   id: '/respond/$token',
@@ -64,6 +89,11 @@ const AuthenticatedCyclesRoute = AuthenticatedCyclesRouteImport.update({
   path: '/cycles',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedCompanyRoute = AuthenticatedCompanyRouteImport.update({
+  id: '/company',
+  path: '/company',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedActionsRoute = AuthenticatedActionsRouteImport.update({
   id: '/actions',
   path: '/actions',
@@ -73,84 +103,122 @@ const AuthenticatedActionsRoute = AuthenticatedActionsRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/signup': typeof SignupRouteWithChildren
   '/actions': typeof AuthenticatedActionsRoute
+  '/company': typeof AuthenticatedCompanyRoute
   '/cycles': typeof AuthenticatedCyclesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/documents': typeof AuthenticatedDocumentsRoute
   '/estrategia': typeof AuthenticatedEstrategiaRoute
   '/risk': typeof AuthenticatedRiskRoute
   '/respond/$token': typeof RespondTokenRoute
+  '/signup/collaborator': typeof SignupCollaboratorRoute
+  '/signup/manager': typeof SignupManagerRoute
+  '/signup/sst': typeof SignupSstRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/signup': typeof SignupRouteWithChildren
   '/actions': typeof AuthenticatedActionsRoute
+  '/company': typeof AuthenticatedCompanyRoute
   '/cycles': typeof AuthenticatedCyclesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/documents': typeof AuthenticatedDocumentsRoute
   '/estrategia': typeof AuthenticatedEstrategiaRoute
   '/risk': typeof AuthenticatedRiskRoute
   '/respond/$token': typeof RespondTokenRoute
+  '/signup/collaborator': typeof SignupCollaboratorRoute
+  '/signup/manager': typeof SignupManagerRoute
+  '/signup/sst': typeof SignupSstRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/login': typeof LoginRoute
+  '/signup': typeof SignupRouteWithChildren
   '/_authenticated/actions': typeof AuthenticatedActionsRoute
+  '/_authenticated/company': typeof AuthenticatedCompanyRoute
   '/_authenticated/cycles': typeof AuthenticatedCyclesRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/documents': typeof AuthenticatedDocumentsRoute
   '/_authenticated/estrategia': typeof AuthenticatedEstrategiaRoute
   '/_authenticated/risk': typeof AuthenticatedRiskRoute
   '/respond/$token': typeof RespondTokenRoute
+  '/signup/collaborator': typeof SignupCollaboratorRoute
+  '/signup/manager': typeof SignupManagerRoute
+  '/signup/sst': typeof SignupSstRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/login'
+    | '/signup'
     | '/actions'
+    | '/company'
     | '/cycles'
     | '/dashboard'
     | '/documents'
     | '/estrategia'
     | '/risk'
     | '/respond/$token'
+    | '/signup/collaborator'
+    | '/signup/manager'
+    | '/signup/sst'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
+    | '/signup'
     | '/actions'
+    | '/company'
     | '/cycles'
     | '/dashboard'
     | '/documents'
     | '/estrategia'
     | '/risk'
     | '/respond/$token'
+    | '/signup/collaborator'
+    | '/signup/manager'
+    | '/signup/sst'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/login'
+    | '/signup'
     | '/_authenticated/actions'
+    | '/_authenticated/company'
     | '/_authenticated/cycles'
     | '/_authenticated/dashboard'
     | '/_authenticated/documents'
     | '/_authenticated/estrategia'
     | '/_authenticated/risk'
     | '/respond/$token'
+    | '/signup/collaborator'
+    | '/signup/manager'
+    | '/signup/sst'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   LoginRoute: typeof LoginRoute
+  SignupRoute: typeof SignupRouteWithChildren
   RespondTokenRoute: typeof RespondTokenRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -171,6 +239,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/signup/sst': {
+      id: '/signup/sst'
+      path: '/sst'
+      fullPath: '/signup/sst'
+      preLoaderRoute: typeof SignupSstRouteImport
+      parentRoute: typeof SignupRoute
+    }
+    '/signup/manager': {
+      id: '/signup/manager'
+      path: '/manager'
+      fullPath: '/signup/manager'
+      preLoaderRoute: typeof SignupManagerRouteImport
+      parentRoute: typeof SignupRoute
+    }
+    '/signup/collaborator': {
+      id: '/signup/collaborator'
+      path: '/collaborator'
+      fullPath: '/signup/collaborator'
+      preLoaderRoute: typeof SignupCollaboratorRouteImport
+      parentRoute: typeof SignupRoute
     }
     '/respond/$token': {
       id: '/respond/$token'
@@ -214,6 +303,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCyclesRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/company': {
+      id: '/_authenticated/company'
+      path: '/company'
+      fullPath: '/company'
+      preLoaderRoute: typeof AuthenticatedCompanyRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/actions': {
       id: '/_authenticated/actions'
       path: '/actions'
@@ -226,6 +322,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteChildren {
   AuthenticatedActionsRoute: typeof AuthenticatedActionsRoute
+  AuthenticatedCompanyRoute: typeof AuthenticatedCompanyRoute
   AuthenticatedCyclesRoute: typeof AuthenticatedCyclesRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDocumentsRoute: typeof AuthenticatedDocumentsRoute
@@ -235,6 +332,7 @@ interface AuthenticatedRouteChildren {
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedActionsRoute: AuthenticatedActionsRoute,
+  AuthenticatedCompanyRoute: AuthenticatedCompanyRoute,
   AuthenticatedCyclesRoute: AuthenticatedCyclesRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDocumentsRoute: AuthenticatedDocumentsRoute,
@@ -246,22 +344,28 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
   AuthenticatedRouteChildren,
 )
 
+interface SignupRouteChildren {
+  SignupCollaboratorRoute: typeof SignupCollaboratorRoute
+  SignupManagerRoute: typeof SignupManagerRoute
+  SignupSstRoute: typeof SignupSstRoute
+}
+
+const SignupRouteChildren: SignupRouteChildren = {
+  SignupCollaboratorRoute: SignupCollaboratorRoute,
+  SignupManagerRoute: SignupManagerRoute,
+  SignupSstRoute: SignupSstRoute,
+}
+
+const SignupRouteWithChildren =
+  SignupRoute._addFileChildren(SignupRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   LoginRoute: LoginRoute,
+  SignupRoute: SignupRouteWithChildren,
   RespondTokenRoute: RespondTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

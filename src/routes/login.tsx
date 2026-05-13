@@ -88,6 +88,10 @@ function LoginPage() {
                 key={m}
                 type="button"
                 onClick={() => {
+                  if (m === "signup") {
+                    navigate({ to: "/signup" });
+                    return;
+                  }
                   setMode(m);
                   setError(null);
                   setInfo(null);

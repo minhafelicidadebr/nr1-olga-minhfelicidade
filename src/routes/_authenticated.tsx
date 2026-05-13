@@ -10,6 +10,7 @@ export const Route = createFileRoute("/_authenticated")({
 
 const navItems = [
   { to: "/dashboard", label: "Visão geral", icon: "◆" },
+  { to: "/company", label: "Empresa", icon: "▣" },
   { to: "/cycles", label: "Ciclos COPSOQ", icon: "◐" },
   { to: "/risk", label: "Matriz de risco", icon: "▲" },
   { to: "/actions", label: "Plano de ação", icon: "✓" },
