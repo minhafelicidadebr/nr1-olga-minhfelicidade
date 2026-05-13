@@ -220,3 +220,144 @@ function translate(msg: string) {
   if (/exhausted/.test(msg)) return "Cota deste convite esgotada.";
   return "Não foi possível registrar sua resposta. Tente novamente.";
 }
+
+function CompletionScreen() {
+  const fired = useRef(false);
+  useEffect(() => {
+    if (fired.current) return;
+    fired.current = true;
+    const duration = 2400;
+    const end = Date.now() + duration;
+    const colors = ["#f59e0b", "#fbbf24", "#fde68a", "#10b981", "#3b82f6"];
+    (function frame() {
+      confetti({ particleCount: 4, angle: 60, spread: 70, origin: { x: 0 }, colors });
+      confetti({ particleCount: 4, angle: 120, spread: 70, origin: { x: 1 }, colors });
+      if (Date.now() < end) requestAnimationFrame(frame);
+    })();
+    confetti({ particleCount: 140, spread: 100, origin: { y: 0.4 }, colors });
+  }, []);
+
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-background">
+      <div className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-60" aria-hidden />
+      <div className="relative mx-auto max-w-3xl px-6 py-16">
+        <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-gradient-primary shadow-elegant">
+          <Trophy className="h-10 w-10 text-primary-foreground" />
+        </div>
+
+        <h1 className="mt-8 text-center font-display text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
+          Parabéns, <span className="text-primary">Colaborador!</span> 🎉
+        </h1>
+        <p className="mx-auto mt-3 max-w-xl text-center text-sm text-muted-foreground sm:text-base">
+          Sua participação é fundamental para construir um ambiente de trabalho mais saudável e humano.
+        </p>
+
+        <section className="mt-10 rounded-3xl border border-primary/30 bg-card/80 p-6 shadow-elegant backdrop-blur sm:p-8">
+          <div className="flex items-start gap-4">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+              <Heart className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="font-display text-sm font-semibold text-primary">Uma mensagem de Felicidade para Todos</p>
+              <p className="mt-2 text-base text-foreground">
+                Cada resposta nos ajuda a entender melhor como podemos cuidar de{" "}
+                <strong className="text-primary">você</strong>.{" "}
+                <strong className="text-primary">Felicidade para Todos</strong> acredita que o
+                florescimento humano é o verdadeiro motor da excelência organizacional.
+              </p>
+              <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-success">
+                <ShieldCheck className="h-3.5 w-3.5" /> Suas respostas são 100% anônimas e protegidas por LGPD
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <h2 className="mt-12 flex items-center justify-center gap-2 text-center font-display text-xl font-semibold text-foreground">
+          <Gift className="h-5 w-5 text-primary" /> Você desbloqueou acesso exclusivo!{" "}
+          <Sparkles className="h-5 w-5 text-primary" />
+        </h2>
+
+        <div className="mt-6 grid gap-4">
+          <UnlockCard
+            tag="Para Você"
+            tagTone="primary"
+            icon={<Heart className="h-5 w-5" />}
+            title="A Ciência da Felicidade"
+            sub="Ferramenta do Florescimento Humano"
+            desc="Fundamentos históricos, frameworks científicos e os grandes arquitetos do bem-estar humano."
+            href="https://edtech-da-felicidade.lovable.app/"
+          />
+          <UnlockCard
+            tag="Para Sua Família"
+            tagTone="success"
+            icon={<Star className="h-5 w-5" />}
+            title="Bem-Estar para Adolescentes"
+            sub="Baseado no curso de Yale"
+            desc="A aula mais popular de Yale. Gratuita, gamificada e com tutoria de IA. Para você e sua família."
+            href="https://curso-felicidade-adolescentes-yale.lovable.app/"
+          />
+        </div>
+
+        <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 rounded-full bg-gradient-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95"
+          >
+            Voltar à Página Principal <span aria-hidden>→</span>
+          </Link>
+          <button
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            className="rounded-full border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground transition hover:bg-secondary"
+          >
+            Explorar depois
+          </button>
+        </div>
+
+        <footer className="mt-10 text-center text-[11px] text-muted-foreground">
+          Instituto Felicidade Para Todos · LGPD · k-anonimato ≥ 5
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+function UnlockCard({
+  tag,
+  tagTone,
+  icon,
+  title,
+  sub,
+  desc,
+  href,
+}: {
+  tag: string;
+  tagTone: "primary" | "success";
+  icon: React.ReactNode;
+  title: string;
+  sub: string;
+  desc: string;
+  href: string;
+}) {
+  const tone = tagTone === "primary" ? "bg-primary/10 text-primary border-primary/30" : "bg-success/10 text-success border-success/30";
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group flex items-start gap-4 rounded-2xl border border-border bg-card p-5 shadow-soft transition hover:border-primary/40 hover:shadow-elegant"
+    >
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+        {icon}
+      </span>
+      <div className="flex-1">
+        <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold ${tone}`}>
+          {tag}
+        </span>
+        <p className="mt-1.5 font-display text-base font-semibold text-foreground">{title}</p>
+        <p className="text-xs font-medium text-primary">{sub}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{desc}</p>
+      </div>
+      <ExternalLink className="h-4 w-4 text-muted-foreground transition group-hover:text-primary" />
+    </a>
+  );
+}
