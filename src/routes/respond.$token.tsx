@@ -1,7 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import confetti from "canvas-confetti";
 import { supabase } from "@/integrations/supabase/client";
 import logoFull from "@/assets/ifpt-logo-full.png";
+import { Heart, Trophy, Sparkles, Star, ExternalLink, ShieldCheck, Gift } from "lucide-react";
 
 export const Route = createFileRoute("/respond/$token")({
   head: () => ({
