@@ -13,6 +13,7 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SignupSstRouteImport } from './routes/signup.sst'
 import { Route as RespondTokenRouteImport } from './routes/respond.$token'
 import { Route as AuthenticatedRiskRouteImport } from './routes/_authenticated.risk'
 import { Route as AuthenticatedEstrategiaRouteImport } from './routes/_authenticated.estrategia'
@@ -39,6 +40,11 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const SignupSstRoute = SignupSstRouteImport.update({
+  id: '/sst',
+  path: '/sst',
+  getParentRoute: () => SignupRoute,
 } as any)
 const RespondTokenRoute = RespondTokenRouteImport.update({
   id: '/respond/$token',
@@ -79,7 +85,7 @@ const AuthenticatedActionsRoute = AuthenticatedActionsRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/signup': typeof SignupRoute
+  '/signup': typeof SignupRouteWithChildren
   '/actions': typeof AuthenticatedActionsRoute
   '/cycles': typeof AuthenticatedCyclesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -87,11 +93,12 @@ export interface FileRoutesByFullPath {
   '/estrategia': typeof AuthenticatedEstrategiaRoute
   '/risk': typeof AuthenticatedRiskRoute
   '/respond/$token': typeof RespondTokenRoute
+  '/signup/sst': typeof SignupSstRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
-  '/signup': typeof SignupRoute
+  '/signup': typeof SignupRouteWithChildren
   '/actions': typeof AuthenticatedActionsRoute
   '/cycles': typeof AuthenticatedCyclesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -99,13 +106,14 @@ export interface FileRoutesByTo {
   '/estrategia': typeof AuthenticatedEstrategiaRoute
   '/risk': typeof AuthenticatedRiskRoute
   '/respond/$token': typeof RespondTokenRoute
+  '/signup/sst': typeof SignupSstRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/login': typeof LoginRoute
-  '/signup': typeof SignupRoute
+  '/signup': typeof SignupRouteWithChildren
   '/_authenticated/actions': typeof AuthenticatedActionsRoute
   '/_authenticated/cycles': typeof AuthenticatedCyclesRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
@@ -113,6 +121,7 @@ export interface FileRoutesById {
   '/_authenticated/estrategia': typeof AuthenticatedEstrategiaRoute
   '/_authenticated/risk': typeof AuthenticatedRiskRoute
   '/respond/$token': typeof RespondTokenRoute
+  '/signup/sst': typeof SignupSstRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -127,6 +136,7 @@ export interface FileRouteTypes {
     | '/estrategia'
     | '/risk'
     | '/respond/$token'
+    | '/signup/sst'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -139,6 +149,7 @@ export interface FileRouteTypes {
     | '/estrategia'
     | '/risk'
     | '/respond/$token'
+    | '/signup/sst'
   id:
     | '__root__'
     | '/'
@@ -152,13 +163,14 @@ export interface FileRouteTypes {
     | '/_authenticated/estrategia'
     | '/_authenticated/risk'
     | '/respond/$token'
+    | '/signup/sst'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   LoginRoute: typeof LoginRoute
-  SignupRoute: typeof SignupRoute
+  SignupRoute: typeof SignupRouteWithChildren
   RespondTokenRoute: typeof RespondTokenRoute
 }
 
@@ -191,6 +203,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/signup/sst': {
+      id: '/signup/sst'
+      path: '/sst'
+      fullPath: '/signup/sst'
+      preLoaderRoute: typeof SignupSstRouteImport
+      parentRoute: typeof SignupRoute
     }
     '/respond/$token': {
       id: '/respond/$token'
@@ -266,13 +285,34 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
   AuthenticatedRouteChildren,
 )
 
+interface SignupRouteChildren {
+  SignupSstRoute: typeof SignupSstRoute
+}
+
+const SignupRouteChildren: SignupRouteChildren = {
+  SignupSstRoute: SignupSstRoute,
+}
+
+const SignupRouteWithChildren =
+  SignupRoute._addFileChildren(SignupRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   LoginRoute: LoginRoute,
-  SignupRoute: SignupRoute,
+  SignupRoute: SignupRouteWithChildren,
   RespondTokenRoute: RespondTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
