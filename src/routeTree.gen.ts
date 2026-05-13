@@ -14,6 +14,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SignupSstRouteImport } from './routes/signup.sst'
+import { Route as SignupManagerRouteImport } from './routes/signup.manager'
 import { Route as RespondTokenRouteImport } from './routes/respond.$token'
 import { Route as AuthenticatedRiskRouteImport } from './routes/_authenticated.risk'
 import { Route as AuthenticatedEstrategiaRouteImport } from './routes/_authenticated.estrategia'
@@ -44,6 +45,11 @@ const IndexRoute = IndexRouteImport.update({
 const SignupSstRoute = SignupSstRouteImport.update({
   id: '/sst',
   path: '/sst',
+  getParentRoute: () => SignupRoute,
+} as any)
+const SignupManagerRoute = SignupManagerRouteImport.update({
+  id: '/manager',
+  path: '/manager',
   getParentRoute: () => SignupRoute,
 } as any)
 const RespondTokenRoute = RespondTokenRouteImport.update({
@@ -93,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/estrategia': typeof AuthenticatedEstrategiaRoute
   '/risk': typeof AuthenticatedRiskRoute
   '/respond/$token': typeof RespondTokenRoute
+  '/signup/manager': typeof SignupManagerRoute
   '/signup/sst': typeof SignupSstRoute
 }
 export interface FileRoutesByTo {
@@ -106,6 +113,7 @@ export interface FileRoutesByTo {
   '/estrategia': typeof AuthenticatedEstrategiaRoute
   '/risk': typeof AuthenticatedRiskRoute
   '/respond/$token': typeof RespondTokenRoute
+  '/signup/manager': typeof SignupManagerRoute
   '/signup/sst': typeof SignupSstRoute
 }
 export interface FileRoutesById {
@@ -121,6 +129,7 @@ export interface FileRoutesById {
   '/_authenticated/estrategia': typeof AuthenticatedEstrategiaRoute
   '/_authenticated/risk': typeof AuthenticatedRiskRoute
   '/respond/$token': typeof RespondTokenRoute
+  '/signup/manager': typeof SignupManagerRoute
   '/signup/sst': typeof SignupSstRoute
 }
 export interface FileRouteTypes {
@@ -136,6 +145,7 @@ export interface FileRouteTypes {
     | '/estrategia'
     | '/risk'
     | '/respond/$token'
+    | '/signup/manager'
     | '/signup/sst'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -149,6 +159,7 @@ export interface FileRouteTypes {
     | '/estrategia'
     | '/risk'
     | '/respond/$token'
+    | '/signup/manager'
     | '/signup/sst'
   id:
     | '__root__'
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/_authenticated/estrategia'
     | '/_authenticated/risk'
     | '/respond/$token'
+    | '/signup/manager'
     | '/signup/sst'
   fileRoutesById: FileRoutesById
 }
@@ -209,6 +221,13 @@ declare module '@tanstack/react-router' {
       path: '/sst'
       fullPath: '/signup/sst'
       preLoaderRoute: typeof SignupSstRouteImport
+      parentRoute: typeof SignupRoute
+    }
+    '/signup/manager': {
+      id: '/signup/manager'
+      path: '/manager'
+      fullPath: '/signup/manager'
+      preLoaderRoute: typeof SignupManagerRouteImport
       parentRoute: typeof SignupRoute
     }
     '/respond/$token': {
@@ -286,10 +305,12 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 )
 
 interface SignupRouteChildren {
+  SignupManagerRoute: typeof SignupManagerRoute
   SignupSstRoute: typeof SignupSstRoute
 }
 
 const SignupRouteChildren: SignupRouteChildren = {
+  SignupManagerRoute: SignupManagerRoute,
   SignupSstRoute: SignupSstRoute,
 }
 
