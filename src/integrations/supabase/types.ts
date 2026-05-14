@@ -117,6 +117,51 @@ export type Database = {
           },
         ]
       }
+      documents: {
+        Row: {
+          byte_size: number
+          created_at: string
+          cycle_id: string | null
+          generated_by: string | null
+          id: string
+          kind: Database["public"]["Enums"]["document_kind"]
+          metadata: Json
+          organization_id: string
+          sha256: string
+          storage_path: string
+          title: string
+          version: number
+        }
+        Insert: {
+          byte_size?: number
+          created_at?: string
+          cycle_id?: string | null
+          generated_by?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["document_kind"]
+          metadata?: Json
+          organization_id: string
+          sha256: string
+          storage_path: string
+          title: string
+          version?: number
+        }
+        Update: {
+          byte_size?: number
+          created_at?: string
+          cycle_id?: string | null
+          generated_by?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["document_kind"]
+          metadata?: Json
+          organization_id?: string
+          sha256?: string
+          storage_path?: string
+          title?: string
+          version?: number
+        }
+        Relationships: []
+      }
       estrategia_messages: {
         Row: {
           content: string
@@ -509,6 +554,14 @@ export type Database = {
         Args: { _code: string; _persona: string; _sector: string }
         Returns: string
       }
+      next_document_version: {
+        Args: {
+          _cycle: string
+          _kind: Database["public"]["Enums"]["document_kind"]
+          _org: string
+        }
+        Returns: number
+      }
       submit_response: {
         Args: { _answers: Json; _token: string }
         Returns: string
@@ -522,6 +575,12 @@ export type Database = {
         | "copsoq_long"
         | "copsoq_iii_brasil"
       cycle_status: "draft" | "open" | "closed" | "archived"
+      document_kind:
+        | "drps"
+        | "plano_acao"
+        | "ra_nr1"
+        | "pgr_nr1"
+        | "inventario_riscos"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -657,6 +716,13 @@ export const Constants = {
         "copsoq_iii_brasil",
       ],
       cycle_status: ["draft", "open", "closed", "archived"],
+      document_kind: [
+        "drps",
+        "plano_acao",
+        "ra_nr1",
+        "pgr_nr1",
+        "inventario_riscos",
+      ],
     },
   },
 } as const
