@@ -249,6 +249,77 @@ export type Database = {
           },
         ]
       }
+      kb_chunks: {
+        Row: {
+          content: string
+          created_at: string
+          document_id: string
+          embedding: string | null
+          heading: string | null
+          id: string
+          ord: number
+          tokens: number
+          tsv: unknown
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          document_id: string
+          embedding?: string | null
+          heading?: string | null
+          id?: string
+          ord: number
+          tokens?: number
+          tsv?: unknown
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          document_id?: string
+          embedding?: string | null
+          heading?: string | null
+          id?: string
+          ord?: number
+          tokens?: number
+          tsv?: unknown
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kb_chunks_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "kb_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kb_documents: {
+        Row: {
+          created_at: string
+          id: string
+          source_key: string
+          title: string
+          url: string
+          version: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          source_key: string
+          title: string
+          url: string
+          version?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          source_key?: string
+          title?: string
+          url?: string
+          version?: string | null
+        }
+        Relationships: []
+      }
       organizations: {
         Row: {
           cnpj: string | null
@@ -554,6 +625,19 @@ export type Database = {
         Args: { _code: string; _persona: string; _sector: string }
         Returns: string
       }
+      kb_chunks_pending_embeddings: { Args: never; Returns: number }
+      match_kb_chunks: {
+        Args: { match_count?: number; query_embedding: string }
+        Returns: {
+          chunk_id: string
+          content: string
+          document_id: string
+          heading: string
+          similarity: number
+          source_title: string
+          source_url: string
+        }[]
+      }
       next_document_version: {
         Args: {
           _cycle: string
@@ -561,6 +645,18 @@ export type Database = {
           _org: string
         }
         Returns: number
+      }
+      search_kb_chunks_text: {
+        Args: { match_count?: number; q: string }
+        Returns: {
+          chunk_id: string
+          content: string
+          document_id: string
+          heading: string
+          similarity: number
+          source_title: string
+          source_url: string
+        }[]
       }
       submit_response: {
         Args: { _answers: Json; _token: string }
