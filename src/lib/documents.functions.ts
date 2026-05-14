@@ -67,15 +67,14 @@ export const generateDocument = createServerFn({ method: "POST" })
 
     // Next version
     const { data: ver } = await supabase.rpc("next_document_version", {
-      _org: orgId, _kind: data.kind, _cycle: data.cycleId ?? null,
+      _org: orgId, _kind: data.kind, _cycle: (data.cycleId ?? null) as any,
     });
     const version = (ver as number) ?? 1;
 
     const { bytes, sha256 } = await buildPdf({
       kind: data.kind,
-      organization: { name: org.name, cnpj: org.cnpj, sector: org.sector },
-      cycle: cycle ? { name: cycle.name, instrument: cycle.instrument, opens_at: cycle.opens_at, closes_at: cycle.closes_at } : null,
       organization: { name: org.name, cnpj: org.cnpj ?? null, sector: org.sector ?? null },
+      cycle: cycle ? { name: cycle.name, instrument: cycle.instrument, opens_at: cycle.opens_at, closes_at: cycle.closes_at } : null,
       riskRows: (risks ?? []).map((r: any) => ({
         dimension: r.dimension,
         mean_score: Number(r.mean_score),
