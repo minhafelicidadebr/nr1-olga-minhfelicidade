@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import logoFull from "@/assets/ifpt-logo-full.png";
 import { ShieldCheck, Users, UserCircle2, ArrowRight } from "lucide-react";
 
-export const Route = createFileRoute("/signup")({
+export const Route = createFileRoute("/signup/")({
   head: () => ({
     meta: [
       { title: "Criar conta · Felicidade NR-1" },
