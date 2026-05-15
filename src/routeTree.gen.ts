@@ -18,6 +18,7 @@ import { Route as SignupManagerRouteImport } from './routes/signup.manager'
 import { Route as SignupCollaboratorRouteImport } from './routes/signup.collaborator'
 import { Route as RespondTokenRouteImport } from './routes/respond.$token'
 import { Route as AuthenticatedRiskRouteImport } from './routes/_authenticated.risk'
+import { Route as AuthenticatedExecutiveRouteImport } from './routes/_authenticated.executive'
 import { Route as AuthenticatedEstrategiaRouteImport } from './routes/_authenticated.estrategia'
 import { Route as AuthenticatedDocumentsRouteImport } from './routes/_authenticated.documents'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated.dashboard'
@@ -69,6 +70,11 @@ const AuthenticatedRiskRoute = AuthenticatedRiskRouteImport.update({
   path: '/risk',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedExecutiveRoute = AuthenticatedExecutiveRouteImport.update({
+  id: '/executive',
+  path: '/executive',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedEstrategiaRoute = AuthenticatedEstrategiaRouteImport.update({
   id: '/estrategia',
   path: '/estrategia',
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/documents': typeof AuthenticatedDocumentsRoute
   '/estrategia': typeof AuthenticatedEstrategiaRoute
+  '/executive': typeof AuthenticatedExecutiveRoute
   '/risk': typeof AuthenticatedRiskRoute
   '/respond/$token': typeof RespondTokenRoute
   '/signup/collaborator': typeof SignupCollaboratorRoute
@@ -126,6 +133,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/documents': typeof AuthenticatedDocumentsRoute
   '/estrategia': typeof AuthenticatedEstrategiaRoute
+  '/executive': typeof AuthenticatedExecutiveRoute
   '/risk': typeof AuthenticatedRiskRoute
   '/respond/$token': typeof RespondTokenRoute
   '/signup/collaborator': typeof SignupCollaboratorRoute
@@ -144,6 +152,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/documents': typeof AuthenticatedDocumentsRoute
   '/_authenticated/estrategia': typeof AuthenticatedEstrategiaRoute
+  '/_authenticated/executive': typeof AuthenticatedExecutiveRoute
   '/_authenticated/risk': typeof AuthenticatedRiskRoute
   '/respond/$token': typeof RespondTokenRoute
   '/signup/collaborator': typeof SignupCollaboratorRoute
@@ -162,6 +171,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/documents'
     | '/estrategia'
+    | '/executive'
     | '/risk'
     | '/respond/$token'
     | '/signup/collaborator'
@@ -178,6 +188,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/documents'
     | '/estrategia'
+    | '/executive'
     | '/risk'
     | '/respond/$token'
     | '/signup/collaborator'
@@ -195,6 +206,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/documents'
     | '/_authenticated/estrategia'
+    | '/_authenticated/executive'
     | '/_authenticated/risk'
     | '/respond/$token'
     | '/signup/collaborator'
@@ -275,6 +287,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRiskRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/executive': {
+      id: '/_authenticated/executive'
+      path: '/executive'
+      fullPath: '/executive'
+      preLoaderRoute: typeof AuthenticatedExecutiveRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/estrategia': {
       id: '/_authenticated/estrategia'
       path: '/estrategia'
@@ -327,6 +346,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDocumentsRoute: typeof AuthenticatedDocumentsRoute
   AuthenticatedEstrategiaRoute: typeof AuthenticatedEstrategiaRoute
+  AuthenticatedExecutiveRoute: typeof AuthenticatedExecutiveRoute
   AuthenticatedRiskRoute: typeof AuthenticatedRiskRoute
 }
 
@@ -337,6 +357,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDocumentsRoute: AuthenticatedDocumentsRoute,
   AuthenticatedEstrategiaRoute: AuthenticatedEstrategiaRoute,
+  AuthenticatedExecutiveRoute: AuthenticatedExecutiveRoute,
   AuthenticatedRiskRoute: AuthenticatedRiskRoute,
 }
 
