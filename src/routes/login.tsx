@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { createOrgForSST } from "@/lib/signup";
 import logoFull from "@/assets/ifpt-logo-full.png";
 
 export const Route = createFileRoute("/login")({
@@ -153,20 +154,7 @@ function LoginPage() {
 }
 
 async function provisionOrganization(name: string) {
-  const { data: org, error: orgErr } = await supabase
-    .from("organizations")
-    .insert({ name: name || "Minha organização" })
-    .select()
-    .single();
-  if (orgErr || !org) throw orgErr ?? new Error("Falha ao criar organização.");
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error("Sessão ausente.");
-
-  await supabase.from("profiles").update({ organization_id: org.id }).eq("id", user.id);
-  await supabase.from("user_roles").insert({ user_id: user.id, organization_id: org.id, role: "owner" });
+  await createOrgForSST({ name: name || "Minha organização", instrument: "copsoq_short" });
 }
 
 function translateAuthError(msg: string) {
