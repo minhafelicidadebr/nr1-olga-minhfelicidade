@@ -46,8 +46,8 @@ export async function createOrgForSST(opts: {
 }) {
   const { data, error } = await supabase.rpc("create_sst_organization", {
     _name: opts.name,
-    _cnpj: opts.cnpj || null,
-    _sector: opts.sector || null,
+    _cnpj: opts.cnpj || undefined,
+    _sector: opts.sector || undefined,
     _instrument: opts.instrument,
   });
   const org = data?.[0];
