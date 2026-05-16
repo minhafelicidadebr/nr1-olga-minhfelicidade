@@ -582,6 +582,18 @@ export type Database = {
     }
     Functions: {
       compute_cycle_risk: { Args: { _cycle_id: string }; Returns: number }
+      create_sst_organization: {
+        Args: {
+          _cnpj?: string
+          _instrument?: Database["public"]["Enums"]["cycle_instrument"]
+          _name: string
+          _sector?: string
+        }
+        Returns: {
+          id: string
+          invite_code: string
+        }[]
+      }
       current_org: { Args: never; Returns: string }
       find_org_by_invite_code: {
         Args: { _code: string }
