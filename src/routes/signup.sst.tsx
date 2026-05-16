@@ -41,21 +41,22 @@ function SignupSST() {
     if (password !== confirm) return setError("As senhas não conferem.");
     if (!accept) return setError("Você precisa aceitar os termos.");
     setLoading(true);
+    // Persist pending org first — guarantees provisioning even if auth confirmation flow interferes
+    setPendingProvision({ kind: "org", name: orgName, cnpj, sector, instrument });
     try {
       const r = await signUpUser({ email, password, fullName, persona: "sst", sector });
-      if (r.session) {
-        const org = await createOrgForSST({ name: orgName, cnpj, sector, instrument });
-        nav({ to: "/company", search: { welcome: "1", code: org.invite_code ?? "" } });
-      } else {
-        // Email confirmation required path: try sign-in then provision
-        const { data: signed, error: e2 } = await supabase.auth.signInWithPassword({ email, password });
-        if (e2 || !signed.session) {
-          setInfo("Confirme seu e-mail e faça login para concluir o cadastro da empresa.");
-        } else {
-          const org = await createOrgForSST({ name: orgName, cnpj, sector, instrument });
-          nav({ to: "/company", search: { welcome: "1", code: org.invite_code ?? "" } });
-        }
+      let session = r.session;
+      if (!session) {
+        const { data: signed } = await supabase.auth.signInWithPassword({ email, password });
+        session = signed.session;
       }
+      if (!session) {
+        setInfo("Conta criada. Faça login para concluir o cadastro da empresa — seus dados estão salvos.");
+        return;
+      }
+      const org = await createOrgForSST({ name: orgName, cnpj, sector, instrument });
+      clearPendingProvision();
+      nav({ to: "/company", search: { welcome: "1", code: org.invite_code ?? "" } });
     } catch (err) {
       setError(translateAuthError(err instanceof Error ? err.message : "Erro inesperado."));
     } finally {
