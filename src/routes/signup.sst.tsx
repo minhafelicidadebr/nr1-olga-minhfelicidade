@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Building2, Mail, Lock, User, Hash, Briefcase, Info } from "lucide-react";
 import { SignupShell, Field, SubmitBtn } from "@/components/signup/SignupShell";
-import { signUpUser, createOrgForSST, translateAuthError, setPersonaProfile } from "@/lib/signup";
+import { signUpUser, createOrgForSST, translateAuthError, setPersonaProfile, setPendingProvision, clearPendingProvision } from "@/lib/signup";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/signup/sst")({
