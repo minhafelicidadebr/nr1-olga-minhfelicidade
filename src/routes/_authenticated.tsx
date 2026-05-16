@@ -1,6 +1,7 @@
 import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { provisionPendingIfAny } from "@/lib/signup";
 import logoFull from "@/assets/ifpt-logo-full.png";
 import logoMark from "@/assets/ifpt-mark.png";
 
@@ -34,6 +35,8 @@ function AuthenticatedLayout() {
         return;
       }
       setEmail(session.user.email ?? "");
+      // Apply any pending org/join captured during signup (resilience for premium SaaS flow)
+      const result = await provisionPendingIfAny();
       const { data: profile } = await supabase
         .from("profiles")
         .select("organization_id, organizations(name)")
@@ -42,6 +45,9 @@ function AuthenticatedLayout() {
       const org = profile?.organizations as { name?: string } | null;
       setOrgName(org?.name ?? "Sem organização");
       setReady(true);
+      if (result.created && result.inviteCode) {
+        navigate({ to: "/company", search: { welcome: "1", code: result.inviteCode } });
+      }
     });
 
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {

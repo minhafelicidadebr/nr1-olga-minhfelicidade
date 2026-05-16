@@ -46,19 +46,19 @@ const SignupIndexRoute = SignupIndexRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignupSstRoute = SignupSstRouteImport.update({
-  id: '/sst',
-  path: '/sst',
-  getParentRoute: () => SignupRoute,
+  id: '/signup/sst',
+  path: '/signup/sst',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const SignupManagerRoute = SignupManagerRouteImport.update({
-  id: '/manager',
-  path: '/manager',
-  getParentRoute: () => SignupRoute,
+  id: '/signup/manager',
+  path: '/signup/manager',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const SignupCollaboratorRoute = SignupCollaboratorRouteImport.update({
-  id: '/collaborator',
-  path: '/collaborator',
-  getParentRoute: () => SignupRoute,
+  id: '/signup/collaborator',
+  path: '/signup/collaborator',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const RespondTokenRoute = RespondTokenRouteImport.update({
   id: '/respond/$token',
@@ -219,6 +219,9 @@ export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   LoginRoute: typeof LoginRoute
   RespondTokenRoute: typeof RespondTokenRoute
+  SignupCollaboratorRoute: typeof SignupCollaboratorRoute
+  SignupManagerRoute: typeof SignupManagerRoute
+  SignupSstRoute: typeof SignupSstRoute
   SignupIndexRoute: typeof SignupIndexRoute
 }
 
@@ -254,24 +257,24 @@ declare module '@tanstack/react-router' {
     }
     '/signup/sst': {
       id: '/signup/sst'
-      path: '/sst'
+      path: '/signup/sst'
       fullPath: '/signup/sst'
       preLoaderRoute: typeof SignupSstRouteImport
-      parentRoute: typeof SignupRoute
+      parentRoute: typeof rootRouteImport
     }
     '/signup/manager': {
       id: '/signup/manager'
-      path: '/manager'
+      path: '/signup/manager'
       fullPath: '/signup/manager'
       preLoaderRoute: typeof SignupManagerRouteImport
-      parentRoute: typeof SignupRoute
+      parentRoute: typeof rootRouteImport
     }
     '/signup/collaborator': {
       id: '/signup/collaborator'
-      path: '/collaborator'
+      path: '/signup/collaborator'
       fullPath: '/signup/collaborator'
       preLoaderRoute: typeof SignupCollaboratorRouteImport
-      parentRoute: typeof SignupRoute
+      parentRoute: typeof rootRouteImport
     }
     '/respond/$token': {
       id: '/respond/$token'
@@ -370,18 +373,11 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   LoginRoute: LoginRoute,
   RespondTokenRoute: RespondTokenRoute,
+  SignupCollaboratorRoute: SignupCollaboratorRoute,
+  SignupManagerRoute: SignupManagerRoute,
+  SignupSstRoute: SignupSstRoute,
   SignupIndexRoute: SignupIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
