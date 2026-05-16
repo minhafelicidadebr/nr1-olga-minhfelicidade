@@ -44,28 +44,14 @@ export async function createOrgForSST(opts: {
   sector?: string;
   instrument: "copsoq_short" | "copsoq_medium" | "copsoq_long" | "copsoq_iii_brasil";
 }) {
-  const { data: org, error } = await supabase
-    .from("organizations")
-    .insert({
-      name: opts.name,
-      cnpj: opts.cnpj || null,
-      sector: opts.sector || null,
-      instrument: opts.instrument,
-    })
-    .select("id, invite_code")
-    .single();
-  if (error || !org) throw error ?? new Error("Falha ao criar organização.");
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error("Sessão ausente.");
-
-  await supabase.from("profiles").update({ organization_id: org.id, persona: "sst" }).eq("id", user.id);
-  await supabase
-    .from("user_roles")
-    .insert({ user_id: user.id, organization_id: org.id, role: "owner" });
-
+  const { data, error } = await supabase.rpc("create_sst_organization", {
+    _name: opts.name,
+    _cnpj: opts.cnpj || null,
+    _sector: opts.sector || null,
+    _instrument: opts.instrument,
+  });
+  const org = data?.[0];
+  if (error || !org) throw error ?? new Error("Falha ao criar empresa.");
   return org;
 }
 
@@ -125,5 +111,8 @@ export function translateAuthError(msg: string) {
   if (/invalid login credentials/i.test(msg)) return "Credenciais inválidas.";
   if (/already registered|user already/i.test(msg)) return "Este e-mail já possui conta. Faça login.";
   if (/weak password/i.test(msg)) return "Senha fraca. Use ao menos 8 caracteres.";
+  if (/row-level security|42501/i.test(msg)) return "Não foi possível criar a empresa por regra de segurança. Tente novamente.";
+  if (/organization_name_required/i.test(msg)) return "Informe o nome da empresa.";
+  if (/auth_required|Sessão ausente/i.test(msg)) return "Sua sessão não foi confirmada. Faça login e tente novamente.";
   return msg;
 }
