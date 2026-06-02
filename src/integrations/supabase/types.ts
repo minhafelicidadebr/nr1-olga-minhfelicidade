@@ -70,6 +70,42 @@ export type Database = {
           },
         ]
       }
+      control_catalog: {
+        Row: {
+          category: string
+          control_level: string
+          created_at: string
+          description: string | null
+          dimensions: string[]
+          id: string
+          key: string
+          sort_order: number
+          title: string
+        }
+        Insert: {
+          category: string
+          control_level?: string
+          created_at?: string
+          description?: string | null
+          dimensions?: string[]
+          id?: string
+          key: string
+          sort_order?: number
+          title: string
+        }
+        Update: {
+          category?: string
+          control_level?: string
+          created_at?: string
+          description?: string | null
+          dimensions?: string[]
+          id?: string
+          key?: string
+          sort_order?: number
+          title?: string
+        }
+        Relationships: []
+      }
       cycles: {
         Row: {
           closes_at: string | null
@@ -317,6 +353,39 @@ export type Database = {
           title?: string
           url?: string
           version?: string | null
+        }
+        Relationships: []
+      }
+      org_controls: {
+        Row: {
+          adopted_at: string
+          control_key: string | null
+          created_by: string | null
+          custom_dimensions: string[]
+          custom_label: string | null
+          id: string
+          notes: string | null
+          organization_id: string
+        }
+        Insert: {
+          adopted_at?: string
+          control_key?: string | null
+          created_by?: string | null
+          custom_dimensions?: string[]
+          custom_label?: string | null
+          id?: string
+          notes?: string | null
+          organization_id: string
+        }
+        Update: {
+          adopted_at?: string
+          control_key?: string | null
+          created_by?: string | null
+          custom_dimensions?: string[]
+          custom_label?: string | null
+          id?: string
+          notes?: string | null
+          organization_id?: string
         }
         Relationships: []
       }
@@ -581,6 +650,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      compute_control_divergences: {
+        Args: { _org?: string }
+        Returns: {
+          category: string
+          control_label: string
+          cycle_id: string
+          cycle_name: string
+          dimension: string
+          mean_score: number
+          risk_level: number
+          severity_msg: string
+        }[]
+      }
       compute_cycle_risk: { Args: { _cycle_id: string }; Returns: number }
       create_sst_organization: {
         Args: {
@@ -682,6 +764,7 @@ export type Database = {
         | "copsoq_medium"
         | "copsoq_long"
         | "copsoq_iii_brasil"
+        | "srq20"
       cycle_status: "draft" | "open" | "closed" | "archived"
       document_kind:
         | "drps"
@@ -822,6 +905,7 @@ export const Constants = {
         "copsoq_medium",
         "copsoq_long",
         "copsoq_iii_brasil",
+        "srq20",
       ],
       cycle_status: ["draft", "open", "closed", "archived"],
       document_kind: [

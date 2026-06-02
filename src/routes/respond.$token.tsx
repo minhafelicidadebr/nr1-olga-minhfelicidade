@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 import { supabase } from "@/integrations/supabase/client";
 import logoFull from "@/assets/ifpt-logo-full.png";
-import { Heart, Trophy, Sparkles, Star, ExternalLink, ShieldCheck, Gift } from "lucide-react";
+import { Heart, Trophy, Sparkles, Star, ExternalLink, ShieldCheck, Gift, LifeBuoy, Phone, AlertTriangle } from "lucide-react";
+import { SRQ20_ITEMS, SRQ20_CITATION, CARE_CHANNELS, type Srq20Answers } from "@/lib/srq20";
 
 export const Route = createFileRoute("/respond/$token")({
   head: () => ({
@@ -60,8 +61,6 @@ function RespondPage() {
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [answers, setAnswers] = useState<Record<string, number>>({});
-  const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
@@ -74,6 +73,25 @@ function RespondPage() {
     })();
   }, [token]);
 
+  if (loading) return <Centered>Carregando convite…</Centered>;
+  if (error && !lookup) return <Centered tone="error">{error}</Centered>;
+  if (!lookup) return null;
+  if (lookup.expired) return <Centered tone="error">Este convite expirou.</Centered>;
+  if (lookup.uses_remaining <= 0) return <Centered tone="error">Cota deste convite esgotada.</Centered>;
+
+  if (done) return <CompletionScreen />;
+
+  if (lookup.instrument === "srq20") {
+    return <Srq20Flow lookup={lookup} token={token} onDone={() => setDone(true)} />;
+  }
+  return <CopsoqFlow lookup={lookup} token={token} onDone={() => setDone(true)} />;
+}
+
+function CopsoqFlow({ lookup, token, onDone }: { lookup: Lookup; token: string; onDone: () => void }) {
+  const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
   const progress = useMemo(() => {
     const answered = Object.keys(answers).length;
     return Math.round((answered / DIMENSIONS.length) * 100);
@@ -82,7 +100,6 @@ function RespondPage() {
   async function handleSubmit() {
     setSubmitting(true);
     setError(null);
-    // For dimensions where higher = worse (conflito, assédio), invert before sending.
     const normalized: Record<string, number> = {};
     for (const d of DIMENSIONS) {
       const v = answers[d.key];
@@ -96,17 +113,7 @@ function RespondPage() {
       setSubmitting(false);
       return;
     }
-    setDone(true);
-  }
-
-  if (loading) return <Centered>Carregando convite…</Centered>;
-  if (error && !lookup) return <Centered tone="error">{error}</Centered>;
-  if (!lookup) return null;
-  if (lookup.expired) return <Centered tone="error">Este convite expirou.</Centered>;
-  if (lookup.uses_remaining <= 0) return <Centered tone="error">Cota deste convite esgotada.</Centered>;
-
-  if (done) {
-    return <CompletionScreen />;
+    onDone();
   }
 
   return (
@@ -133,11 +140,7 @@ function RespondPage() {
           </p>
 
           <div className="mt-6 h-2 overflow-hidden rounded-full bg-secondary">
-            <div
-              className="h-full bg-gradient-primary transition-all"
-              style={{ width: `${progress}%` }}
-              aria-label={`Progresso ${progress}%`}
-            />
+            <div className="h-full bg-gradient-primary transition-all" style={{ width: `${progress}%` }} aria-label={`Progresso ${progress}%`} />
           </div>
           <p className="mt-1 text-right text-[11px] text-muted-foreground">{progress}% concluído</p>
 
@@ -148,9 +151,7 @@ function RespondPage() {
                   <h3 className="font-display text-base font-semibold text-foreground">
                     {String(i + 1).padStart(2, "0")}. {d.label}
                   </h3>
-                  <span className="text-[11px] uppercase tracking-widest text-muted-foreground">
-                    Escala 0–100
-                  </span>
+                  <span className="text-[11px] uppercase tracking-widest text-muted-foreground">Escala 0–100</span>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">{d.help}</p>
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -177,9 +178,7 @@ function RespondPage() {
             ))}
           </ol>
 
-          {error && (
-            <p className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
-          )}
+          {error && <p className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
 
           <button
             disabled={submitting || progress < 100}
@@ -193,6 +192,194 @@ function RespondPage() {
         <footer className="mt-6 text-center text-[11px] text-muted-foreground">
           Instituto Felicidade Para Todos · LGPD · k-anonimato ≥ 5 · COPSOQ-Manual Portugal 2013
         </footer>
+      </div>
+    </div>
+  );
+}
+
+function Srq20Flow({ lookup, token, onDone }: { lookup: Lookup; token: string; onDone: () => void }) {
+  const [answers, setAnswers] = useState<Srq20Answers>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [careOpen, setCareOpen] = useState(false);
+  const [acknowledged, setAcknowledged] = useState(false);
+
+  const progress = Math.round((Object.keys(answers).length / SRQ20_ITEMS.length) * 100);
+
+  function setAnswer(n: number, v: 0 | 1) {
+    setAnswers((a) => ({ ...a, [`srq_${n}`]: v }));
+    if (n === 17 && v === 1 && !acknowledged) setCareOpen(true);
+  }
+
+  async function handleSubmit() {
+    setSubmitting(true);
+    setError(null);
+    const payload: Record<string, number> = {};
+    for (let i = 1; i <= 20; i++) {
+      const v = answers[`srq_${i}`];
+      if (v != null) payload[`srq_${i}`] = v;
+    }
+    const { error } = await supabase.rpc("submit_response", { _token: token, _answers: payload });
+    if (error) { setError(translate(error.message)); setSubmitting(false); return; }
+    onDone();
+  }
+
+  if (!acknowledged) {
+    // Consent / pre-screen LGPD reinforced + safety notice
+    return (
+      <div className="relative min-h-screen bg-background">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-50" aria-hidden />
+        <div className="relative mx-auto max-w-2xl px-6 py-12">
+          <img src={logoFull} alt="" className="h-10 w-auto" />
+          <section className="mt-8 rounded-3xl border border-border bg-card p-8 shadow-elegant">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">SRQ-20 · OMS · {lookup.organization_name}</p>
+            <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-foreground">
+              Triagem de Saúde Mental
+            </h1>
+            <p className="mt-3 text-sm text-muted-foreground">
+              São 20 perguntas curtas (Sim/Não) sobre como você tem se sentido nas <strong>últimas 4 semanas</strong>.
+              Tempo estimado: 5 minutos. Suas respostas são <strong>100% anônimas</strong> — não coletamos nome,
+              e-mail, IP ou qualquer dado identificável.
+            </p>
+            <div className="mt-4 rounded-2xl border border-warning/40 bg-warning/5 p-4 text-sm">
+              <p className="flex items-center gap-2 font-semibold text-warning"><LifeBuoy className="h-4 w-4" /> Cuidado importante</p>
+              <p className="mt-1 text-muted-foreground">
+                Uma das perguntas trata de pensamentos sobre acabar com a vida. Se você está vivendo um momento difícil agora, fale com o <strong>CVV 188</strong> (gratuito, 24h) — eles oferecem escuta sigilosa e gratuita.
+              </p>
+            </div>
+            <p className="mt-4 text-[11px] text-muted-foreground">{SRQ20_CITATION}</p>
+            <button
+              onClick={() => setAcknowledged(true)}
+              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-elegant"
+            >
+              Concordo e quero começar →
+            </button>
+          </section>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative min-h-screen bg-background">
+      <div className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-50" aria-hidden />
+      <div className="relative mx-auto max-w-2xl px-6 py-10">
+        <header className="flex items-center justify-between">
+          <img src={logoFull} alt="" className="h-10 w-auto" />
+          <span className="rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success">100% anônimo</span>
+        </header>
+
+        <section className="mt-8 rounded-3xl border border-border bg-card p-6 shadow-elegant sm:p-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">SRQ-20 · {lookup.organization_name}</p>
+          <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight text-foreground">{lookup.cycle_name}</h1>
+          <p className="mt-2 text-xs text-muted-foreground">Nas últimas 4 semanas, você teve…</p>
+
+          <div className="mt-5 h-2 overflow-hidden rounded-full bg-secondary">
+            <div className="h-full bg-gradient-primary transition-all" style={{ width: `${progress}%` }} />
+          </div>
+          <p className="mt-1 text-right text-[11px] text-muted-foreground">{progress}% concluído</p>
+
+          <ol className="mt-6 space-y-3">
+            {SRQ20_ITEMS.map((it) => {
+              const val = answers[`srq_${it.n}`];
+              return (
+                <li key={it.n} className={`rounded-2xl border p-4 transition ${it.sensitive ? "border-warning/40 bg-warning/5" : "border-border bg-background"}`}>
+                  <div className="flex items-start justify-between gap-4">
+                    <p className="text-sm text-foreground">
+                      <span className="mr-1 font-display font-semibold text-primary">{String(it.n).padStart(2, "0")}.</span> {it.text}
+                      {it.sensitive && (
+                        <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-semibold text-warning">
+                          <AlertTriangle className="h-3 w-3" /> item sensível
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    {[
+                      { v: 1 as const, l: "Sim" },
+                      { v: 0 as const, l: "Não" },
+                    ].map((opt) => {
+                      const active = val === opt.v;
+                      return (
+                        <button
+                          key={opt.l}
+                          type="button"
+                          onClick={() => setAnswer(it.n, opt.v)}
+                          className={`rounded-xl border px-3 py-2 text-sm font-medium transition ${
+                            active
+                              ? "border-primary bg-primary/10 text-primary"
+                              : "border-border bg-card text-muted-foreground hover:border-primary/40"
+                          }`}
+                        >
+                          {opt.l}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+
+          {error && <p className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
+
+          <button
+            disabled={submitting || progress < 100}
+            onClick={handleSubmit}
+            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-elegant disabled:opacity-40"
+          >
+            {submitting ? "Enviando…" : progress < 100 ? "Responda todas as questões" : "Enviar resposta anônima"} →
+          </button>
+
+          <p className="mt-4 text-center text-[10px] text-muted-foreground">{SRQ20_CITATION}</p>
+        </section>
+      </div>
+
+      {careOpen && <CareScreen onClose={() => setCareOpen(false)} />}
+    </div>
+  );
+}
+
+function CareScreen({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-foreground/60 backdrop-blur-sm px-4 py-6">
+      <div className="max-h-full w-full max-w-lg overflow-y-auto rounded-3xl border border-warning/40 bg-card p-6 shadow-elegant sm:p-8">
+        <div className="flex items-start gap-3">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-warning/15 text-warning">
+            <Heart className="h-6 w-6" />
+          </span>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-warning">Você não está sozinho(a)</p>
+            <h2 className="mt-1 font-display text-2xl font-semibold text-foreground">Cuidar de você importa</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Notamos que você marcou um item sensível. Há pessoas treinadas para ouvir você agora — sem julgamento, sem custo, com total sigilo.
+              Sua resposta continua <strong>anônima</strong> e nenhum dado pessoal é compartilhado com a empresa.
+            </p>
+          </div>
+        </div>
+
+        <ul className="mt-5 space-y-3">
+          {CARE_CHANNELS.map((c) => (
+            <li key={c.name} className="flex items-start gap-3 rounded-2xl border border-border bg-background p-4">
+              <Phone className="mt-0.5 h-5 w-5 text-primary" />
+              <div>
+                <p className="font-display text-sm font-semibold text-foreground">{c.name}</p>
+                <p className="text-xs font-medium text-primary">{c.contact}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{c.desc}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <button
+          onClick={onClose}
+          className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-elegant"
+        >
+          Entendi — continuar a pesquisa
+        </button>
+        <p className="mt-3 text-center text-[11px] text-muted-foreground">
+          Você pode encerrar a pesquisa a qualquer momento. O importante é cuidar de você.
+        </p>
       </div>
     </div>
   );

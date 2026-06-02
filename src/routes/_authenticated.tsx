@@ -14,6 +14,7 @@ const navItems = [
   { to: "/executive", label: "Executivo 180°", icon: "❖" },
   { to: "/company", label: "Empresa", icon: "▣" },
   { to: "/cycles", label: "Ciclos COPSOQ", icon: "◐" },
+  { to: "/controls", label: "Controles NR-1", icon: "⛨" },
   { to: "/risk", label: "Matriz de risco", icon: "▲" },
   { to: "/actions", label: "Plano de ação", icon: "✓" },
   { to: "/documents", label: "Documentos", icon: "▤" },

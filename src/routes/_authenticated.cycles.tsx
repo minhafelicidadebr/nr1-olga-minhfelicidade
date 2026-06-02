@@ -7,7 +7,7 @@ export const Route = createFileRoute("/_authenticated/cycles")({
   component: CyclesPage,
 });
 
-type Instrument = "copsoq_short" | "copsoq_medium" | "copsoq_long";
+type Instrument = "copsoq_short" | "copsoq_medium" | "copsoq_long" | "srq20";
 
 function CyclesPage() {
   const qc = useQueryClient();
@@ -135,29 +135,36 @@ function CyclesPage() {
                 className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-ring/30"
               />
             </Field>
-            <Field label="Instrumento COPSOQ II">
-              <div className="grid grid-cols-3 gap-2">
+            <Field label="Instrumento">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {(
                   [
-                    { v: "copsoq_short", l: "Curto" },
-                    { v: "copsoq_medium", l: "Médio" },
-                    { v: "copsoq_long", l: "Longo" },
-                  ] as { v: Instrument; l: string }[]
+                    { v: "copsoq_short", l: "COPSOQ Curto", h: "~10min · 41q" },
+                    { v: "copsoq_medium", l: "COPSOQ Médio", h: "~18min · 76q" },
+                    { v: "copsoq_long", l: "COPSOQ Longo", h: "~30min · 119q" },
+                    { v: "srq20", l: "SRQ-20 · OMS", h: "~5min · saúde mental" },
+                  ] as { v: Instrument; l: string; h: string }[]
                 ).map((opt) => (
                   <button
                     type="button"
                     key={opt.v}
                     onClick={() => setInstrument(opt.v)}
-                    className={`rounded-xl border px-3 py-2 text-sm font-medium transition ${
+                    className={`rounded-xl border px-3 py-2 text-left text-xs font-medium transition ${
                       instrument === opt.v
                         ? "border-primary bg-primary/10 text-primary"
                         : "border-border bg-background text-muted-foreground hover:border-primary/40"
                     }`}
                   >
-                    {opt.l}
+                    <span className="block font-display text-sm">{opt.l}</span>
+                    <span className="block text-[10px] opacity-80">{opt.h}</span>
                   </button>
                 ))}
               </div>
+              {instrument === "srq20" && (
+                <p className="mt-2 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-[11px] text-muted-foreground">
+                  Triagem de saúde mental (OMS) — complementar ao COPSOQ. Mede o <strong>desfecho</strong> (impacto) enquanto o COPSOQ mede a <strong>exposição</strong> (causa). Item 17 inclui fluxo de cuidado automático para ideação suicida.
+                </p>
+              )}
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Abre em">
@@ -352,5 +359,8 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function labelInstrument(i: string) {
-  return i === "copsoq_short" ? "COPSOQ II curto" : i === "copsoq_long" ? "COPSOQ II longo" : "COPSOQ II médio";
+  if (i === "copsoq_short") return "COPSOQ II curto";
+  if (i === "copsoq_long") return "COPSOQ II longo";
+  if (i === "srq20") return "SRQ-20 (OMS)";
+  return "COPSOQ II médio";
 }
