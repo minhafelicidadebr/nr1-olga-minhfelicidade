@@ -23,6 +23,7 @@ import { Route as AuthenticatedEstrategiaRouteImport } from './routes/_authentic
 import { Route as AuthenticatedDocumentsRouteImport } from './routes/_authenticated.documents'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated.dashboard'
 import { Route as AuthenticatedCyclesRouteImport } from './routes/_authenticated.cycles'
+import { Route as AuthenticatedControlsRouteImport } from './routes/_authenticated.controls'
 import { Route as AuthenticatedCompanyRouteImport } from './routes/_authenticated.company'
 import { Route as AuthenticatedActionsRouteImport } from './routes/_authenticated.actions'
 
@@ -95,6 +96,11 @@ const AuthenticatedCyclesRoute = AuthenticatedCyclesRouteImport.update({
   path: '/cycles',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedControlsRoute = AuthenticatedControlsRouteImport.update({
+  id: '/controls',
+  path: '/controls',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedCompanyRoute = AuthenticatedCompanyRouteImport.update({
   id: '/company',
   path: '/company',
@@ -111,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/actions': typeof AuthenticatedActionsRoute
   '/company': typeof AuthenticatedCompanyRoute
+  '/controls': typeof AuthenticatedControlsRoute
   '/cycles': typeof AuthenticatedCyclesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/documents': typeof AuthenticatedDocumentsRoute
@@ -128,6 +135,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/actions': typeof AuthenticatedActionsRoute
   '/company': typeof AuthenticatedCompanyRoute
+  '/controls': typeof AuthenticatedControlsRoute
   '/cycles': typeof AuthenticatedCyclesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/documents': typeof AuthenticatedDocumentsRoute
@@ -147,6 +155,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_authenticated/actions': typeof AuthenticatedActionsRoute
   '/_authenticated/company': typeof AuthenticatedCompanyRoute
+  '/_authenticated/controls': typeof AuthenticatedControlsRoute
   '/_authenticated/cycles': typeof AuthenticatedCyclesRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/documents': typeof AuthenticatedDocumentsRoute
@@ -166,6 +175,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/actions'
     | '/company'
+    | '/controls'
     | '/cycles'
     | '/dashboard'
     | '/documents'
@@ -183,6 +193,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/actions'
     | '/company'
+    | '/controls'
     | '/cycles'
     | '/dashboard'
     | '/documents'
@@ -201,6 +212,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/_authenticated/actions'
     | '/_authenticated/company'
+    | '/_authenticated/controls'
     | '/_authenticated/cycles'
     | '/_authenticated/dashboard'
     | '/_authenticated/documents'
@@ -325,6 +337,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCyclesRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/controls': {
+      id: '/_authenticated/controls'
+      path: '/controls'
+      fullPath: '/controls'
+      preLoaderRoute: typeof AuthenticatedControlsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/company': {
       id: '/_authenticated/company'
       path: '/company'
@@ -345,6 +364,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteChildren {
   AuthenticatedActionsRoute: typeof AuthenticatedActionsRoute
   AuthenticatedCompanyRoute: typeof AuthenticatedCompanyRoute
+  AuthenticatedControlsRoute: typeof AuthenticatedControlsRoute
   AuthenticatedCyclesRoute: typeof AuthenticatedCyclesRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDocumentsRoute: typeof AuthenticatedDocumentsRoute
@@ -356,6 +376,7 @@ interface AuthenticatedRouteChildren {
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedActionsRoute: AuthenticatedActionsRoute,
   AuthenticatedCompanyRoute: AuthenticatedCompanyRoute,
+  AuthenticatedControlsRoute: AuthenticatedControlsRoute,
   AuthenticatedCyclesRoute: AuthenticatedCyclesRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDocumentsRoute: AuthenticatedDocumentsRoute,
@@ -381,3 +402,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
