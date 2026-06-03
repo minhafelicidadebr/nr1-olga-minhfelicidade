@@ -30,7 +30,7 @@ const personas = [
   {
     to: "/signup/collaborator" as const,
     title: "Colaborador",
-    desc: "Funcionários que vão responder à pesquisa COPSOQ II",
+    desc: "Responda à pesquisa COPSOQ II de forma 100% anônima — sem cadastro, com o link do seu RH",
     icon: UserCircle2,
     accent: "from-amber-500/20 to-amber-500/5",
   },
