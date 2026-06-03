@@ -40,9 +40,15 @@ function AuthenticatedLayout() {
       const result = await provisionPendingIfAny();
       const { data: profile } = await supabase
         .from("profiles")
-        .select("organization_id, organizations(name)")
+        .select("persona, organization_id, organizations(name)")
         .eq("id", session.user.id)
         .maybeSingle();
+      // Colaboradores não acessam o dashboard — fluxo é exclusivo de SST/RH/Gestor.
+      if (profile?.persona === "collaborator") {
+        await supabase.auth.signOut();
+        navigate({ to: "/signup/collaborator" });
+        return;
+      }
       const org = profile?.organizations as { name?: string } | null;
       setOrgName(org?.name ?? "Sem organização");
       setReady(true);
