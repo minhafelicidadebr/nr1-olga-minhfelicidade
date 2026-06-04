@@ -136,25 +136,104 @@ function footer(c: Ctx, hash: string, pageNum: number, total: number) {
 const RISK_LABEL = (lvl: number) =>
   lvl <= 4 ? "Trivial" : lvl <= 8 ? "Tolerável" : lvl <= 12 ? "Moderado" : lvl <= 16 ? "Substancial" : "Intolerável";
 
+function drawCover(c: Ctx, input: BuildInput) {
+  // Top gradient brand bar (simulate gradient with stacked rectangles)
+  for (let i = 0; i < 14; i++) {
+    const t = i / 13;
+    const r = 0.06 + (0.45 - 0.06) * t;
+    const g = 0.10 + (0.36 - 0.10) * t;
+    const b = 0.27 + (0.92 - 0.27) * t;
+    c.page.drawRectangle({ x: 0, y: 760 - i * 6, width: 595.28, height: 7, color: rgb(r, g, b) });
+  }
+  // Brand mark
+  c.page.drawRectangle({ x: 40, y: 720, width: 28, height: 28, color: rgb(1, 1, 1) });
+  c.page.drawText("F", { x: 48, y: 727, size: 20, font: c.bold, color: PRIMARY_DARK });
+  c.page.drawText("INSTITUTO FELICIDADE NR-1", { x: 80, y: 738, size: 11, font: c.bold, color: rgb(1, 1, 1) });
+  c.page.drawText("Plataforma cientifica de Gestao de Riscos Psicossociais", { x: 80, y: 724, size: 8, font: c.font, color: rgb(0.85, 0.88, 1) });
+
+  // Category eyebrow
+  c.page.drawText(`DOCUMENTO ${input.kind.toUpperCase().replace(/_/g, " ")}`, { x: 40, y: 640, size: 10, font: c.bold, color: PRIMARY });
+
+  // Title
+  const title = sanitize(TITLES[input.kind]);
+  const words = title.split(" ");
+  let line = ""; const lines: string[] = [];
+  for (const w of words) {
+    if ((line + " " + w).length > 28) { lines.push(line); line = w; } else { line = line ? line + " " + w : w; }
+  }
+  if (line) lines.push(line);
+  let ty = 600;
+  for (const l of lines.slice(0, 4)) {
+    c.page.drawText(l, { x: 40, y: ty, size: 28, font: c.bold, color: INK });
+    ty -= 32;
+  }
+
+  // Info card
+  c.page.drawRectangle({ x: 40, y: 340, width: 515, height: 130, color: SOFT });
+  c.page.drawRectangle({ x: 40, y: 460, width: 515, height: 4, color: PRIMARY });
+  const rows: Array<[string, string]> = [
+    ["Organizacao", input.organization.name],
+    ["CNPJ", input.organization.cnpj ?? "—"],
+    ["Setor", input.organization.sector ?? "—"],
+    ["Ciclo", input.cycle?.name ?? "—"],
+    ["Instrumento", input.cycle?.instrument?.toUpperCase() ?? "—"],
+    ["Versao", `v${input.version}`],
+    ["Emitido em", new Date().toLocaleString("pt-BR")],
+  ];
+  let ry = 445;
+  for (const [k, v] of rows) {
+    c.page.drawText(sanitize(k).toUpperCase(), { x: 56, y: ry, size: 7, font: c.bold, color: MUTED });
+    c.page.drawText(sanitize(v), { x: 160, y: ry, size: 9.5, font: c.font, color: INK });
+    ry -= 14;
+  }
+
+  // Compliance badges
+  const badges = ["NR-1 / MTE 1.419/2024", "ISO 45003:2021", "LGPD Art. 7/11", "SHA-256 selado"];
+  let bx = 40;
+  for (const b of badges) {
+    const w = b.length * 5 + 18;
+    c.page.drawRectangle({ x: bx, y: 290, width: w, height: 22, color: rgb(0.93, 0.95, 1), borderColor: PRIMARY, borderWidth: 0.6 });
+    c.page.drawText(b, { x: bx + 9, y: 297, size: 8, font: c.bold, color: PRIMARY });
+    bx += w + 8;
+  }
+
+  // Footer line of cover
+  c.page.drawLine({ start: { x: 40, y: 90 }, end: { x: 555, y: 90 }, thickness: 0.4, color: RULE });
+  c.page.drawText("Documento auditavel - validade tecnica conforme NR-1 e ISO 45003", { x: 40, y: 74, size: 8, font: c.font, color: MUTED });
+  c.page.drawText("institutofelicidade.org.br", { x: 40, y: 62, size: 8, font: c.bold, color: PRIMARY });
+}
+
+function stampDemo(c: Ctx) {
+  for (const pg of c.doc.getPages()) {
+    pg.drawText("AMOSTRA DEMO", {
+      x: 110, y: 380, size: 90, font: c.bold,
+      color: rgb(0.9, 0.92, 0.98), rotate: { type: "degrees", angle: 30 } as any,
+      opacity: 0.35,
+    });
+  }
+}
+
 export async function buildPdf(input: BuildInput): Promise<{ bytes: Uint8Array; sha256: string }> {
   const doc = await PDFDocument.create();
   doc.setTitle(`${TITLES[input.kind]} — ${input.organization.name}`);
-  doc.setAuthor("Felicidade NR-1");
-  doc.setSubject("Documento auditável NR-1 / ISO 45003");
+  doc.setAuthor("Instituto Felicidade NR-1");
+  doc.setSubject("Documento auditavel NR-1 / ISO 45003");
   doc.setProducer("Felicidade NR-1 PDF Factory");
   doc.setCreator("pdf-lib");
 
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const c: Ctx = { doc, page: doc.addPage([595.28, 841.89]), font, bold, y: 800 };
-  drawHeader(c);
 
-  // Cover info
+  // Premium cover page
+  drawCover(c, input);
+
+  // Content starts on new page with regular header
+  newPage(c);
+
+  // Cover info already in cover page; jump straight to body
   h1(c, TITLES[input.kind]);
-  p(c, `Organização: ${input.organization.name}${input.organization.cnpj ? ` · CNPJ ${input.organization.cnpj}` : ""}`);
-  p(c, `Setor: ${input.organization.sector ?? "—"}`);
   if (input.cycle) p(c, `Ciclo: ${input.cycle.name} · Instrumento: ${input.cycle.instrument.toUpperCase()}`);
-  p(c, `Versão do documento: v${input.version} · Emitido em: ${new Date().toLocaleString("pt-BR")}`);
 
   if (input.kind === "drps") {
     h2(c, "1. Objetivo");
