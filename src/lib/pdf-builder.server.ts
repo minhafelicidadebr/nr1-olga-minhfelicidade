@@ -21,12 +21,16 @@ export interface BuildInput {
   controls?: Array<{ label: string; category: string; dimensions: string[] }>;
   version: number;
   generatedBy?: string | null;
+  demo?: boolean;
 }
 
 const PRIMARY = rgb(0.18, 0.32, 0.85);
+const PRIMARY_DARK = rgb(0.06, 0.10, 0.27);
+const ACCENT = rgb(0.45, 0.36, 0.92);
 const INK = rgb(0.08, 0.10, 0.16);
 const MUTED = rgb(0.42, 0.46, 0.55);
 const RULE = rgb(0.85, 0.87, 0.92);
+const SOFT = rgb(0.95, 0.96, 1);
 
 const TITLES: Record<DocKind, string> = {
   drps: "DRPS — Diagnóstico de Riscos Psicossociais",
