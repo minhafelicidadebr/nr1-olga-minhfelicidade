@@ -383,6 +383,8 @@ export async function buildPdf(input: BuildInput): Promise<{ bytes: Uint8Array; 
   }
 
 
+  if (input.demo) stampDemo(c);
+
   // First pass to get total pages
   const total = doc.getPageCount();
   const bytesPreHash = await doc.save({ useObjectStreams: false });
