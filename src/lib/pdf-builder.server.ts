@@ -100,12 +100,12 @@ function table(c: Ctx, headers: string[], rows: string[][], widths: number[]) {
   for (let i = 0; i < widths.length - 1; i++) xs.push(xs[i] + widths[i]);
   need(c, 22);
   c.page.drawRectangle({ x: 40, y: c.y - 4, width: 515, height: 16, color: rgb(0.95, 0.96, 1) });
-  headers.forEach((h, i) => c.page.drawText(h, { x: xs[i] + 4, y: c.y, size: 8.5, font: c.bold, color: PRIMARY }));
+  headers.forEach((h, i) => c.page.drawText(sanitize(h), { x: xs[i] + 4, y: c.y, size: 8.5, font: c.bold, color: PRIMARY }));
   c.y -= 18;
   for (const row of rows) {
     need(c, 14);
     row.forEach((cell, i) => {
-      const txt = (cell ?? "").toString().slice(0, Math.floor(widths[i] / 5));
+      const txt = sanitize((cell ?? "").toString()).slice(0, Math.floor(widths[i] / 5));
       c.page.drawText(txt, { x: xs[i] + 4, y: c.y, size: 8.5, font: c.font, color: INK });
     });
     c.page.drawLine({ start: { x: 40, y: c.y - 3 }, end: { x: 555, y: c.y - 3 }, thickness: 0.3, color: RULE });
