@@ -772,6 +772,11 @@ export type Database = {
         | "ra_nr1"
         | "pgr_nr1"
         | "inventario_riscos"
+        | "tcle"
+        | "comunicado_trab"
+        | "pgr_metodologia"
+        | "ata_cipa"
+        | "controles_implantados"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -914,6 +919,11 @@ export const Constants = {
         "ra_nr1",
         "pgr_nr1",
         "inventario_riscos",
+        "tcle",
+        "comunicado_trab",
+        "pgr_metodologia",
+        "ata_cipa",
+        "controles_implantados",
       ],
     },
   },
