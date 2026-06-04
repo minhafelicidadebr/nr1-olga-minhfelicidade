@@ -3,7 +3,16 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const KindSchema = z.enum(["drps", "plano_acao", "ra_nr1"]);
+const KindSchema = z.enum([
+  "drps",
+  "plano_acao",
+  "ra_nr1",
+  "tcle",
+  "comunicado_trab",
+  "pgr_metodologia",
+  "ata_cipa",
+  "controles_implantados",
+]);
 
 export const generateDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -57,6 +66,17 @@ export const generateDocument = createServerFn({ method: "POST" })
         .limit(60),
     ]);
 
+    // Controls (declared) — used by `controles_implantados`
+    const { data: ctrlRows } = await supabase
+      .from("org_controls")
+      .select("custom_label, custom_dimensions, control_key, control_catalog(title, category, dimensions)")
+      .eq("organization_id", orgId);
+    const controls = (ctrlRows ?? []).map((r: any) => ({
+      label: r.control_catalog?.title ?? r.custom_label ?? r.control_key ?? "—",
+      category: r.control_catalog?.category ?? "personalizado",
+      dimensions: (r.control_catalog?.dimensions ?? r.custom_dimensions ?? []) as string[],
+    }));
+
     // Resolve unit names
     const unitIds = Array.from(new Set((risks ?? []).map((r: any) => r.unit_id).filter(Boolean)));
     const unitMap = new Map<string, string>();
@@ -85,12 +105,22 @@ export const generateDocument = createServerFn({ method: "POST" })
         unit: r.unit_id ? unitMap.get(r.unit_id) ?? null : null,
       })),
       actions: actions ?? [],
+      controls,
       version,
       generatedBy: userId,
     });
 
-    const titleMap = { drps: "DRPS", plano_acao: "Plano de Ação NR-1", ra_nr1: "RA-NR1" } as const;
-    const title = `${titleMap[data.kind]} v${version}`;
+    const titleMap: Record<string, string> = {
+      drps: "DRPS",
+      plano_acao: "Plano de Ação NR-1",
+      ra_nr1: "RA-NR1",
+      tcle: "TCLE COPSOQ II",
+      comunicado_trab: "Comunicado aos Trabalhadores",
+      pgr_metodologia: "Texto-Modelo PGR (Metodologia)",
+      ata_cipa: "ATA CIPA(A)",
+      controles_implantados: "Controles Implantados",
+    };
+    const title = `${titleMap[data.kind] ?? data.kind} v${version}`;
     const path = `${orgId}/${data.kind}/${version}-${Date.now()}.pdf`;
 
     const { error: upErr } = await supabase.storage

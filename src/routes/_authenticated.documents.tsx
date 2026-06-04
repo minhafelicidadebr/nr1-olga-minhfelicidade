@@ -11,11 +11,25 @@ export const Route = createFileRoute("/_authenticated/documents")({
   component: DocsPage,
 });
 
-type Kind = "drps" | "plano_acao" | "ra_nr1";
-const CATALOG: { kind: Kind; title: string; desc: string }[] = [
-  { kind: "drps", title: "DRPS", desc: "Diagnóstico de Riscos Psicossociais com matriz AIHA 5×5 e k-anonimato (n≥5)." },
-  { kind: "plano_acao", title: "Plano de Ação NR-1", desc: "Hierarquia de controles ISO 45003 §8.1.2 com responsáveis e prazos." },
-  { kind: "ra_nr1", title: "RA-NR1", desc: "Relatório de Análise consolidado para PGR e auditoria do MTE." },
+type Kind =
+  | "drps"
+  | "plano_acao"
+  | "ra_nr1"
+  | "tcle"
+  | "comunicado_trab"
+  | "pgr_metodologia"
+  | "ata_cipa"
+  | "controles_implantados";
+
+const CATALOG: { kind: Kind; title: string; desc: string; group: "Diagnóstico" | "Plano & Auditoria" | "Compliance & Comunicação" }[] = [
+  { kind: "drps", group: "Diagnóstico", title: "DRPS", desc: "Diagnóstico de Riscos Psicossociais com matriz AIHA 5×5 e k-anonimato (n≥5)." },
+  { kind: "controles_implantados", group: "Diagnóstico", title: "Controles Implantados", desc: "Inventário de controles psicossociais existentes (ISO 45003 §8.1.2)." },
+  { kind: "plano_acao", group: "Plano & Auditoria", title: "Plano de Ação NR-1", desc: "Hierarquia de controles ISO 45003 com responsáveis e prazos." },
+  { kind: "ra_nr1", group: "Plano & Auditoria", title: "RA-NR1", desc: "Relatório de Análise consolidado para PGR e auditoria do MTE." },
+  { kind: "ata_cipa", group: "Plano & Auditoria", title: "ATA CIPA(A)", desc: "Registro de reunião com deliberações e plano aprovado pela CIPA." },
+  { kind: "tcle", group: "Compliance & Comunicação", title: "TCLE COPSOQ", desc: "Termo de Consentimento Livre e Esclarecido (LGPD + CNS 466/2012)." },
+  { kind: "comunicado_trab", group: "Compliance & Comunicação", title: "Comunicado aos Trabalhadores", desc: "Informação dos riscos aos colaboradores (NR-1 §1.5.7.4)." },
+  { kind: "pgr_metodologia", group: "Compliance & Comunicação", title: "Texto-Modelo PGR", desc: "Metodologia e representatividade prontos para colar no PGR." },
 ];
 
 function fmtBytes(b: number) { return b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`; }
@@ -90,30 +104,35 @@ function DocsPage() {
         <div className="mt-4 rounded-xl border border-primary/40 bg-primary/5 px-4 py-3 text-sm text-foreground">{toast}</div>
       )}
 
-      <section className="mt-8 grid gap-4 lg:grid-cols-3">
-        {CATALOG.map((c) => (
-          <article key={c.kind} className="rounded-3xl border border-border bg-card p-6 shadow-soft">
-            <div className="flex items-start justify-between">
-              <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-primary text-primary-foreground">
-                <FileText className="h-5 w-5" />
-              </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
-                <ShieldCheck className="h-3 w-3" /> SHA-256
-              </span>
-            </div>
-            <h3 className="mt-4 font-display text-xl font-semibold text-foreground">{c.title}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{c.desc}</p>
-            <button
-              onClick={() => mut.mutate(c.kind)}
-              disabled={busy !== null}
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 disabled:opacity-60"
-            >
-              {busy === c.kind ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-              {busy === c.kind ? "Gerando…" : "Gerar nova versão"}
-            </button>
-          </article>
-        ))}
-      </section>
+      {(["Diagnóstico", "Plano & Auditoria", "Compliance & Comunicação"] as const).map((group) => (
+        <section key={group} className="mt-10">
+          <h2 className="font-display text-lg font-semibold text-foreground">{group}</h2>
+          <div className="mt-4 grid gap-4 lg:grid-cols-3">
+            {CATALOG.filter((c) => c.group === group).map((c) => (
+              <article key={c.kind} className="rounded-3xl border border-border bg-card p-6 shadow-soft">
+                <div className="flex items-start justify-between">
+                  <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-primary text-primary-foreground">
+                    <FileText className="h-5 w-5" />
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
+                    <ShieldCheck className="h-3 w-3" /> SHA-256
+                  </span>
+                </div>
+                <h3 className="mt-4 font-display text-xl font-semibold text-foreground">{c.title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{c.desc}</p>
+                <button
+                  onClick={() => mut.mutate(c.kind)}
+                  disabled={busy !== null}
+                  className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 disabled:opacity-60"
+                >
+                  {busy === c.kind ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                  {busy === c.kind ? "Gerando…" : "Gerar nova versão"}
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
 
       <section className="mt-12">
         <h2 className="font-display text-2xl font-semibold text-foreground">Versões emitidas</h2>

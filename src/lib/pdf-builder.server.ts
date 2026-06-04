@@ -2,7 +2,15 @@
 // Uses pdf-lib (pure JS, Worker-safe).
 import { PDFDocument, StandardFonts, rgb, type PDFPage, type PDFFont } from "pdf-lib";
 
-export type DocKind = "drps" | "plano_acao" | "ra_nr1";
+export type DocKind =
+  | "drps"
+  | "plano_acao"
+  | "ra_nr1"
+  | "tcle"
+  | "comunicado_trab"
+  | "pgr_metodologia"
+  | "ata_cipa"
+  | "controles_implantados";
 
 export interface BuildInput {
   kind: DocKind;
@@ -10,6 +18,7 @@ export interface BuildInput {
   cycle?: { name: string; instrument: string; opens_at?: string | null; closes_at?: string | null } | null;
   riskRows?: Array<{ dimension: string; mean_score: number; probability: number; severity: number; risk_level: number; n_responses: number; unit?: string | null }>;
   actions?: Array<{ title: string; dimension: string; control_level: string; status: string; owner_name?: string | null; due_date?: string | null }>;
+  controls?: Array<{ label: string; category: string; dimensions: string[] }>;
   version: number;
   generatedBy?: string | null;
 }
@@ -23,6 +32,11 @@ const TITLES: Record<DocKind, string> = {
   drps: "DRPS — Diagnóstico de Riscos Psicossociais",
   plano_acao: "Plano de Ação NR-1 (ISO 45003)",
   ra_nr1: "RA-NR1 — Relatório de Análise",
+  tcle: "Termo de Consentimento Livre e Esclarecido — COPSOQ II / NR-1",
+  comunicado_trab: "Comunicação de Riscos aos Trabalhadores (NR-1 §1.5.7.4)",
+  pgr_metodologia: "Texto-Modelo para PGR — Metodologia & Representatividade",
+  ata_cipa: "ATA de Reunião CIPA(A) — Riscos Psicossociais",
+  controles_implantados: "Inventário de Controles Implantados — Riscos Psicossociais",
 };
 
 interface Ctx { doc: PDFDocument; page: PDFPage; font: PDFFont; bold: PDFFont; y: number; }
@@ -175,6 +189,106 @@ export async function buildPdf(input: BuildInput): Promise<{ bytes: Uint8Array; 
     h2(c, "4. Declaração");
     p(c, "Declaramos que as informações são fiéis aos registros da plataforma na data de emissão. Qualquer alteração posterior gerará nova versão com novo hash SHA-256.");
   }
+
+  if (input.kind === "tcle") {
+    h2(c, "1. Finalidade");
+    p(c, "Convidamos você a participar, de forma voluntária e anônima, da avaliação dos fatores de risco psicossocial no trabalho, conforme exigência da NR-1 (Portaria MTE 1.419/2024) e em conformidade com a LGPD (Lei 13.709/2018) e a Resolução CNS 466/2012.");
+    h2(c, "2. Instrumento");
+    p(c, `Será utilizado o questionário ${input.cycle?.instrument?.toUpperCase() ?? "COPSOQ II"} (Copenhagen Psychosocial Questionnaire), validado internacionalmente, com tempo médio de resposta de 8 a 15 minutos.`);
+    h2(c, "3. Anonimato e LGPD");
+    p(c, "Não coletamos nome, CPF, e-mail ou IP. Resultados só são divulgados por dimensão e unidade quando há pelo menos 5 respostas (k-anonimato, k≥5). Você pode interromper a qualquer momento sem prejuízo.");
+    p(c, "Base legal LGPD: Art. 7º II (cumprimento de obrigação legal) e Art. 11 II 'a' (proteção da vida e saúde do titular). Controlador: a organização contratante. Operador: Felicidade NR-1.");
+    h2(c, "4. Riscos e benefícios");
+    p(c, "Risco mínimo de desconforto ao refletir sobre o trabalho. Benefícios: subsídios para o PGR, identificação de fatores de proteção e de risco, e ações de melhoria coletiva.");
+    h2(c, "5. Consentimento");
+    p(c, "Ao prosseguir com o questionário, você declara ter lido, compreendido e aceito participar. Dúvidas: comitê de ética da organização ou DPO indicado no rodapé.");
+    h2(c, "6. Identificação do estudo");
+    meta(c, [
+      ["Organização", input.organization.name],
+      ["CNPJ", input.organization.cnpj ?? "—"],
+      ["Ciclo", input.cycle?.name ?? "—"],
+      ["Versão TCLE", `v${input.version}`],
+      ["Emitido em", new Date().toLocaleString("pt-BR")],
+    ]);
+  }
+
+  if (input.kind === "comunicado_trab") {
+    p(c, "Prezados(as) colaboradores(as),");
+    p(c, `Em atendimento à NR-1 (Portaria MTE 1.419/2024), a ${input.organization.name} realizou a avaliação dos fatores de risco psicossocial por meio do questionário científico ${input.cycle?.instrument?.toUpperCase() ?? "COPSOQ II"}.`);
+    h2(c, "Fatores avaliados");
+    p(c, "Exigências do trabalho (volume, ritmo, demandas cognitivas e emocionais), organização (autonomia, previsibilidade, transparência), relações sociais (apoio e liderança), valores (justiça, confiança, respeito), interface trabalho-vida e saúde geral.");
+    h2(c, "Principais riscos identificados");
+    if (input.riskRows && input.riskRows.length) {
+      const top = [...input.riskRows].sort((a, b) => b.risk_level - a.risk_level).slice(0, 8);
+      table(c, ["Dimensão", "Unidade", "Nível"], top.map(r => [r.dimension, r.unit ?? "—", RISK_LABEL(r.risk_level)]), [240, 150, 125]);
+    } else { p(c, "Resultados consolidados estarão disponíveis após o fechamento do ciclo (k≥5)."); }
+    h2(c, "Canais de escuta");
+    p(c, "Canal de denúncia interno (sigiloso), RH/Gestão de Pessoas, CIPA(A) e SESMT. O DPO da organização recebe solicitações LGPD relativas aos seus dados.");
+    h2(c, "Compromisso da empresa");
+    p(c, "A direção se compromete a tratar os achados conforme hierarquia de controles da ISO 45003 §8.1.2, com plano de ação acompanhado pela CIPA(A) e revisão anual no PGR.");
+    p(c, "Atenciosamente,");
+    p(c, `${input.organization.name} — Direção / RH / SESMT`);
+  }
+
+  if (input.kind === "pgr_metodologia") {
+    h2(c, "4.X Avaliação dos Fatores de Risco Psicossociais — Metodologia e Representatividade");
+    p(c, "Em atendimento ao subitem 1.5.3.1.4 da NR-01 (fatores psicossociais como subcategoria dos ergonômicos no GRO), ao subitem 1.5.4.4.6.1 (inventário de riscos), aos subitens 1.5.4.4.5.3 e 1.5.4.4.6.2 (probabilidade e tolerabilidade) e ao subitem 1.5.7.4 (informação aos trabalhadores), a organização adotou metodologia baseada em instrumento internacionalmente validado.");
+    h2(c, "Instrumento aplicado");
+    p(c, `Questionário ${input.cycle?.instrument?.toUpperCase() ?? "COPSOQ II"} — Copenhagen Psychosocial Questionnaire (Kristensen et al., 2005), versão validada para o português. Coleta anônima, voluntária, com TCLE e k-anonimato k≥5 por unidade e dimensão.`);
+    h2(c, "Cálculo de risco — Matriz AIHA 5×5");
+    p(c, "Probabilidade derivada por WIDTH_BUCKET invertido sobre escala 0-100 (5 = 0-20 péssimo; 1 = 81-100 ótimo). Severidade ponderada por dimensão (3 padrão; 4 para dimensões emocionais/conflito/assédio). Risco = Probabilidade × Severidade, com 5 faixas: Trivial, Tolerável, Moderado, Substancial, Intolerável.");
+    h2(c, "Critério de representatividade");
+    p(c, "Adoção do critério de k-anonimato (k≥5): nenhuma célula (dimensão × unidade) com menos de 5 respostas é divulgada, preservando o anonimato individual. Setores com n<5 são agregados ao consolidado da organização.");
+    h2(c, "Periodicidade e revisão");
+    p(c, "Avaliação anual (mínimo) ou sempre que houver mudança significativa de processo, layout, liderança ou efetivo. Cada novo ciclo gera nova versão do DRPS, do Plano de Ação e do RA-NR1, todos selados com SHA-256.");
+    h2(c, "Referências normativas");
+    p(c, "NR-01 (Portaria MTE 1.419/2024); ISO 45003:2021; Resolução CFM 2.323/2022; LGPD (Lei 13.709/2018); COPSOQ III International Network (Burr et al., 2019).");
+  }
+
+  if (input.kind === "ata_cipa") {
+    h2(c, "1. Identificação");
+    meta(c, [
+      ["Organização", input.organization.name],
+      ["CNPJ", input.organization.cnpj ?? "—"],
+      ["Reunião", `ATA-CIPAA v${input.version}`],
+      ["Data", new Date().toLocaleDateString("pt-BR")],
+      ["Pauta", "Avaliação de Riscos Psicossociais (NR-1)"],
+    ]);
+    h2(c, "2. Quórum e participantes");
+    p(c, "Membros titulares e suplentes da CIPA(A), representantes do SESMT, RH e Direção. Lista nominal arquivada na sede e disponível para auditoria.");
+    h2(c, "3. Pontos discutidos");
+    if (input.riskRows && input.riskRows.length) {
+      const crit = input.riskRows.filter(r => r.risk_level >= 12).slice(0, 10);
+      if (crit.length) {
+        p(c, "Foram analisados os riscos psicossociais classificados como Substanciais/Intoleráveis no último ciclo:");
+        table(c, ["Dimensão", "Unidade", "Nível"], crit.map(r => [r.dimension, r.unit ?? "—", RISK_LABEL(r.risk_level)]), [240, 150, 125]);
+      } else { p(c, "Nenhum risco crítico identificado. Discutidas oportunidades de melhoria contínua."); }
+    }
+    h2(c, "4. Deliberações");
+    if (input.actions && input.actions.length) {
+      table(c, ["Ação aprovada", "Resp.", "Prazo"], input.actions.slice(0, 15).map(a => [a.title, a.owner_name ?? "—", a.due_date ?? "—"]), [320, 110, 85]);
+    } else { p(c, "Plano de ação a ser consolidado em próxima reunião extraordinária."); }
+    h2(c, "5. Encerramento");
+    p(c, "Nada mais havendo a tratar, encerra-se a presente ATA, que vai assinada pelos presentes e arquivada conforme NR-5. Próxima reunião conforme calendário ordinário.");
+  }
+
+  if (input.kind === "controles_implantados") {
+    h2(c, "1. Objetivo");
+    p(c, "Inventariar os controles psicossociais existentes na organização, conforme ISO 45003 §8.1.2 (hierarquia de controles), para subsídio da Avaliação de Riscos Psicossociais e do PGR (NR-1).");
+    h2(c, "2. Controles declarados");
+    if (input.controls && input.controls.length) {
+      table(c,
+        ["Controle", "Categoria", "Dimensões cobertas"],
+        input.controls.map(c2 => [c2.label, c2.category, c2.dimensions.join(", ") || "—"]),
+        [220, 130, 165],
+      );
+    } else { p(c, "Nenhum controle declarado. Acesse a página 'Controles' para registrar políticas, programas e práticas existentes."); }
+    h2(c, "3. Análise de eficácia");
+    p(c, "A eficácia é avaliada por triangulação entre controles declarados (este inventário) e os scores de risco do ciclo COPSOQ. Dimensões com risco ≥15 apesar de controle declarado indicam revisão de adesão e desenho.");
+    h2(c, "4. Próximos passos");
+    p(c, "Os achados desta análise alimentam automaticamente o Plano de Ação NR-1 e o RA-NR1, mantendo rastreabilidade ciclo a ciclo.");
+  }
+
 
   // First pass to get total pages
   const total = doc.getPageCount();
