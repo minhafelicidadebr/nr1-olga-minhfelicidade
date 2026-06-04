@@ -37,11 +37,13 @@ function fmtBytes(b: number) { return b > 1024 * 1024 ? `${(b / 1024 / 1024).toF
 function DocsPage() {
   const list = useServerFn(listDocuments);
   const gen = useServerFn(generateDocument);
+  const demo = useServerFn(generateDocumentDemo);
   const sign = useServerFn(getDocumentUrl);
   const qc = useQueryClient();
   const [cycleId, setCycleId] = useState<string | "">("");
   const [cycles, setCycles] = useState<Array<{ id: string; name: string }>>([]);
   const [busy, setBusy] = useState<Kind | null>(null);
+  const [busyDemo, setBusyDemo] = useState<Kind | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
