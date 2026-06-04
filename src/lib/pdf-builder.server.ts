@@ -2,7 +2,15 @@
 // Uses pdf-lib (pure JS, Worker-safe).
 import { PDFDocument, StandardFonts, rgb, type PDFPage, type PDFFont } from "pdf-lib";
 
-export type DocKind = "drps" | "plano_acao" | "ra_nr1";
+export type DocKind =
+  | "drps"
+  | "plano_acao"
+  | "ra_nr1"
+  | "tcle"
+  | "comunicado_trab"
+  | "pgr_metodologia"
+  | "ata_cipa"
+  | "controles_implantados";
 
 export interface BuildInput {
   kind: DocKind;
@@ -10,6 +18,7 @@ export interface BuildInput {
   cycle?: { name: string; instrument: string; opens_at?: string | null; closes_at?: string | null } | null;
   riskRows?: Array<{ dimension: string; mean_score: number; probability: number; severity: number; risk_level: number; n_responses: number; unit?: string | null }>;
   actions?: Array<{ title: string; dimension: string; control_level: string; status: string; owner_name?: string | null; due_date?: string | null }>;
+  controls?: Array<{ label: string; category: string; dimensions: string[] }>;
   version: number;
   generatedBy?: string | null;
 }
@@ -23,6 +32,11 @@ const TITLES: Record<DocKind, string> = {
   drps: "DRPS — Diagnóstico de Riscos Psicossociais",
   plano_acao: "Plano de Ação NR-1 (ISO 45003)",
   ra_nr1: "RA-NR1 — Relatório de Análise",
+  tcle: "Termo de Consentimento Livre e Esclarecido — COPSOQ II / NR-1",
+  comunicado_trab: "Comunicação de Riscos aos Trabalhadores (NR-1 §1.5.7.4)",
+  pgr_metodologia: "Texto-Modelo para PGR — Metodologia & Representatividade",
+  ata_cipa: "ATA de Reunião CIPA(A) — Riscos Psicossociais",
+  controles_implantados: "Inventário de Controles Implantados — Riscos Psicossociais",
 };
 
 interface Ctx { doc: PDFDocument; page: PDFPage; font: PDFFont; bold: PDFFont; y: number; }
