@@ -58,20 +58,30 @@ function need(c: Ctx, h: number) {
   if (c.y - h < 60) newPage(c);
 }
 
+function sanitize(t: string): string {
+  return (t ?? "")
+    .replace(/→/g, "->").replace(/←/g, "<-").replace(/↔/g, "<->").replace(/⇒/g, "=>")
+    .replace(/≥/g, ">=").replace(/≤/g, "<=").replace(/≠/g, "!=")
+    .replace(/×/g, "x").replace(/·/g, "-").replace(/•/g, "-")
+    .replace(/–/g, "-").replace(/—/g, "-")
+    .replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, "...")
+    .replace(/[^\x00-\xFF]/g, "?");
+}
+
 function h1(c: Ctx, t: string) {
   need(c, 30);
-  c.page.drawText(t, { x: 40, y: c.y, size: 18, font: c.bold, color: INK });
+  c.page.drawText(sanitize(t), { x: 40, y: c.y, size: 18, font: c.bold, color: INK });
   c.y -= 26;
 }
 function h2(c: Ctx, t: string) {
   need(c, 22);
   c.y -= 4;
-  c.page.drawText(t, { x: 40, y: c.y, size: 12, font: c.bold, color: PRIMARY });
+  c.page.drawText(sanitize(t), { x: 40, y: c.y, size: 12, font: c.bold, color: PRIMARY });
   c.y -= 16;
 }
 function p(c: Ctx, t: string, size = 9.5) {
   const max = 90;
-  const words = t.split(/\s+/);
+  const words = sanitize(t).split(/\s+/);
   let line = "";
   const lines: string[] = [];
   for (const w of words) {
