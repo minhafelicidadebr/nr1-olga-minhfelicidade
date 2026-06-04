@@ -66,6 +66,17 @@ export const generateDocument = createServerFn({ method: "POST" })
         .limit(60),
     ]);
 
+    // Controls (declared) — used by `controles_implantados`
+    const { data: ctrlRows } = await supabase
+      .from("org_controls")
+      .select("custom_label, custom_dimensions, control_key, control_catalog(title, category, dimensions)")
+      .eq("organization_id", orgId);
+    const controls = (ctrlRows ?? []).map((r: any) => ({
+      label: r.control_catalog?.title ?? r.custom_label ?? r.control_key ?? "—",
+      category: r.control_catalog?.category ?? "personalizado",
+      dimensions: (r.control_catalog?.dimensions ?? r.custom_dimensions ?? []) as string[],
+    }));
+
     // Resolve unit names
     const unitIds = Array.from(new Set((risks ?? []).map((r: any) => r.unit_id).filter(Boolean)));
     const unitMap = new Map<string, string>();
