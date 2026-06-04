@@ -81,34 +81,67 @@ function EstrategiaPage() {
 
   return (
     <div className="px-6 py-10 sm:px-10">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">RAG vetorial · pgvector</p>
-          <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight text-foreground">Sra. EstratégIA</h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Mentora digital NR-1 com recuperação semântica em corpus oficial. Cada resposta cita o trecho fonte.
-          </p>
+      {/* Hero avatar */}
+      <section className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-primary via-primary-glow to-accent p-6 sm:p-8 shadow-elegant">
+        <div className="grid gap-6 sm:grid-cols-[auto_1fr] sm:items-center">
+          <div className="relative mx-auto sm:mx-0">
+            <div className="absolute inset-0 -m-2 rounded-full bg-white/20 blur-2xl" aria-hidden />
+            <div className="relative h-32 w-32 sm:h-40 sm:w-40 overflow-hidden rounded-full ring-4 ring-white/40 shadow-2xl">
+              <img
+                src={estrategiaAvatar}
+                alt="Sra. EstratégIA — mentora digital NR-1"
+                width={320}
+                height={320}
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-success px-2 py-0.5 text-[10px] font-bold text-white shadow ring-2 ring-white">
+              <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" /> online
+            </span>
+          </div>
+          <div className="text-white">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white/80">RAG vetorial · pgvector · NR-1 / ISO 45003</p>
+            <h1 className="mt-2 font-display text-3xl sm:text-4xl font-semibold tracking-tight">Olá, sou a Sra. EstratégIA</h1>
+            <p className="mt-2 max-w-2xl text-sm text-white/85">
+              Sua mentora digital sênior em riscos psicossociais. Cada resposta cita o trecho-fonte
+              do corpus oficial (NR-1, ISO 45003, COPSOQ-PT, MTE 2026).
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                onClick={runIngest}
+                disabled={ingesting}
+                className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/25 disabled:opacity-60"
+              >
+                {ingesting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Database className="h-3.5 w-3.5" />}
+                {ingesting ? "Indexando…" : "Indexar corpus"}
+              </button>
+              <button
+                onClick={clearChat}
+                disabled={streaming || messages.length === 0}
+                className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/20 disabled:opacity-40"
+              >
+                <Trash2 className="h-3.5 w-3.5" /> Nova conversa
+              </button>
+            </div>
+          </div>
         </div>
-        <button
-          onClick={runIngest}
-          disabled={ingesting}
-          className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/5 px-4 py-2 text-xs font-semibold text-primary transition hover:bg-primary/10 disabled:opacity-60"
-        >
-          {ingesting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Database className="h-3.5 w-3.5" />}
-          {ingesting ? "Indexando…" : "Indexar corpus"}
-        </button>
-      </header>
+      </section>
 
       {info && <p className="mt-4 rounded-xl border border-success/40 bg-success/5 px-4 py-2 text-sm text-success">{info}</p>}
 
       <section className="mt-6 rounded-3xl border border-border bg-gradient-to-br from-primary to-primary-glow p-1.5 shadow-elegant">
         <div className="rounded-[1.4rem] bg-card">
           <div className="flex items-center gap-3 border-b border-border px-5 py-3">
-            <div className="grid h-9 w-9 place-items-center rounded-full bg-primary/10 font-display text-sm font-semibold text-primary">SE</div>
-            <div>
+            <img src={estrategiaAvatar} alt="" width={36} height={36} loading="lazy" className="h-9 w-9 rounded-full object-cover ring-2 ring-primary/30" />
+            <div className="flex-1">
               <p className="font-display text-sm font-semibold text-foreground">Sra. EstratégIA</p>
               <p className="text-[11px] text-muted-foreground">Corpus: NR-1 · ISO 45003 · MTE 2026 · COPSOQ-PT</p>
             </div>
+            {streaming && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-semibold text-primary">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" /> pensando
+              </span>
+            )}
           </div>
 
           <div className="max-h-[58vh] min-h-[40vh] space-y-4 overflow-y-auto px-5 py-6">
