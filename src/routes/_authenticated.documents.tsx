@@ -104,30 +104,35 @@ function DocsPage() {
         <div className="mt-4 rounded-xl border border-primary/40 bg-primary/5 px-4 py-3 text-sm text-foreground">{toast}</div>
       )}
 
-      <section className="mt-8 grid gap-4 lg:grid-cols-3">
-        {CATALOG.map((c) => (
-          <article key={c.kind} className="rounded-3xl border border-border bg-card p-6 shadow-soft">
-            <div className="flex items-start justify-between">
-              <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-primary text-primary-foreground">
-                <FileText className="h-5 w-5" />
-              </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
-                <ShieldCheck className="h-3 w-3" /> SHA-256
-              </span>
-            </div>
-            <h3 className="mt-4 font-display text-xl font-semibold text-foreground">{c.title}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{c.desc}</p>
-            <button
-              onClick={() => mut.mutate(c.kind)}
-              disabled={busy !== null}
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 disabled:opacity-60"
-            >
-              {busy === c.kind ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-              {busy === c.kind ? "Gerando…" : "Gerar nova versão"}
-            </button>
-          </article>
-        ))}
-      </section>
+      {(["Diagnóstico", "Plano & Auditoria", "Compliance & Comunicação"] as const).map((group) => (
+        <section key={group} className="mt-10">
+          <h2 className="font-display text-lg font-semibold text-foreground">{group}</h2>
+          <div className="mt-4 grid gap-4 lg:grid-cols-3">
+            {CATALOG.filter((c) => c.group === group).map((c) => (
+              <article key={c.kind} className="rounded-3xl border border-border bg-card p-6 shadow-soft">
+                <div className="flex items-start justify-between">
+                  <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-primary text-primary-foreground">
+                    <FileText className="h-5 w-5" />
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
+                    <ShieldCheck className="h-3 w-3" /> SHA-256
+                  </span>
+                </div>
+                <h3 className="mt-4 font-display text-xl font-semibold text-foreground">{c.title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{c.desc}</p>
+                <button
+                  onClick={() => mut.mutate(c.kind)}
+                  disabled={busy !== null}
+                  className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 disabled:opacity-60"
+                >
+                  {busy === c.kind ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                  {busy === c.kind ? "Gerando…" : "Gerar nova versão"}
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
 
       <section className="mt-12">
         <h2 className="font-display text-2xl font-semibold text-foreground">Versões emitidas</h2>
