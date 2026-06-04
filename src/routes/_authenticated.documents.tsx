@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { FileText, Download, Loader2, ShieldCheck, Sparkles } from "lucide-react";
-import { generateDocument, listDocuments, getDocumentUrl } from "@/lib/documents.functions";
+import { FileText, Download, Loader2, ShieldCheck, Sparkles, Eye } from "lucide-react";
+import { generateDocument, generateDocumentDemo, listDocuments, getDocumentUrl } from "@/lib/documents.functions";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/documents")({
