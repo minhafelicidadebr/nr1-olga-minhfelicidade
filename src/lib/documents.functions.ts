@@ -3,7 +3,16 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const KindSchema = z.enum(["drps", "plano_acao", "ra_nr1"]);
+const KindSchema = z.enum([
+  "drps",
+  "plano_acao",
+  "ra_nr1",
+  "tcle",
+  "comunicado_trab",
+  "pgr_metodologia",
+  "ata_cipa",
+  "controles_implantados",
+]);
 
 export const generateDocument = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
