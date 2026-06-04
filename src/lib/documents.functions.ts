@@ -98,8 +98,17 @@ export const generateDocument = createServerFn({ method: "POST" })
       generatedBy: userId,
     });
 
-    const titleMap = { drps: "DRPS", plano_acao: "Plano de Ação NR-1", ra_nr1: "RA-NR1" } as const;
-    const title = `${titleMap[data.kind]} v${version}`;
+    const titleMap: Record<string, string> = {
+      drps: "DRPS",
+      plano_acao: "Plano de Ação NR-1",
+      ra_nr1: "RA-NR1",
+      tcle: "TCLE COPSOQ II",
+      comunicado_trab: "Comunicado aos Trabalhadores",
+      pgr_metodologia: "Texto-Modelo PGR (Metodologia)",
+      ata_cipa: "ATA CIPA(A)",
+      controles_implantados: "Controles Implantados",
+    };
+    const title = `${titleMap[data.kind] ?? data.kind} v${version}`;
     const path = `${orgId}/${data.kind}/${version}-${Date.now()}.pdf`;
 
     const { error: upErr } = await supabase.storage
