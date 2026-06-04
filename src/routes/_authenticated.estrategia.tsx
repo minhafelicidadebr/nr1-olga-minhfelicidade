@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, useRef, useEffect } from "react";
-import { Database, Loader2, Send, Sparkles } from "lucide-react";
+import { Database, Loader2, Send, Sparkles, Copy, Trash2, Check } from "lucide-react";
 import { streamEstrategia, ingestCorpus } from "@/lib/estrategia.functions";
+import estrategiaAvatar from "@/assets/estrategia-avatar.png";
 
 export const Route = createFileRoute("/_authenticated/estrategia")({
   head: () => ({ meta: [{ title: "Sra. EstratégIA · RAG NR-1" }] }),
