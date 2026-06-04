@@ -105,6 +105,7 @@ export const generateDocument = createServerFn({ method: "POST" })
         unit: r.unit_id ? unitMap.get(r.unit_id) ?? null : null,
       })),
       actions: actions ?? [],
+      controls,
       version,
       generatedBy: userId,
     });
