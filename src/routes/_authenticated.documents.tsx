@@ -145,14 +145,25 @@ function DocsPage() {
                 </div>
                 <h3 className="mt-4 font-display text-xl font-semibold text-foreground">{c.title}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">{c.desc}</p>
-                <button
-                  onClick={() => mut.mutate(c.kind)}
-                  disabled={busy !== null}
-                  className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 disabled:opacity-60"
-                >
-                  {busy === c.kind ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                  {busy === c.kind ? "Gerando…" : "Gerar nova versão"}
-                </button>
+                <div className="mt-5 grid grid-cols-[1fr_auto] gap-2">
+                  <button
+                    onClick={() => mut.mutate(c.kind)}
+                    disabled={busy !== null || busyDemo !== null}
+                    className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 disabled:opacity-60"
+                  >
+                    {busy === c.kind ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                    {busy === c.kind ? "Gerando…" : "Gerar versão"}
+                  </button>
+                  <button
+                    onClick={() => runDemo(c.kind, c.title)}
+                    disabled={busy !== null || busyDemo !== null}
+                    title="Gerar PDF de demonstração com identidade do Instituto (não persiste)"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-primary/40 bg-primary/5 px-3 py-2.5 text-xs font-semibold text-primary transition hover:bg-primary/10 disabled:opacity-60"
+                  >
+                    {busyDemo === c.kind ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
+                    Demo
+                  </button>
+                </div>
               </article>
             ))}
           </div>
