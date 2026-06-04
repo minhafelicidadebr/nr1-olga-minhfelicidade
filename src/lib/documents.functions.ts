@@ -162,6 +162,56 @@ export const listDocuments = createServerFn({ method: "GET" })
     return { documents: data ?? [] };
   });
 
+export const generateDocumentDemo = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ kind: KindSchema }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { buildPdf } = await import("./pdf-builder.server");
+
+    const { data: prof } = await supabase.from("profiles").select("organization_id").eq("id", userId).maybeSingle();
+    let org = { name: "Empresa Demonstracao Ltda", cnpj: "12.345.678/0001-90", sector: "Servicos / Tecnologia" };
+    if (prof?.organization_id) {
+      const { data: o } = await supabase.from("organizations").select("name, cnpj, sector").eq("id", prof.organization_id).maybeSingle();
+      if (o) org = { name: o.name, cnpj: o.cnpj ?? "—", sector: o.sector ?? "—" };
+    }
+
+    // Rich synthetic data so every section renders
+    const dims = ["Demandas quantitativas", "Demandas emocionais", "Influencia no trabalho", "Apoio social", "Justica organizacional", "Conflito trabalho-vida", "Assedio moral", "Saude geral"];
+    const units = ["Operacoes", "Comercial", "Engenharia", "RH"];
+    const riskRows = dims.map((d, i) => ({
+      dimension: d, mean_score: 28 + (i * 7) % 55,
+      probability: ((i * 2) % 5) + 1, severity: i % 2 === 0 ? 4 : 3,
+      risk_level: (((i * 2) % 5) + 1) * (i % 2 === 0 ? 4 : 3),
+      n_responses: 12 + i * 3, unit: units[i % units.length],
+    }));
+    const actions = [
+      { title: "Reduzir reunioes recorrentes em 30%", dimension: "Demandas quantitativas", control_level: "engenharia", status: "em_andamento", owner_name: "Diretoria de Operacoes", due_date: "2026-08-30" },
+      { title: "Treinamento NR-1 para liderancas", dimension: "Apoio social", control_level: "administrativo", status: "planejada", owner_name: "RH", due_date: "2026-07-15" },
+      { title: "Canal de denuncia anonimo (ouvidoria externa)", dimension: "Assedio moral", control_level: "eliminacao", status: "concluida", owner_name: "Compliance", due_date: "2026-05-01" },
+      { title: "Politica de desconexao apos expediente", dimension: "Conflito trabalho-vida", control_level: "administrativo", status: "planejada", owner_name: "RH", due_date: "2026-09-10" },
+    ];
+    const controls = [
+      { label: "Politica de prevencao ao assedio", category: "administrativo", dimensions: ["Assedio moral", "Justica organizacional"] },
+      { label: "Programa de saude mental EAP", category: "engenharia", dimensions: ["Saude geral", "Demandas emocionais"] },
+      { label: "Pesquisa de clima trimestral", category: "administrativo", dimensions: ["Apoio social"] },
+    ];
+
+    const { bytes, sha256 } = await buildPdf({
+      kind: data.kind,
+      organization: org,
+      cycle: { name: "Ciclo Demonstracao 2026", instrument: "COPSOQ II Medio", opens_at: null, closes_at: null },
+      riskRows, actions, controls,
+      version: 0, generatedBy: userId, demo: true,
+    });
+
+    // Base64 for client download (avoids storage write)
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    const base64 = btoa(bin);
+    return { base64, sha256, byteSize: bytes.byteLength };
+  });
+
 export const getDocumentUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
