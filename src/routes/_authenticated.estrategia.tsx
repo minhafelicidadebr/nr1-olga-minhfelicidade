@@ -29,9 +29,15 @@ function EstrategiaPage() {
   const [ingesting, setIngesting] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [messages, streaming]);
+
+  async function copyMessage(idx: number, text: string) {
+    try { await navigator.clipboard.writeText(text); setCopiedIdx(idx); setTimeout(() => setCopiedIdx(null), 1500); } catch {}
+  }
+  function clearChat() { if (streaming) return; setMessages([]); setError(null); setInfo(null); }
 
   async function send(text: string) {
     if (!text.trim() || streaming) return;
