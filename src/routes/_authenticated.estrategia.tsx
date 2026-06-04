@@ -177,6 +177,18 @@ function EstrategiaPage() {
                       </ul>
                     </div>
                   )}
+                  {m.role === "assistant" && m.content && (
+                    <div className="mt-2 flex justify-end">
+                      <button
+                        onClick={() => copyMessage(i, m.content)}
+                        className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold text-muted-foreground transition hover:border-primary/40 hover:text-foreground"
+                        title="Copiar resposta"
+                      >
+                        {copiedIdx === i ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}
+                        {copiedIdx === i ? "Copiado" : "Copiar"}
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
