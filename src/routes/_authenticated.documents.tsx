@@ -79,6 +79,29 @@ function DocsPage() {
     window.open(r.url, "_blank", "noopener");
   }
 
+  async function runDemo(k: Kind, title: string) {
+    setBusyDemo(k);
+    try {
+      const r = await demo({ data: { kind: k } });
+      const bin = atob(r.base64);
+      const buf = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      const blob = new Blob([buf], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `DEMO-${title.replace(/\s+/g, "_")}.pdf`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      window.open(url, "_blank", "noopener");
+      setToast(`Demo "${title}" gerado (nao persistido) - SHA-256 ${r.sha256.slice(0, 12)}...`);
+      setTimeout(() => setToast(null), 5000);
+    } catch (e) {
+      setToast(`Erro: ${(e as Error).message}`);
+    } finally {
+      setBusyDemo(null);
+    }
+  }
+
   return (
     <div className="px-6 py-10 sm:px-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
