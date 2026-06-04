@@ -116,8 +116,8 @@ function table(c: Ctx, headers: string[], rows: string[][], widths: number[]) {
 function meta(c: Ctx, kv: Array<[string, string]>) {
   for (const [k, v] of kv) {
     need(c, 12);
-    c.page.drawText(k, { x: 40, y: c.y, size: 8.5, font: c.bold, color: MUTED });
-    c.page.drawText(v, { x: 160, y: c.y, size: 9.5, font: c.font, color: INK });
+    c.page.drawText(sanitize(k), { x: 40, y: c.y, size: 8.5, font: c.bold, color: MUTED });
+    c.page.drawText(sanitize(v), { x: 160, y: c.y, size: 9.5, font: c.font, color: INK });
     c.y -= 13;
   }
 }
