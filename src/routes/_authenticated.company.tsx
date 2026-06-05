@@ -2,7 +2,17 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Copy, Share2, Building2, Users, X, Check, Plus, Save } from "lucide-react";
+import { Copy, Share2, Building2, Users, X, Check, Plus, Save, Sparkles } from "lucide-react";
+
+// Setores tradicionais comuns em empresas brasileiras — clique para adicionar.
+const SECTOR_PRESETS = [
+  "Administrativo", "Comercial / Vendas", "Marketing", "Recursos Humanos",
+  "Financeiro", "Contabilidade", "Jurídico", "Compras / Suprimentos",
+  "TI / Tecnologia", "Operações", "Produção", "Logística / Expedição",
+  "Atendimento ao Cliente", "Engenharia", "Manutenção", "Qualidade",
+  "SST / Segurança do Trabalho", "Saúde Ocupacional", "P&D / Inovação",
+  "Diretoria / Liderança", "Projetos / PMO", "Almoxarifado",
+] as const;
 
 type Search = { welcome?: string; code?: string };
 
