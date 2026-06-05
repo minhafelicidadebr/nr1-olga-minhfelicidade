@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 import { supabase } from "@/integrations/supabase/client";
 import logoFull from "@/assets/ifpt-logo-full.png";
-import { Heart, Trophy, Sparkles, Star, ExternalLink, ShieldCheck, Gift, LifeBuoy, Phone, AlertTriangle } from "lucide-react";
+import estrategiaAvatar from "@/assets/estrategia-avatar.png";
+import { Heart, Trophy, Sparkles, Star, ExternalLink, ShieldCheck, Gift, LifeBuoy, Phone, AlertTriangle, ArrowLeft, ShieldHalf } from "lucide-react";
 import { SRQ20_ITEMS, SRQ20_CITATION, CARE_CHANNELS, type Srq20Answers } from "@/lib/srq20";
 
 export const Route = createFileRoute("/respond/$token")({
