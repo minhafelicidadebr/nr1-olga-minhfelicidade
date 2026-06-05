@@ -134,21 +134,32 @@ function CompanyPage() {
     }
   }
 
-  function addSector() {
-    const s = newSector.trim();
+  function addSector(label?: string) {
+    const s = (label ?? newSector).trim();
     if (!s) return;
     if (sectors.includes(s)) return;
-    setSectors([...sectors, s]);
+    const next = [...sectors, s];
+    setSectors(next);
     setNewSector("");
+    // Auto-save imediato ao clicar em uma tag pré-definida — UX sem fricção.
+    if (org && label) {
+      supabase.from("organizations").update({ sectors: next }).eq("id", org.id).then(() => {
+        qc.invalidateQueries({ queryKey: ["company"] });
+        setSaved(true);
+        setTimeout(() => setSaved(false), 1500);
+      });
+    }
   }
 
-  if (isLoading) return <div className="px-6 py-10 text-sm text-muted-foreground">Carregando…</div>;
-  if (!org)
-    return (
-      <div className="px-6 py-10 text-sm text-muted-foreground">
-        Sua conta ainda não está vinculada a uma organização.
-      </div>
-    );
+  function removeSector(s: string) {
+    const next = sectors.filter((x) => x !== s);
+    setSectors(next);
+    if (org) {
+      supabase.from("organizations").update({ sectors: next }).eq("id", org.id).then(() => {
+        qc.invalidateQueries({ queryKey: ["company"] });
+      });
+    }
+  }
 
   return (
     <div className="px-6 py-10 sm:px-10">
