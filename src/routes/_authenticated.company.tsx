@@ -161,6 +161,16 @@ function CompanyPage() {
     }
   }
 
+  if (isLoading) return <div className="px-6 py-10 text-sm text-muted-foreground">Carregando…</div>;
+  if (!org)
+    return (
+      <div className="px-6 py-10 text-sm text-muted-foreground">
+        Sua conta ainda não está vinculada a uma organização.
+      </div>
+    );
+
+  const availablePresets = SECTOR_PRESETS.filter((p) => !sectors.includes(p));
+
   return (
     <div className="px-6 py-10 sm:px-10">
       {showWelcome && (
