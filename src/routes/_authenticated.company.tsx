@@ -249,28 +249,61 @@ function CompanyPage() {
       <section className="mt-6 rounded-3xl border border-border bg-card p-6 shadow-soft">
         <h2 className="font-display font-semibold text-foreground">Setores da Empresa</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          Setores que os colaboradores poderão selecionar ao registrar-se
+          Os colaboradores e gestores selecionarão um destes setores ao se cadastrar.
         </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {sectors.map((s) => (
-            <span key={s} className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-              {s}
-              <button onClick={() => setSectors(sectors.filter((x) => x !== s))} className="text-primary/70 hover:text-primary">
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          ))}
-          {sectors.length === 0 && <span className="text-xs text-muted-foreground">Nenhum setor cadastrado.</span>}
+
+        <div className="mt-4">
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+            Setores ativos ({sectors.length})
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {sectors.map((s) => (
+              <span key={s} className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-medium text-primary shadow-soft">
+                <Check className="h-3 w-3" /> {s}
+                <button onClick={() => removeSector(s)} className="ml-0.5 text-primary/70 transition hover:text-destructive" title="Remover">
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            ))}
+            {sectors.length === 0 && (
+              <span className="text-xs text-muted-foreground">Nenhum setor ativo — escolha abaixo ou cadastre um novo.</span>
+            )}
+          </div>
         </div>
-        <div className="mt-3 flex gap-2">
+
+        {availablePresets.length > 0 && (
+          <div className="mt-5 rounded-2xl border border-dashed border-border bg-background/60 p-4">
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+              <Sparkles className="h-3 w-3 text-primary" /> Sugestões — clique para adicionar instantaneamente
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {availablePresets.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => addSector(p)}
+                  className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs text-foreground transition hover:border-primary hover:bg-primary/5 hover:text-primary"
+                >
+                  <Plus className="h-3 w-3" /> {p}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="mt-4 flex gap-2">
           <input
             value={newSector}
             onChange={(e) => setNewSector(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addSector())}
-            placeholder="Nome do setor"
-            className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addSector(newSector.trim()))}
+            placeholder="Cadastrar setor personalizado…"
+            className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/30"
           />
-          <button onClick={addSector} className="inline-flex items-center gap-1 rounded-xl bg-gradient-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+          <button
+            type="button"
+            onClick={() => addSector(newSector.trim())}
+            className="inline-flex items-center gap-1 rounded-xl bg-gradient-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+          >
             <Plus className="h-4 w-4" /> Adicionar
           </button>
         </div>
