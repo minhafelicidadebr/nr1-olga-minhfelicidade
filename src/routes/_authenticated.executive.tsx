@@ -68,6 +68,7 @@ function ExecutivePage() {
   const [activeCycle, setActiveCycle] = useState<string>("");
   const cycleId = activeCycle || latestCycleId;
   const [drillDimension, setDrillDimension] = useState<string | null>(null);
+  const [cellDrill, setCellDrill] = useState<{ unitId: string; dimension: string } | null>(null);
 
   const dimensions = useMemo(
     () => Array.from(new Set(scores.map((s) => s.dimension))).sort(),
