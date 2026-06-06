@@ -271,6 +271,14 @@ function ExecutivePage() {
           units={units}
         />
       </section>
+
+      {cellDrill && (
+        <CellModal
+          cell={heatmap.get(`${cellDrill.unitId}::${cellDrill.dimension}`)}
+          unitName={unitRows.find((r) => r.id === cellDrill.unitId)?.name ?? "—"}
+          onClose={() => setCellDrill(null)}
+        />
+      )}
     </div>
   );
 }
