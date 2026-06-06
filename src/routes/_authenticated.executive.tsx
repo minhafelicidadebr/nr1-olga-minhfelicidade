@@ -170,12 +170,24 @@ function ExecutivePage() {
       <section className="mt-10 rounded-2xl border border-border bg-card p-6 shadow-soft">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-lg font-semibold text-foreground">Heatmap unidade × dimensão</h2>
+            <h2 className="font-display text-lg font-semibold text-foreground">Heatmap setor/unidade × dimensão</h2>
             <p className="text-xs text-muted-foreground">
-              Cor = score médio COPSOQ (0–100). Clique numa dimensão para drill-down temporal.
+              Cor = score médio COPSOQ (0–100). Clique em uma <strong>célula</strong> para drill-down completo
+              ou em uma <strong>dimensão</strong> para foco temporal.
             </p>
           </div>
-          <BenchLegend />
+          <div className="flex items-center gap-3">
+            <BenchLegend />
+            <button
+              type="button"
+              onClick={() => exportCsv(currentScores, unitRows, dimensions)}
+              disabled={currentScores.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-[11px] font-semibold text-foreground transition hover:border-primary hover:text-primary disabled:opacity-50"
+              title="Exportar matriz como CSV"
+            >
+              <Download className="h-3.5 w-3.5" /> CSV
+            </button>
+          </div>
         </header>
 
         {currentScores.length === 0 ? (
