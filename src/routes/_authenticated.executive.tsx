@@ -224,7 +224,11 @@ function ExecutivePage() {
                       const cell = heatmap.get(`${u.id}::${d}`);
                       return (
                         <td key={d} className="p-0">
-                          <HeatCell cell={cell} active={drillDimension === d} />
+                          <HeatCell
+                            cell={cell}
+                            active={drillDimension === d}
+                            onClick={() => cell && setCellDrill({ unitId: u.id, dimension: d })}
+                          />
                         </td>
                       );
                     })}
