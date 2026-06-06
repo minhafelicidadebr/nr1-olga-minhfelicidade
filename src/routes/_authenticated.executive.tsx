@@ -198,7 +198,7 @@ function ExecutivePage() {
               <thead>
                 <tr>
                   <th className="sticky left-0 bg-card px-2 py-1 text-left font-semibold text-muted-foreground">
-                    Unidade
+                    Setor / Unidade
                   </th>
                   {dimensions.map((d) => (
                     <th key={d} className="px-1 py-1 align-bottom">
