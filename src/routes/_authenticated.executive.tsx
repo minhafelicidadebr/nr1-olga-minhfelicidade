@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { X, Download, Target, AlertTriangle, ExternalLink } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/executive")({
   component: ExecutivePage,
@@ -67,6 +68,7 @@ function ExecutivePage() {
   const [activeCycle, setActiveCycle] = useState<string>("");
   const cycleId = activeCycle || latestCycleId;
   const [drillDimension, setDrillDimension] = useState<string | null>(null);
+  const [cellDrill, setCellDrill] = useState<{ unitId: string; dimension: string } | null>(null);
 
   const dimensions = useMemo(
     () => Array.from(new Set(scores.map((s) => s.dimension))).sort(),
@@ -168,12 +170,24 @@ function ExecutivePage() {
       <section className="mt-10 rounded-2xl border border-border bg-card p-6 shadow-soft">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-lg font-semibold text-foreground">Heatmap unidade × dimensão</h2>
+            <h2 className="font-display text-lg font-semibold text-foreground">Heatmap setor/unidade × dimensão</h2>
             <p className="text-xs text-muted-foreground">
-              Cor = score médio COPSOQ (0–100). Clique numa dimensão para drill-down temporal.
+              Cor = score médio COPSOQ (0–100). Clique em uma <strong>célula</strong> para drill-down completo
+              ou em uma <strong>dimensão</strong> para foco temporal.
             </p>
           </div>
-          <BenchLegend />
+          <div className="flex items-center gap-3">
+            <BenchLegend />
+            <button
+              type="button"
+              onClick={() => exportCsv(currentScores, unitRows, dimensions)}
+              disabled={currentScores.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-[11px] font-semibold text-foreground transition hover:border-primary hover:text-primary disabled:opacity-50"
+              title="Exportar matriz como CSV"
+            >
+              <Download className="h-3.5 w-3.5" /> CSV
+            </button>
+          </div>
         </header>
 
         {currentScores.length === 0 ? (
@@ -184,7 +198,7 @@ function ExecutivePage() {
               <thead>
                 <tr>
                   <th className="sticky left-0 bg-card px-2 py-1 text-left font-semibold text-muted-foreground">
-                    Unidade
+                    Setor / Unidade
                   </th>
                   {dimensions.map((d) => (
                     <th key={d} className="px-1 py-1 align-bottom">
@@ -210,7 +224,11 @@ function ExecutivePage() {
                       const cell = heatmap.get(`${u.id}::${d}`);
                       return (
                         <td key={d} className="p-0">
-                          <HeatCell cell={cell} active={drillDimension === d} />
+                          <HeatCell
+                            cell={cell}
+                            active={drillDimension === d}
+                            onClick={() => cell && setCellDrill({ unitId: u.id, dimension: d })}
+                          />
                         </td>
                       );
                     })}
@@ -253,6 +271,14 @@ function ExecutivePage() {
           units={units}
         />
       </section>
+
+      {cellDrill && (
+        <CellModal
+          cell={heatmap.get(`${cellDrill.unitId}::${cellDrill.dimension}`)}
+          unitName={unitRows.find((r) => r.id === cellDrill.unitId)?.name ?? "—"}
+          onClose={() => setCellDrill(null)}
+        />
+      )}
     </div>
   );
 }
@@ -286,7 +312,15 @@ function Kpi({
   );
 }
 
-function HeatCell({ cell, active }: { cell?: Score; active: boolean }) {
+function HeatCell({
+  cell,
+  active,
+  onClick,
+}: {
+  cell?: Score;
+  active: boolean;
+  onClick?: () => void;
+}) {
   if (!cell) {
     return (
       <div
@@ -301,15 +335,17 @@ function HeatCell({ cell, active }: { cell?: Score; active: boolean }) {
   const v = Number(cell.mean_score);
   const bg = scoreColor(v);
   return (
-    <div
-      className={`grid h-10 w-14 place-items-center rounded text-[10px] font-semibold transition ${
+    <button
+      type="button"
+      onClick={onClick}
+      className={`grid h-10 w-14 cursor-pointer place-items-center rounded text-[10px] font-semibold transition hover:scale-105 hover:ring-2 hover:ring-primary/40 ${
         active ? "ring-2 ring-primary ring-offset-1 ring-offset-card" : ""
       }`}
       style={{ background: bg, color: v >= 50 ? "white" : "var(--foreground)" }}
-      title={`${prettyDim(cell.dimension)} · score ${v.toFixed(0)} · risco ${cell.risk_level} · n=${cell.n_responses}`}
+      title={`${prettyDim(cell.dimension)} · score ${v.toFixed(0)} · risco ${cell.risk_level} · n=${cell.n_responses} · Clique para drill-down`}
     >
       {v.toFixed(0)}
-    </div>
+    </button>
   );
 }
 
@@ -551,3 +587,133 @@ const COPSOQ_META: Record<string, { family: string; interpret: string; iso: stri
     iso: "ISO 45003 §6.5 — Comportamentos ofensivos / NR-1 item 1.5.3.",
   },
 };
+
+function exportCsv(scores: Score[], rows: { id: string; name: string }[], dims: string[]) {
+  const header = ["Setor/Unidade", ...dims.map(prettyDim)].join(",");
+  const map = new Map<string, Score>();
+  for (const s of scores) {
+    const k = `${s.unit_id ?? "_org"}::${s.dimension}`;
+    const prev = map.get(k);
+    if (!prev || s.computed_at > prev.computed_at) map.set(k, s);
+  }
+  const lines = rows.map((r) => {
+    const cells = dims.map((d) => {
+      const c = map.get(`${r.id}::${d}`);
+      return c ? Number(c.mean_score).toFixed(0) : "";
+    });
+    return [JSON.stringify(r.name), ...cells].join(",");
+  });
+  const csv = [header, ...lines].join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `heatmap-copsoq-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function CellModal({
+  cell,
+  unitName,
+  onClose,
+}: {
+  cell?: Score;
+  unitName: string;
+  onClose: () => void;
+}) {
+  if (!cell) return null;
+  const v = Number(cell.mean_score);
+  const meta = COPSOQ_META[cell.dimension] ?? {
+    family: "Geral",
+    interpret: "Score elevado indica maior exposição ao risco psicossocial nesta dimensão.",
+    iso: "ISO 45003 — gestão de riscos psicossociais.",
+  };
+  const band =
+    v >= 67 ? { label: "Crítico (vermelho)", tone: "var(--destructive)" }
+    : v >= 34 ? { label: "Atenção (amarelo)", tone: "var(--brand-orange)" }
+    : { label: "Saudável (verde)", tone: "var(--brand-green)" };
+  const action =
+    cell.risk_level >= 13
+      ? "Ação corretiva urgente — registrar no Plano de Ação com prazo ≤ 30 dias e controle de eliminação/substituição (ISO 45003 hierarquia)."
+      : cell.risk_level >= 9
+        ? "Planejar mitigação no próximo ciclo. Recomenda-se controles de engenharia ou administrativos."
+        : "Monitorar tendência ao longo dos próximos ciclos e manter controles de suporte.";
+
+  return (
+    <div
+      className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="relative w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-elegant"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          onClick={onClose}
+          className="absolute right-3 top-3 rounded-full p-1 text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+          aria-label="Fechar"
+        >
+          <X className="h-4 w-4" />
+        </button>
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">{meta.family}</p>
+        <h3 className="mt-1 font-display text-xl font-semibold text-foreground">
+          {prettyDim(cell.dimension)}
+        </h3>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          Setor / Unidade: <span className="font-medium text-foreground">{unitName}</span>
+        </p>
+
+        <div className="mt-5 grid grid-cols-3 gap-3">
+          <Stat label="Score" value={v.toFixed(0)} hint="0–100" tone={band.tone} />
+          <Stat label="Risco PxS" value={String(cell.risk_level)} hint="1–25" tone={band.tone} />
+          <Stat label="Respondentes" value={String(cell.n_responses)} hint="k ≥ 5" tone="var(--primary)" />
+        </div>
+
+        <div
+          className="mt-4 rounded-xl border p-3 text-xs"
+          style={{ borderColor: band.tone, background: `color-mix(in oklab, ${band.tone} 10%, transparent)` }}
+        >
+          <p className="flex items-center gap-1.5 font-semibold" style={{ color: band.tone }}>
+            <AlertTriangle className="h-3.5 w-3.5" /> Faixa: {band.label}
+          </p>
+          <p className="mt-1 text-muted-foreground">{meta.interpret}</p>
+          <p className="mt-1.5 text-[11px] italic text-muted-foreground">{meta.iso}</p>
+        </div>
+
+        <div className="mt-3 rounded-xl border border-border bg-background p-3 text-xs text-foreground">
+          <p className="flex items-center gap-1.5 font-semibold text-primary">
+            <Target className="h-3.5 w-3.5" /> Recomendação
+          </p>
+          <p className="mt-1 text-muted-foreground">{action}</p>
+        </div>
+
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            onClick={onClose}
+            className="rounded-full border border-border px-4 py-2 text-sm font-medium text-foreground transition hover:bg-secondary"
+          >
+            Fechar
+          </button>
+          <Link
+            to="/actions"
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-elegant"
+          >
+            Criar ação no plano <ExternalLink className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value, hint, tone }: { label: string; value: string; hint: string; tone: string }) {
+  return (
+    <div className="rounded-xl border border-border bg-background p-3">
+      <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{label}</p>
+      <p className="mt-1 font-display text-2xl font-semibold" style={{ color: tone }}>{value}</p>
+      <p className="text-[10px] text-muted-foreground">{hint}</p>
+    </div>
+  );
+}
