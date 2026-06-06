@@ -304,7 +304,15 @@ function Kpi({
   );
 }
 
-function HeatCell({ cell, active }: { cell?: Score; active: boolean }) {
+function HeatCell({
+  cell,
+  active,
+  onClick,
+}: {
+  cell?: Score;
+  active: boolean;
+  onClick?: () => void;
+}) {
   if (!cell) {
     return (
       <div
@@ -319,15 +327,17 @@ function HeatCell({ cell, active }: { cell?: Score; active: boolean }) {
   const v = Number(cell.mean_score);
   const bg = scoreColor(v);
   return (
-    <div
-      className={`grid h-10 w-14 place-items-center rounded text-[10px] font-semibold transition ${
+    <button
+      type="button"
+      onClick={onClick}
+      className={`grid h-10 w-14 cursor-pointer place-items-center rounded text-[10px] font-semibold transition hover:scale-105 hover:ring-2 hover:ring-primary/40 ${
         active ? "ring-2 ring-primary ring-offset-1 ring-offset-card" : ""
       }`}
       style={{ background: bg, color: v >= 50 ? "white" : "var(--foreground)" }}
-      title={`${prettyDim(cell.dimension)} · score ${v.toFixed(0)} · risco ${cell.risk_level} · n=${cell.n_responses}`}
+      title={`${prettyDim(cell.dimension)} · score ${v.toFixed(0)} · risco ${cell.risk_level} · n=${cell.n_responses} · Clique para drill-down`}
     >
       {v.toFixed(0)}
-    </div>
+    </button>
   );
 }
 
