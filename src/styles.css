@@ -142,6 +142,14 @@
   --shadow-elegant: 0 24px 60px -28px color-mix(in oklab, var(--primary) 40%, transparent);
   --shadow-soft: 0 8px 24px -12px color-mix(in oklab, var(--foreground) 18%, transparent);
   --shadow-gold: 0 18px 40px -20px color-mix(in oklab, var(--gold) 60%, transparent);
+  --shadow-glow: 0 0 0 1px color-mix(in oklab, var(--primary-glow) 25%, transparent),
+                 0 12px 40px -12px color-mix(in oklab, var(--primary-glow) 35%, transparent);
+
+  /* Layered surfaces */
+  --surface-1: color-mix(in oklab, var(--card) 96%, var(--primary) 4%);
+  --surface-2: color-mix(in oklab, var(--card) 88%, var(--primary) 12%);
+  --surface-3: color-mix(in oklab, var(--card) 78%, var(--primary) 22%);
+  --ring-focus: 0 0 0 3px color-mix(in oklab, var(--primary-glow) 35%, transparent);
 }
 
 .dark {
@@ -220,8 +228,20 @@
   .shadow-elegant { box-shadow: var(--shadow-elegant); }
   .shadow-soft { box-shadow: var(--shadow-soft); }
   .shadow-gold { box-shadow: var(--shadow-gold); }
+  .shadow-glow { box-shadow: var(--shadow-glow); }
+  .bg-surface-1 { background-color: var(--surface-1); }
+  .bg-surface-2 { background-color: var(--surface-2); }
+  .bg-surface-3 { background-color: var(--surface-3); }
   .text-balance { text-wrap: balance; }
   .text-pretty { text-wrap: pretty; }
+
+  .hover-scale { transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .hover-scale:hover { transform: scale(1.02); }
+
+  .focus-ring:focus-visible {
+    outline: none;
+    box-shadow: var(--ring-focus);
+  }
 
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(16px); }
@@ -229,8 +249,24 @@
   }
   .animate-fade-up { animation: fade-up 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .animate-fade-in { animation: fade-in 0.35s ease-out both; }
+
   @keyframes shimmer {
     0% { background-position: -200% 0; }
     100% { background-position: 200% 0; }
+  }
+  .animate-shimmer {
+    background: linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--muted) 100%, transparent) 0%,
+      color-mix(in oklab, var(--muted) 60%, transparent) 50%,
+      color-mix(in oklab, var(--muted) 100%, transparent) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
   }
 }
