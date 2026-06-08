@@ -1,69 +1,62 @@
-## Sprint "Conformidade NR-01 Plena" — Diferenciadores Unicórnio
+# Plano — UX Master Plus + Inteligência & Evidência (NR-1)
 
-Com base no Manual NCOPSII, dois recursos estão marcados como ⭐ NOVO e formam o "moat" defensável da plataforma. Eles transformam o produto de "ferramenta de questionário" em "evidência jurídica auditável NR-01". Vou entregar os dois numa única sprint coesa porque compartilham a mesma camada de dados (ciclos, respostas, riscos).
+Escopo aprovado:
+- **UX**: Sistema de design global + aprofundamento em Dashboard (home), Executivo (heatmap) e Plano de Ação.
+- **Inovações**: Pacote Inteligência & Evidência — (1) Co-piloto contextual RAG por tela, (2) Auditoria forense hash-chain, (3) Benchmark setorial anônimo por CNAE.
+- **Protocolo**: mudança mínima, sem reescritas amplas, sem novas libs, sem regenerar PDFs nesta fase, separar IMPLEMENTADO/VALIDADO em cada entrega.
 
-### Bloco A — SRQ-20 (Self-Reporting Questionnaire / OMS)
+## Sprint 1 — Fundação de Design (sem risco funcional)
 
-Instrumento complementar ao COPSOQ: COPSOQ mede **exposição** (causa ambiental); SRQ-20 mede **desfecho** (impacto na saúde mental). Juntos = evidência mais robusta para PGR sob NR-01.
+Arquivos tocados: `src/styles.css`, `src/routes/__root.tsx`, `src/routes/_authenticated.tsx`, 1 novo `src/components/ui/state.tsx` (Empty/Loading/Error padronizados).
 
-- Novo `cycle_instrument = 'srq20'` (já existe ciclo, só estendo o enum)
-- Banco de 20 itens dicotômicos Sim/Não (PT-BR validado Mari & Williams 1986)
-- Tela de resposta dedicada com termo de consentimento LGPD reforçado
-- **Item 17 (ideação suicida) → tela de cuidado automática**: CVV 188, SAMU 192, CAPS, sem quebra de anonimato, sem bloqueio do envio
-- Cálculo agregado: prevalência de TMC (% com ≥7 itens positivos), distribuição por gravidade, itens mais marcados
-- Classificação por zonas: <25% verde · 25–35% amarelo · ≥35% vermelho (intervenção clínica)
-- Atribuição obrigatória renderizada nos resultados (Harding 1980; WHO/MNH/PSF/94.8; Mari & Williams 1986)
-- K-anonimato ≥5 mantido (reusa lógica existente)
+- Tokens semânticos refinados (já existem `--brand-*`, `--gradient-primary`, `--shadow-*`): adicionar `--shadow-glow`, `--surface-1/2/3`, `--ring-focus`, escala tipográfica display/body, `--radius-*` consistente.
+- AppShell: sidebar com estados ativo/hover redesenhados, breadcrumb contextual no header, atalho global ⌘K (placeholder para Sprint 3), badge de ciclo aberto sempre visível.
+- Primitivos compartilhados: `<EmptyState>`, `<LoadingShimmer>`, `<ErrorPanel retry>`, `<KpiCard>`, `<SectionHeader eyebrow title subtitle action>` — substituem cópias espalhadas em 6+ rotas.
+- Micro-animações: `animate-fade-in`, `hover-scale`, transições de cor 200ms — usando keyframes já presentes em `tailwind.config`.
 
-### Bloco B — Controles Implantados + Alerta de Divergência
+Validação: build verde, screenshot das 9 rotas para confirmar zero quebra visual indesejada.
 
-A NR-01 segue **risco bruto → controles → risco residual**. Declarar controles existentes traz três ganhos:
-1. Plano de Ação para de sugerir o que já existe
-2. Relatório lista controles oficialmente (evidência auditoria)
-3. **Alerta de divergência**: controle declarado + dimensão correlata em vermelho ⇒ "revisar eficácia"
+## Sprint 2 — Redesign Top 3
 
-- Catálogo de 25+ controles em 6 categorias: Governança · Comunicação · Saúde · Liderança · Desenvolvimento · Organização
-- Cada controle mapeado às dimensões COPSOQ que ele teoricamente mitiga (ex.: "Canal de denúncias" → comportamentos ofensivos, justiça)
-- Controles personalizados pela organização (texto livre + dimensões cobertas)
-- UI em `/_authenticated/company` com painel de gestão (checkboxes agrupados, modal de personalizados)
-- Engine de divergência: para cada controle marcado, se alguma dimensão coberta estiver em zona vermelha no último ciclo fechado → emite `⚠ Alerta de Eficácia`
-- Painel de alertas no Executive Dashboard + seção dedicada
+**Dashboard home (`_authenticated.dashboard.tsx`)**: hero "Status NR-1 hoje" com 4 KPIs vivos (ciclos ativos, % conformidade, alertas de divergência, próxima ação vencendo), timeline visual dos próximos 90 dias (abertura/fechamento de ciclos + ações), card "Pendências do gestor" com CTAs diretos.
 
-### Estrutura técnica
+**Executivo (`_authenticated.executive.tsx`)**: heatmap já existe — adicionar legenda interativa, modo "comparar ciclos" lado-a-lado, sparkline de tendência por dimensão dentro de cada cell-modal, exportação PNG do heatmap além do CSV atual.
 
-```text
-DB (1 migração):
-  • ALTER TYPE cycle_instrument ADD VALUE 'srq20'
-  • TABLE control_catalog (seed 25+ itens, categoria, dimensões mapeadas)
-  • TABLE org_controls (org_id, control_key|custom_label, dimensions[], adopted_at)
-  • RPC compute_control_divergences(org_id) → lista de alertas
-  • GRANTs + RLS (org-scoped via current_org())
+**Plano de Ação (`_authenticated.actions.tsx`)**: kanban-light (3 colunas: A fazer / Em andamento / Concluído) com drag opcional, filtro por dimensão COPSOQ e por responsável, indicador SLA (cor da borda muda conforme prazo), auto-save inline já discutido.
 
-App:
-  • src/lib/srq20.ts                  → catálogo dos 20 itens + cálculo agregado
-  • src/lib/controls.ts               → catálogo seed + tipos
-  • src/lib/controls.functions.ts     → serverFns: list, toggle, addCustom, divergences
-  • src/routes/respond.$token.tsx     → branch SRQ-20 com tela de cuidado item-17
-  • src/routes/_authenticated.controls.tsx (novo) → gestão de controles
-  • src/routes/_authenticated.company.tsx → link para /controls
-  • src/routes/_authenticated.executive.tsx → card de alertas de divergência
-  • src/routes/_authenticated.cycles.tsx → opção "SRQ-20" ao criar ciclo
-  • Componentes: SRQ20Form, CareScreenItem17, ControlCatalogPanel, DivergenceAlerts
-```
+Validação: navegar manualmente cada tela, capturar antes/depois, listar mudanças por arquivo.
 
-### Princípios de execução (assertividade premium)
+## Sprint 3 — Co-piloto contextual RAG (Inovação #1)
 
-- Reuso máximo: `responses`, `invitations`, `compute_cycle_risk` já existem — apenas estendo
-- Zero edge function nova: tudo via `createServerFn` + RLS existente
-- Sem libs novas (sem Recharts/D3 extras) — uso tokens semânticos atuais
-- 1 migração única consolidando tudo
-- Sem regenerar PDFs nesta sprint (próxima sprint adiciona controles ao PDF) — foco em UI + dados consistentes
+Reusa 100% da infra `estrategia.functions.ts` + `kb_chunks`/pgvector já no banco.
 
-### Fora do escopo desta sprint (próximas)
-- Logo upload por organização
-- Comunicado Word editável
-- Matriz AIHA 5×5 visual interativa
-- Auto-save inline do Plano de Ação
-- Periodicidade automática anual/bienal
+- Novo componente `<EstrategIADrawer context={{route, data}}>` acionável por ⌘K ou botão flutuante em todas as rotas autenticadas.
+- O `context` é serializado no system prompt: "usuário está em /executive vendo ciclo X, dimensão Y em vermelho" → respostas deixam de ser genéricas.
+- Quick-actions contextuais: em `/actions` → "sugerir 3 ações para esta dimensão"; em `/controls` → "que controles mitigariam alerta Z"; em `/executive` → "explicar este resultado para o board".
+- Sem nova migração (reusa `estrategia_messages`), sem nova tabela.
 
-Posso prosseguir com a migração + implementação?
+Validação: chamar serverFn com contexto stub, conferir log de saída, testar drawer em 3 rotas.
+
+## Sprint 4 — Auditoria forense + Benchmark CNAE (Inovações #2 e #3)
+
+**1 migração única** (consolidada, conforme princípio do plan.md existente):
+
+- Tabela `audit_chain` (id, prev_hash, payload_hash, actor_id, action, entity, entity_id, payload jsonb, created_at). Cada INSERT em `cycles`, `actions`, `org_controls`, `responses` (status muda) emite linha via trigger. `prev_hash` encadeia → adulteração detectável. Função `verify_audit_chain(org_id)` retorna `{ok, broken_at}`.
+- Tela `/audit` (apenas admin): timeline cronológica + botão "Verificar integridade" + export do hash-chain como `.jsonl` (evidência judicial NR-1).
+- Tabela `sector_benchmarks` (cnae_section, dimension, mean_score, n_orgs, computed_at) — populada por job/RPC `refresh_sector_benchmarks()` que agrega resultados de ciclos fechados com k-anonimato ≥ 5 organizações.
+- No Executivo: cada dimensão ganha indicador "↑ 12% acima do setor" ou "↓ 8% abaixo do setor". Anônimo, não identifica nenhuma org.
+- Campo `cnae_section` em `organizations` (se não existir).
+
+Validação: rodar trigger, inserir ação de teste, chamar `verify_audit_chain` → `ok=true`; quebrar manualmente uma linha → `ok=false, broken_at=...`; benchmark com `n_orgs<5` deve retornar null.
+
+## Princípios mantidos em todas as sprints
+
+- **Zero nova dependência npm**. Tudo com tokens, shadcn, lucide, recharts já instalados.
+- **Zero nova edge function** — todo backend novo via `createServerFn` + RPC.
+- **Sem regeneração de PDFs** — controles e benchmark entram em PDF na sprint seguinte.
+- **Cada sprint termina com relatório**: arquivos alterados, comandos rodados, o que foi VALIDADO vs apenas IMPLEMENTADO, riscos remanescentes.
+- **Sem declaração de "pronto" sem evidência** (build verde + screenshot + chamada de serverFn quando aplicável).
+
+## Pergunta de bloqueio
+
+Aprovo e começo pela **Sprint 1** (fundação de design — risco mínimo, ganho propaga em todas as telas), ou prefere começar direto pela **Sprint 3** (Co-piloto RAG — maior impacto percebido pelo usuário)?
