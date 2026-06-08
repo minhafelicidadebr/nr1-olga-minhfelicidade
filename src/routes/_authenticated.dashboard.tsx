@@ -1,82 +1,289 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+import {
+  Activity,
+  CalendarClock,
+  ShieldCheck,
+  Users,
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Sparkles,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  SectionHeader,
+  KpiCard,
+  EmptyState,
+  LoadingShimmer,
+} from "@/components/ui/state";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardPage,
 });
 
+type Cycle = {
+  id: string;
+  name: string;
+  instrument: string;
+  status: string;
+  opens_at: string | null;
+  closes_at: string | null;
+};
+
+type ActionItem = {
+  id: string;
+  title: string;
+  status: string | null;
+  due_date: string | null;
+  dimension: string | null;
+};
+
 function DashboardPage() {
-  const { data: cycles } = useQuery({
-    queryKey: ["cycles"],
+  const { data: cycles, isLoading: loadingCycles } = useQuery({
+    queryKey: ["cycles", "dashboard"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("cycles")
         .select("id, name, instrument, status, opens_at, closes_at")
         .order("created_at", { ascending: false })
-        .limit(5);
+        .limit(8);
       if (error) throw error;
-      return data;
+      return (data ?? []) as Cycle[];
     },
   });
 
   const { data: units } = useQuery({
-    queryKey: ["units"],
+    queryKey: ["units", "dashboard"],
     queryFn: async () => {
       const { data, error } = await supabase.from("units").select("id, name, headcount");
       if (error) throw error;
-      return data;
+      return data ?? [];
+    },
+  });
+
+  const { data: actions } = useQuery({
+    queryKey: ["action_items", "dashboard"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("action_items")
+        .select("id, title, status, due_date, dimension")
+        .order("due_date", { ascending: true, nullsFirst: false })
+        .limit(50);
+      if (error) throw error;
+      return (data ?? []) as ActionItem[];
     },
   });
 
   const totalHeadcount = units?.reduce((s, u) => s + (u.headcount ?? 0), 0) ?? 0;
   const activeCycles = cycles?.filter((c) => c.status === "open").length ?? 0;
 
-  return (
-    <div className="px-6 py-10 sm:px-10">
-      <header className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">
-            Visão geral · NR-1
-          </p>
-          <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight text-foreground">
-            Boas-vindas à execução completa.
-          </h1>
-          <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-            Acompanhe seus ciclos COPSOQ, riscos psicossociais e o plano de ação da NR-1 em
-            tempo real — auditável fim a fim.
-          </p>
-        </div>
-        <Link
-          to="/cycles"
-          className="inline-flex items-center gap-2 rounded-full bg-gradient-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95"
-        >
-          Iniciar ciclo COPSOQ
-          <span aria-hidden>→</span>
-        </Link>
-      </header>
+  const now = Date.now();
+  const overdueCount = useMemo(
+    () =>
+      (actions ?? []).filter(
+        (a) => a.due_date && a.status !== "done" && new Date(a.due_date).getTime() < now,
+      ).length,
+    [actions, now],
+  );
+  const nextAction = useMemo(
+    () =>
+      (actions ?? [])
+        .filter((a) => a.due_date && a.status !== "done" && new Date(a.due_date).getTime() >= now)
+        .sort((a, b) => new Date(a.due_date!).getTime() - new Date(b.due_date!).getTime())[0],
+    [actions, now],
+  );
 
-      <section className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Ciclos ativos" value={String(activeCycles)} hint="status = aberto" tone="primary" />
-        <Kpi label="Unidades cadastradas" value={String(units?.length ?? 0)} hint="recortes possíveis" tone="teal" />
-        <Kpi label="Trabalhadores" value={totalHeadcount.toLocaleString("pt-BR")} hint="elegíveis ao COPSOQ" tone="gold" />
-        <Kpi label="k-anonimato" value="≥ 5" hint="garantia de privacidade" tone="green" />
+  // 90-day timeline events: cycle opens/closes + action due dates
+  const timelineEvents = useMemo(() => {
+    const end = now + 90 * 24 * 3600 * 1000;
+    const evs: { date: number; label: string; kind: "open" | "close" | "action"; tone: string }[] = [];
+    (cycles ?? []).forEach((c) => {
+      if (c.opens_at) {
+        const d = new Date(c.opens_at).getTime();
+        if (d >= now && d <= end)
+          evs.push({ date: d, label: `Abre: ${c.name}`, kind: "open", tone: "var(--brand-teal)" });
+      }
+      if (c.closes_at) {
+        const d = new Date(c.closes_at).getTime();
+        if (d >= now && d <= end)
+          evs.push({ date: d, label: `Fecha: ${c.name}`, kind: "close", tone: "var(--primary)" });
+      }
+    });
+    (actions ?? []).forEach((a) => {
+      if (a.due_date && a.status !== "done") {
+        const d = new Date(a.due_date).getTime();
+        if (d >= now && d <= end)
+          evs.push({
+            date: d,
+            label: a.title,
+            kind: "action",
+            tone: "var(--brand-sun)",
+          });
+      }
+    });
+    return evs.sort((x, y) => x.date - y.date).slice(0, 12);
+  }, [cycles, actions, now]);
+
+  return (
+    <div className="px-6 py-10 sm:px-10 animate-fade-in">
+      <SectionHeader
+        eyebrow="Visão geral · NR-1"
+        title="Status NR-1 hoje"
+        subtitle="Acompanhe ciclos COPSOQ, riscos psicossociais e o plano de ação em tempo real — auditável fim a fim."
+        action={
+          <Link
+            to="/cycles"
+            className="inline-flex items-center gap-2 rounded-full bg-gradient-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 focus-ring"
+          >
+            <Sparkles className="h-4 w-4" aria-hidden />
+            Iniciar ciclo COPSOQ
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        }
+      />
+
+      {/* KPI row — 4 KPIs vivos */}
+      <section className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Indicadores-chave">
+        <KpiCard
+          label="Ciclos ativos"
+          value={activeCycles}
+          hint="status = aberto"
+          tone="primary"
+          icon={Activity}
+        />
+        <KpiCard
+          label="Trabalhadores elegíveis"
+          value={totalHeadcount.toLocaleString("pt-BR")}
+          hint={`${units?.length ?? 0} unidades cadastradas`}
+          tone="teal"
+          icon={Users}
+        />
+        <KpiCard
+          label="Ações atrasadas"
+          value={overdueCount}
+          hint={overdueCount === 0 ? "tudo no prazo" : "requer atenção"}
+          tone={overdueCount > 0 ? "danger" : "green"}
+          icon={overdueCount > 0 ? AlertTriangle : CheckCircle2}
+          trend={
+            overdueCount > 0
+              ? { dir: "down", label: "fora do SLA" }
+              : { dir: "flat", label: "no prazo" }
+          }
+        />
+        <KpiCard
+          label="Próxima ação"
+          value={nextAction?.due_date ? formatShortDate(nextAction.due_date) : "—"}
+          hint={nextAction?.title ? truncate(nextAction.title, 38) : "nenhuma agendada"}
+          tone="gold"
+          icon={CalendarClock}
+        />
       </section>
 
       <section className="mt-10 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Card title="Últimos ciclos" subtitle="Diagnóstico COPSOQ II">
-          {!cycles || cycles.length === 0 ? (
+        {/* Timeline 90d */}
+        <Card title="Próximos 90 dias" subtitle="Aberturas, fechamentos e ações com prazo">
+          {loadingCycles ? (
+            <LoadingShimmer rows={4} />
+          ) : timelineEvents.length === 0 ? (
             <EmptyState
+              icon={CalendarClock}
+              title="Nada agendado nos próximos 90 dias"
+              body="Quando você abrir um ciclo ou criar ações com prazo, elas aparecem aqui."
+              cta={{ to: "/cycles", label: "Abrir ciclo" }}
+            />
+          ) : (
+            <ol className="relative space-y-3 border-l-2 border-border pl-5">
+              {timelineEvents.map((e, i) => {
+                const days = Math.max(0, Math.round((e.date - now) / (24 * 3600 * 1000)));
+                return (
+                  <li key={i} className="relative animate-fade-in" style={{ animationDelay: `${i * 40}ms` }}>
+                    <span
+                      className="absolute -left-[27px] top-1.5 h-3 w-3 rounded-full ring-4 ring-background"
+                      style={{ background: e.tone }}
+                      aria-hidden
+                    />
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-1 px-3 py-2 transition hover:bg-surface-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-foreground">{e.label}</p>
+                        <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                          {e.kind === "open" ? "Abertura" : e.kind === "close" ? "Fechamento" : "Ação"}
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="text-xs font-semibold text-foreground">{formatShortDate(new Date(e.date).toISOString())}</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {days === 0 ? "hoje" : `em ${days}d`}
+                        </p>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </Card>
+
+        {/* Pendências do gestor */}
+        <Card title="Pendências do gestor" subtitle="Ação direta recomendada">
+          <ol className="space-y-3">
+            <PendingItem
+              n={1}
+              done={(units?.length ?? 0) > 0}
+              title="Cadastrar unidades"
+              desc="Defina recortes com headcount."
+              to="/company"
+            />
+            <PendingItem
+              n={2}
+              done={(cycles?.length ?? 0) > 0}
+              title="Abrir ciclo COPSOQ II"
+              desc="Curto, médio ou longo."
+              to="/cycles"
+            />
+            <PendingItem
+              n={3}
+              done={activeCycles > 0}
+              title="Distribuir convites"
+              desc="Token único, k-anonimato."
+              to="/cycles"
+            />
+            <PendingItem
+              n={4}
+              done={(actions?.length ?? 0) > 0}
+              title="Cadastrar plano de ação"
+              desc="Mapear controles por dimensão."
+              to="/actions"
+            />
+            <PendingItem
+              n={5}
+              done={false}
+              title="Gerar PDFs auditáveis"
+              desc="DRPS, PGR-NR1 e plano."
+              to="/documents"
+            />
+          </ol>
+        </Card>
+      </section>
+
+      <section className="mt-6">
+        <Card title="Últimos ciclos" subtitle="Diagnóstico COPSOQ II">
+          {loadingCycles ? (
+            <LoadingShimmer rows={3} />
+          ) : !cycles || cycles.length === 0 ? (
+            <EmptyState
+              icon={Activity}
               title="Nenhum ciclo ainda"
               body="Crie o primeiro ciclo de avaliação COPSOQ para começar o diagnóstico NR-1."
               cta={{ to: "/cycles", label: "Criar ciclo" }}
             />
           ) : (
             <ul className="divide-y divide-border">
-              {cycles.map((c) => (
+              {cycles.slice(0, 5).map((c) => (
                 <li key={c.id} className="flex items-center justify-between py-3">
-                  <div>
-                    <p className="text-sm font-medium text-foreground">{c.name}</p>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-foreground">{c.name}</p>
                     <p className="text-xs text-muted-foreground">
                       {labelInstrument(c.instrument)} ·{" "}
                       {c.opens_at ? new Date(c.opens_at).toLocaleDateString("pt-BR") : "data a definir"}
@@ -88,58 +295,7 @@ function DashboardPage() {
             </ul>
           )}
         </Card>
-
-        <Card title="Próximos passos" subtitle="Roteiro sugerido">
-          <ol className="space-y-4">
-            {[
-              { n: 1, t: "Cadastrar unidades", d: "Defina recortes (filial, função, turno) com headcount." },
-              { n: 2, t: "Abrir ciclo COPSOQ II", d: "Escolha curto, médio ou longo conforme objetivo." },
-              { n: 3, t: "Distribuir convites", d: "Token único com k-anonimato preservado." },
-              { n: 4, t: "Computar matriz AIHA 5×5", d: "Risco automatizado por dimensão." },
-              { n: 5, t: "Gerar PDFs auditáveis", d: "DRPS, PGR-NR1 e plano de ação assinados." },
-            ].map((s) => (
-              <li key={s.n} className="flex gap-3">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/10 font-display text-sm font-semibold text-primary">
-                  {s.n}
-                </span>
-                <div>
-                  <p className="text-sm font-medium text-foreground">{s.t}</p>
-                  <p className="text-xs text-muted-foreground">{s.d}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </Card>
       </section>
-    </div>
-  );
-}
-
-function Kpi({
-  label,
-  value,
-  hint,
-  tone,
-}: {
-  label: string;
-  value: string;
-  hint: string;
-  tone: "primary" | "teal" | "gold" | "green";
-}) {
-  const color =
-    tone === "primary"
-      ? "var(--primary)"
-      : tone === "teal"
-        ? "var(--brand-teal)"
-        : tone === "gold"
-          ? "var(--brand-sun)"
-          : "var(--brand-green)";
-  return (
-    <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-soft">
-      <div className="absolute inset-x-0 top-0 h-1" style={{ background: color }} />
-      <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{label}</p>
-      <p className="mt-2 font-display text-3xl font-semibold tracking-tight text-foreground">{value}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
     </div>
   );
 }
@@ -154,7 +310,7 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-border bg-card p-6 shadow-soft">
+    <section className="rounded-2xl border border-border bg-card p-6 shadow-soft transition hover:shadow-elegant">
       <header className="flex items-end justify-between gap-4">
         <div>
           <h2 className="font-display text-lg font-semibold text-foreground">{title}</h2>
@@ -166,18 +322,44 @@ function Card({
   );
 }
 
-function EmptyState({ title, body, cta }: { title: string; body: string; cta: { to: string; label: string } }) {
+function PendingItem({
+  n,
+  done,
+  title,
+  desc,
+  to,
+}: {
+  n: number;
+  done: boolean;
+  title: string;
+  desc: string;
+  to: string;
+}) {
   return (
-    <div className="rounded-xl border border-dashed border-border p-6 text-center">
-      <p className="font-display text-base font-semibold text-foreground">{title}</p>
-      <p className="mt-1 text-sm text-muted-foreground">{body}</p>
+    <li>
       <Link
-        to={cta.to}
-        className="mt-4 inline-flex items-center gap-2 rounded-full bg-gradient-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-soft transition hover:opacity-95"
+        to={to}
+        className="group flex items-start gap-3 rounded-xl p-2 transition hover:bg-surface-1 focus-ring"
       >
-        {cta.label} →
+        <span
+          className={`grid h-8 w-8 shrink-0 place-items-center rounded-full font-display text-sm font-semibold transition ${
+            done
+              ? "bg-success/15 text-success"
+              : "bg-primary/10 text-primary group-hover:bg-primary/20"
+          }`}
+          aria-hidden
+        >
+          {done ? <CheckCircle2 className="h-4 w-4" /> : n}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className={`text-sm font-medium ${done ? "text-muted-foreground line-through" : "text-foreground"}`}>
+            {title}
+          </p>
+          <p className="text-xs text-muted-foreground">{desc}</p>
+        </div>
+        <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden />
       </Link>
-    </div>
+    </li>
   );
 }
 
@@ -194,4 +376,12 @@ function StatusBadge({ status }: { status: string }) {
 
 function labelInstrument(i: string) {
   return i === "copsoq_short" ? "COPSOQ II curto" : i === "copsoq_long" ? "COPSOQ II longo" : "COPSOQ II médio";
+}
+
+function formatShortDate(iso: string) {
+  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+}
+
+function truncate(s: string, n: number) {
+  return s.length <= n ? s : s.slice(0, n - 1) + "…";
 }
