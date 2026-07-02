@@ -294,44 +294,206 @@ function ActionsPage() {
         </form>
       )}
 
-      <section className="mt-8">
-        {isLoading ? (
-          <p className="text-sm text-muted-foreground">Carregando…</p>
-        ) : !actions || actions.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-            Nenhuma ação cadastrada ainda.
-          </p>
-        ) : (
-          <ul className="grid gap-3 lg:grid-cols-2">
-            {actions.map((a) => (
-              <li key={a.id} className="rounded-2xl border border-border bg-card p-5 shadow-soft">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-[11px] uppercase tracking-widest text-muted-foreground">
-                      {CONTROL_LEVELS.find((c) => c.v === a.control_level)?.l ?? a.control_level} · {a.dimension}
-                    </p>
-                    <h3 className="mt-1 font-display text-base font-semibold text-foreground">{a.title}</h3>
-                  </div>
-                  <select
-                    value={a.status}
-                    onChange={(e) => updateStatus.mutate({ id: a.id, status: e.target.value })}
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS.find((s) => s.v === a.status)?.c ?? ""}`}
-                  >
-                    {STATUS.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}
-                  </select>
-                </div>
-                {a.description && <p className="mt-2 text-sm text-muted-foreground">{a.description}</p>}
-                <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-muted-foreground">
-                  {a.owner_name && <span>👤 {a.owner_name}</span>}
-                  {a.due_date && <span>📅 {new Date(a.due_date).toLocaleDateString("pt-BR")}</span>}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <ActionsBoard
+        actions={actions ?? []}
+        isLoading={isLoading}
+        onStatusChange={(id, status) => updateStatus.mutate({ id, status })}
+      />
     </div>
   );
+}
+
+// ─── Kanban-light board ──────────────────────────────────────────────────────
+
+function ActionsBoard({
+  actions,
+  isLoading,
+  onStatusChange,
+}: {
+  actions: Action[];
+  isLoading: boolean;
+  onStatusChange: (id: string, status: string) => void;
+}) {
+  const [dimFilter, setDimFilter] = useState<string>("");
+  const [ownerFilter, setOwnerFilter] = useState<string>("");
+  const [dragId, setDragId] = useState<string | null>(null);
+
+  const dims = useMemo(
+    () => Array.from(new Set(actions.map((a) => a.dimension).filter(Boolean))).sort(),
+    [actions],
+  );
+  const owners = useMemo(
+    () => Array.from(new Set(actions.map((a) => a.owner_name).filter(Boolean) as string[])).sort(),
+    [actions],
+  );
+
+  const filtered = useMemo(
+    () =>
+      actions.filter(
+        (a) =>
+          (!dimFilter || a.dimension === dimFilter) &&
+          (!ownerFilter || a.owner_name === ownerFilter),
+      ),
+    [actions, dimFilter, ownerFilter],
+  );
+
+  const columns = [
+    { key: "todo", label: "A fazer", tone: "var(--muted-foreground)" },
+    { key: "in_progress", label: "Em andamento", tone: "var(--primary)" },
+    { key: "done", label: "Concluído", tone: "var(--brand-green)" },
+  ] as const;
+
+  const grouped = useMemo(() => {
+    const m: Record<string, Action[]> = { todo: [], in_progress: [], done: [], blocked: [] };
+    for (const a of filtered) (m[a.status] ??= []).push(a);
+    m.todo = [...m.todo, ...(m.blocked ?? [])];
+    return m;
+  }, [filtered]);
+
+  return (
+    <section className="mt-8 animate-fade-in">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Filtros</span>
+        <select
+          value={dimFilter}
+          onChange={(e) => setDimFilter(e.target.value)}
+          className="rounded-full border border-border bg-background px-3 py-1 text-xs focus-ring"
+        >
+          <option value="">Todas dimensões</option>
+          {dims.map((d) => <option key={d} value={d}>{d}</option>)}
+        </select>
+        <select
+          value={ownerFilter}
+          onChange={(e) => setOwnerFilter(e.target.value)}
+          className="rounded-full border border-border bg-background px-3 py-1 text-xs focus-ring"
+        >
+          <option value="">Todos responsáveis</option>
+          {owners.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+        {(dimFilter || ownerFilter) && (
+          <button
+            onClick={() => { setDimFilter(""); setOwnerFilter(""); }}
+            className="text-xs text-primary underline focus-ring"
+          >
+            limpar
+          </button>
+        )}
+        <span className="ml-auto text-xs text-muted-foreground">
+          {filtered.length} de {actions.length} ações
+        </span>
+      </div>
+
+      {isLoading ? (
+        <p className="text-sm text-muted-foreground">Carregando…</p>
+      ) : actions.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+          Nenhuma ação cadastrada ainda.
+        </p>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-3">
+          {columns.map((col) => {
+            const items = grouped[col.key] ?? [];
+            return (
+              <div
+                key={col.key}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => {
+                  if (dragId) {
+                    const cur = actions.find((a) => a.id === dragId);
+                    if (cur && cur.status !== col.key) onStatusChange(dragId, col.key);
+                    setDragId(null);
+                  }
+                }}
+                className="rounded-2xl border border-border bg-surface-1 p-3 transition"
+              >
+                <header className="mb-3 flex items-center justify-between px-1">
+                  <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-foreground">
+                    <span className="h-2 w-2 rounded-full" style={{ background: col.tone }} aria-hidden />
+                    {col.label}
+                  </span>
+                  <span className="rounded-full bg-background px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                    {items.length}
+                  </span>
+                </header>
+                {items.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-border/60 py-6 text-center text-[11px] text-muted-foreground">
+                    Nenhuma ação
+                  </p>
+                ) : (
+                  <ul className="space-y-2">
+                    {items.map((a) => (
+                      <BoardCard
+                        key={a.id}
+                        action={a}
+                        onStatusChange={onStatusChange}
+                        onDragStart={() => setDragId(a.id)}
+                      />
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function BoardCard({
+  action: a,
+  onStatusChange,
+  onDragStart,
+}: {
+  action: Action;
+  onStatusChange: (id: string, status: string) => void;
+  onDragStart: () => void;
+}) {
+  const sla = slaState(a.due_date, a.status);
+  const level = CONTROL_LEVELS.find((c) => c.v === a.control_level);
+  return (
+    <li
+      draggable
+      onDragStart={onDragStart}
+      className="group cursor-grab rounded-xl border-l-4 border-border bg-card p-3 shadow-soft transition hover:-translate-y-0.5 hover:shadow-elegant active:cursor-grabbing"
+      style={{ borderLeftColor: sla.color }}
+      title={sla.title}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <p className="line-clamp-2 text-sm font-semibold text-foreground">{a.title}</p>
+        <select
+          value={a.status}
+          onChange={(e) => onStatusChange(a.id, e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUS.find((s) => s.v === a.status)?.c ?? ""}`}
+        >
+          {STATUS.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}
+        </select>
+      </div>
+      <p className="mt-1 text-[11px] uppercase tracking-widest text-muted-foreground">
+        {level?.l ?? a.control_level} · {a.dimension}
+      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+        {a.owner_name && <span className="inline-flex items-center gap-1"><User className="h-3 w-3" />{a.owner_name}</span>}
+        {a.due_date && (
+          <span className="inline-flex items-center gap-1 font-medium" style={{ color: sla.color }}>
+            <Calendar className="h-3 w-3" />
+            {new Date(a.due_date).toLocaleDateString("pt-BR")} · {sla.label}
+          </span>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function slaState(due: string | null, status: string): { color: string; label: string; title: string } {
+  if (status === "done") return { color: "var(--brand-green)", label: "concluído", title: "Ação concluída" };
+  if (!due) return { color: "var(--border)", label: "sem prazo", title: "Sem prazo definido" };
+  const days = Math.round((new Date(due).getTime() - Date.now()) / (24 * 3600 * 1000));
+  if (days < 0) return { color: "var(--destructive)", label: `atrasado ${-days}d`, title: "Fora do SLA — atrasado" };
+  if (days <= 3) return { color: "var(--brand-orange)", label: `em ${days}d`, title: "Vence em ≤3 dias" };
+  if (days <= 14) return { color: "var(--brand-sun)", label: `em ${days}d`, title: "Vence em ≤2 semanas" };
+  return { color: "var(--brand-teal)", label: `em ${days}d`, title: "Dentro do SLA" };
 }
 
 function SectionLabel({ n, icon, children }: { n: number; icon: React.ReactNode; children: React.ReactNode }) {
