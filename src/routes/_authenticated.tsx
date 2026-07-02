@@ -86,6 +86,7 @@ function AuthenticatedLayout() {
         <main className="flex-1 overflow-x-hidden">
           <Outlet />
         </main>
+        <EstrategIADrawer />
       </div>
     </div>
   );
