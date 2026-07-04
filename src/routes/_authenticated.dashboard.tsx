@@ -182,12 +182,6 @@ function DashboardPage() {
     return evs.sort((x, y) => x.date - y.date).slice(0, 12);
   }, [cycles, actions, now]);
 
-  return (
-    <div className="px-6 py-10 sm:px-10 animate-fade-in">
-      <SectionHeader
-        eyebrow="Visão geral · NR-1"
-        title="Status NR-1 hoje"
-        subtitle="Acompanhe ciclos COPSOQ, riscos psicossociais e o plano de ação em tempo real — auditável fim a fim."
   const closedCycles = cycles?.filter((c) => c.status === "closed").length ?? 0;
   const invitationsTotal = invitations?.length ?? 0;
   const invitationsUses = invitations?.reduce((s, i) => s + (i.uses ?? 0), 0) ?? 0;
