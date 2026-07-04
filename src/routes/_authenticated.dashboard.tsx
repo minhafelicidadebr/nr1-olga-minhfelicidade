@@ -188,6 +188,50 @@ function DashboardPage() {
         eyebrow="Visão geral · NR-1"
         title="Status NR-1 hoje"
         subtitle="Acompanhe ciclos COPSOQ, riscos psicossociais e o plano de ação em tempo real — auditável fim a fim."
+  const closedCycles = cycles?.filter((c) => c.status === "closed").length ?? 0;
+  const invitationsTotal = invitations?.length ?? 0;
+  const invitationsUses = invitations?.reduce((s, i) => s + (i.uses ?? 0), 0) ?? 0;
+  const actionsDone = (actions ?? []).filter((a) => a.status === "done").length;
+  const actionsWithOwner = (actions ?? []).filter((a) => a.owner_name?.trim()).length;
+
+  const maturity = useMemo(
+    () =>
+      computeMaturity({
+        cyclesTotal: cycles?.length ?? 0,
+        cyclesOpen: activeCycles,
+        cyclesClosed: closedCycles,
+        responsesTotal: responsesCount ?? 0,
+        invitationsTotal,
+        invitationsUses,
+        actionsTotal: actions?.length ?? 0,
+        actionsDone,
+        actionsWithOwner,
+        controlsAdopted: orgControlsCount ?? 0,
+        controlsCatalog: catalogCount ?? 0,
+        docsGenerated: docsCount ?? 0,
+      }),
+    [
+      cycles,
+      activeCycles,
+      closedCycles,
+      responsesCount,
+      invitationsTotal,
+      invitationsUses,
+      actions,
+      actionsDone,
+      actionsWithOwner,
+      orgControlsCount,
+      catalogCount,
+      docsCount,
+    ],
+  );
+
+  return (
+    <div className="px-6 py-10 sm:px-10 animate-fade-in">
+      <SectionHeader
+        eyebrow="Visão geral · NR-1"
+        title="Status NR-1 hoje"
+        subtitle="Acompanhe ciclos COPSOQ, riscos psicossociais e o plano de ação em tempo real — auditável fim a fim."
         action={
           <Link
             to="/cycles"
@@ -202,6 +246,13 @@ function DashboardPage() {
 
       {/* KPI row — 4 KPIs vivos */}
       <section className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Indicadores-chave">
+        <KpiCard
+          label="Maturidade NR-1"
+          value={`${maturity.score}%`}
+          hint={`Nível ${maturity.level} · ${maturity.levelLabel}`}
+          tone={maturity.score >= 68 ? "green" : maturity.score >= 50 ? "primary" : maturity.score >= 30 ? "gold" : "danger"}
+          icon={ShieldCheck}
+        />
         <KpiCard
           label="Ciclos ativos"
           value={activeCycles}
@@ -228,13 +279,11 @@ function DashboardPage() {
               : { dir: "flat", label: "no prazo" }
           }
         />
-        <KpiCard
-          label="Próxima ação"
-          value={nextAction?.due_date ? formatShortDate(nextAction.due_date) : "—"}
-          hint={nextAction?.title ? truncate(nextAction.title, 38) : "nenhuma agendada"}
-          tone="gold"
-          icon={CalendarClock}
-        />
+      </section>
+
+      {/* Radar de Maturidade — Guia MTE 2026, 6 eixos */}
+      <section className="mt-6">
+        <MaturityRadarCard maturity={maturity} nextAction={nextAction} />
       </section>
 
       <section className="mt-10 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
