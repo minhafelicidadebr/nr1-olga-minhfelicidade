@@ -18,6 +18,7 @@ import {
   EmptyState,
   LoadingShimmer,
 } from "@/components/ui/state";
+import { computeMaturity, radarPath, type MaturityAxis } from "@/lib/maturity";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardPage,
