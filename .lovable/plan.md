@@ -1,62 +1,67 @@
-# Plano — UX Master Plus + Inteligência & Evidência (NR-1)
 
-Escopo aprovado:
-- **UX**: Sistema de design global + aprofundamento em Dashboard (home), Executivo (heatmap) e Plano de Ação.
-- **Inovações**: Pacote Inteligência & Evidência — (1) Co-piloto contextual RAG por tela, (2) Auditoria forense hash-chain, (3) Benchmark setorial anônimo por CNAE.
-- **Protocolo**: mudança mínima, sem reescritas amplas, sem novas libs, sem regenerar PDFs nesta fase, separar IMPLEMENTADO/VALIDADO em cada entrega.
+# Plano — Maturidade NR-1 + SaaS Premium (Avaliações & Controles)
 
-## Sprint 1 — Fundação de Design (sem risco funcional)
+## Ato 1 — Diagnóstico ToT de Maturidade NR-1 (sem código)
 
-Arquivos tocados: `src/styles.css`, `src/routes/__root.tsx`, `src/routes/_authenticated.tsx`, 1 novo `src/components/ui/state.tsx` (Empty/Loading/Error padronizados).
+Comitê interdisciplinar avalia 6 eixos do Guia MTE 2026 vs. o que já existe no app (rotas `_authenticated.*`, `estrategia.functions.ts`, `controls.ts`, `audit_chain` planejada). Entrego matriz de maturidade 1–5 por eixo:
 
-- Tokens semânticos refinados (já existem `--brand-*`, `--gradient-primary`, `--shadow-*`): adicionar `--shadow-glow`, `--surface-1/2/3`, `--ring-focus`, escala tipográfica display/body, `--radius-*` consistente.
-- AppShell: sidebar com estados ativo/hover redesenhados, breadcrumb contextual no header, atalho global ⌘K (placeholder para Sprint 3), badge de ciclo aberto sempre visível.
-- Primitivos compartilhados: `<EmptyState>`, `<LoadingShimmer>`, `<ErrorPanel retry>`, `<KpiCard>`, `<SectionHeader eyebrow title subtitle action>` — substituem cópias espalhadas em 6+ rotas.
-- Micro-animações: `animate-fade-in`, `hover-scale`, transições de cor 200ms — usando keyframes já presentes em `tailwind.config`.
+| Eixo NR-1 (Guia MTE 2026) | Hoje | Alvo | Gap principal |
+|---|---|---|---|
+| GRO — Inventário de riscos psicossociais | 3 | 5 | Falta trilha auditável (Sprint 4) |
+| Participação/consulta (CIPA, canais) | 2 | 4 | Controles marcam existência, não uso |
+| Ergonomia AEP/AET integrada | 1 | 3 | Não coberto — só COPSOQ |
+| Plano de ação com hierarquia de controle | 3 | 5 | Kanban existe; falta classificar (eliminar/substituir/EPC/EPI/adm) |
+| Monitoramento e melhoria contínua | 2 | 4 | Falta comparar ciclos (Sprint 2 já cobre em parte) |
+| Evidência documental / retenção | 2 | 5 | Sprint 4 (audit_chain + benchmark) resolve |
 
-Validação: build verde, screenshot das 9 rotas para confirmar zero quebra visual indesejada.
+Entrego como card no Dashboard: **"Índice de Maturidade NR-1"** (média ponderada 0–100) + radar 6 eixos, calculado por serverFn puro sobre dados já existentes. Sem migração.
 
-## Sprint 2 — Redesign Top 3
+## Ato 2 — Redesign "Avaliações" (referência: print 1)
 
-**Dashboard home (`_authenticated.dashboard.tsx`)**: hero "Status NR-1 hoje" com 4 KPIs vivos (ciclos ativos, % conformidade, alertas de divergência, próxima ação vencendo), timeline visual dos próximos 90 dias (abertura/fechamento de ciclos + ações), card "Pendências do gestor" com CTAs diretos.
+Rota alvo: `_authenticated.cycles.tsx` (renomeio visual para "Avaliações" mantendo path). Aplicar padrão dos prints:
 
-**Executivo (`_authenticated.executive.tsx`)**: heatmap já existe — adicionar legenda interativa, modo "comparar ciclos" lado-a-lado, sparkline de tendência por dimensão dentro de cada cell-modal, exportação PNG do heatmap além do CSV atual.
+- **Header premium**: título + subtítulo + 3 CTAs (`Resumo Consolidado`, `Importar Planilha`, `+ Nova Avaliação`) usando `<SectionHeader action>` já criado na Sprint 1.
+- **Faixa de alerta amarela** ("N avaliações paradas — sem resposta há +7d") calculada de `cycles.updated_at` + `action_items` sem resposta.
+- **Filtros em pílulas**: busca, empresa, ordenação, STATUS (Ativas/Arquivadas/Todas), COLETA (Todas/Com respostas/Sem respostas) — estado local, zero backend novo.
+- **Card por avaliação** com chips coloridos idênticos ao print: `N respostas`, `Link Geral`, `Setores`, `Comunicado`, `Texto PGR`, `Controles (N)`, `QR Geral`, `Logo`, `Ver Resultados`. Cada chip é `<Link>` para rota existente ou abre modal.
+- **Progresso mínimo** (ex.: "9/20 (45%) — mínimo 12 (60%) · faltam 3") derivado de `action_items` já contados.
+- **Ações rodapé**: arquivar (ícone laranja) + excluir (ícone vermelho) — já suportado no schema.
 
-**Plano de Ação (`_authenticated.actions.tsx`)**: kanban-light (3 colunas: A fazer / Em andamento / Concluído) com drag opcional, filtro por dimensão COPSOQ e por responsável, indicador SLA (cor da borda muda conforme prazo), auto-save inline já discutido.
+Sem nova tabela. Só reorganização visual + queries que já existem em `cycles.tsx`.
 
-Validação: navegar manualmente cada tela, capturar antes/depois, listar mudanças por arquivo.
+## Ato 3 — Redesign "Controles Implantados" (referência: print 3)
 
-## Sprint 3 — Co-piloto contextual RAG (Inovação #1)
+Rota alvo: `_authenticated.controls.tsx`. Substituo layout atual por **modal/página em seções colapsáveis** exatamente como o print:
 
-Reusa 100% da infra `estrategia.functions.ts` + `kb_chunks`/pgvector já no banco.
+- Banner verde topo com "Como funciona" (3 bullets) — texto já vem de `CONTROL_CATEGORIES`.
+- 6 seções (Governança, Comunicação, Saúde, Liderança, Desenvolvimento, Organização) — dados já em `control_catalog` + `CONTROL_CATEGORIES`.
+- Cada item = checkbox grande + título negrito + descrição em cinza (schema já tem `description`).
+- Bloco final **"Controles Personalizados"** com input + botão `Adicionar` → grava em `org_controls` com `control_key=null, custom_label=...` (schema já suporta).
+- Rodapé fixo: `Cancelar` / `Salvar (N)` com contador vivo.
 
-- Novo componente `<EstrategIADrawer context={{route, data}}>` acionável por ⌘K ou botão flutuante em todas as rotas autenticadas.
-- O `context` é serializado no system prompt: "usuário está em /executive vendo ciclo X, dimensão Y em vermelho" → respostas deixam de ser genéricas.
-- Quick-actions contextuais: em `/actions` → "sugerir 3 ações para esta dimensão"; em `/controls` → "que controles mitigariam alerta Z"; em `/executive` → "explicar este resultado para o board".
-- Sem nova migração (reusa `estrategia_messages`), sem nova tabela.
+Zero migração. Reusa RPCs existentes de `org_controls`.
 
-Validação: chamar serverFn com contexto stub, conferir log de saída, testar drawer em 3 rotas.
+## Ato 4 — Amarração no SaaS premium
 
-## Sprint 4 — Auditoria forense + Benchmark CNAE (Inovações #2 e #3)
+- **Novo Dashboard KPI**: "Maturidade NR-1" (calculado no Ato 1) — cartão adicional em `_authenticated.dashboard.tsx`.
+- **Co-piloto EstratégIA (já feito)** ganha quick-action nas 2 rotas redesenhadas: "Explicar minha maturidade NR-1" / "Sugerir 3 controles faltantes por eixo".
+- **Sem regenerar PDF** nesta fase — só a UI e o índice de maturidade.
 
-**1 migração única** (consolidada, conforme princípio do plan.md existente):
+## Escopo técnico (para o time)
 
-- Tabela `audit_chain` (id, prev_hash, payload_hash, actor_id, action, entity, entity_id, payload jsonb, created_at). Cada INSERT em `cycles`, `actions`, `org_controls`, `responses` (status muda) emite linha via trigger. `prev_hash` encadeia → adulteração detectável. Função `verify_audit_chain(org_id)` retorna `{ok, broken_at}`.
-- Tela `/audit` (apenas admin): timeline cronológica + botão "Verificar integridade" + export do hash-chain como `.jsonl` (evidência judicial NR-1).
-- Tabela `sector_benchmarks` (cnae_section, dimension, mean_score, n_orgs, computed_at) — populada por job/RPC `refresh_sector_benchmarks()` que agrega resultados de ciclos fechados com k-anonimato ≥ 5 organizações.
-- No Executivo: cada dimensão ganha indicador "↑ 12% acima do setor" ou "↓ 8% abaixo do setor". Anônimo, não identifica nenhuma org.
-- Campo `cnae_section` em `organizations` (se não existir).
+Arquivos tocados (estimativa):
+- `src/routes/_authenticated.cycles.tsx` — redesign visual (Ato 2)
+- `src/routes/_authenticated.controls.tsx` — redesign visual (Ato 3)
+- `src/routes/_authenticated.dashboard.tsx` — +1 KpiCard + radar (Ato 4)
+- `src/lib/maturity.functions.ts` (novo) — serverFn `getMaturityScore(orgId)` puro, 6 eixos ponderados
+- `src/components/estrategia/EstrategIADrawer.tsx` — +2 quick-actions contextuais
 
-Validação: rodar trigger, inserir ação de teste, chamar `verify_audit_chain` → `ok=true`; quebrar manualmente uma linha → `ok=false, broken_at=...`; benchmark com `n_orgs<5` deve retornar null.
+Zero nova dependência. Zero migração. Zero edge function.
 
-## Princípios mantidos em todas as sprints
+## Validação prometida
 
-- **Zero nova dependência npm**. Tudo com tokens, shadcn, lucide, recharts já instalados.
-- **Zero nova edge function** — todo backend novo via `createServerFn` + RPC.
-- **Sem regeneração de PDFs** — controles e benchmark entram em PDF na sprint seguinte.
-- **Cada sprint termina com relatório**: arquivos alterados, comandos rodados, o que foi VALIDADO vs apenas IMPLEMENTADO, riscos remanescentes.
-- **Sem declaração de "pronto" sem evidência** (build verde + screenshot + chamada de serverFn quando aplicável).
+Por Ato: build verde + screenshot antes/depois + chamada real de serverFn com log. Relatório final separa **IMPLEMENTADO** vs **VALIDADO** vs **PENDENTE**, seguindo o protocolo Verified Coding Agent.
 
 ## Pergunta de bloqueio
 
-Aprovo e começo pela **Sprint 1** (fundação de design — risco mínimo, ganho propaga em todas as telas), ou prefere começar direto pela **Sprint 3** (Co-piloto RAG — maior impacto percebido pelo usuário)?
+Aprova começar pelo **Ato 2 (Avaliações)** — maior impacto visual e casa direto com o print 1 — ou prefere o **Ato 1 (Índice de Maturidade NR-1)** primeiro para já mostrar o "grau" que você pediu no Dashboard?
