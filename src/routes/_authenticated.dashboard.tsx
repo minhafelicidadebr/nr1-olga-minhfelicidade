@@ -543,7 +543,7 @@ function MaturityRadarCard({
                   })
                   .join(" ")}
                 fill="none"
-                stroke="hsl(var(--border))"
+                stroke="var(--border)"
                 strokeWidth={0.75}
                 opacity={f === 1 ? 0.9 : 0.35}
               />
@@ -558,14 +558,14 @@ function MaturityRadarCard({
                   y1={cy}
                   x2={cx + Math.cos(angle) * r}
                   y2={cy + Math.sin(angle) * r}
-                  stroke="hsl(var(--border))"
+                  stroke="var(--border)"
                   strokeWidth={0.75}
                   opacity={0.5}
                 />
               );
             })}
             {/* Data polygon */}
-            <path d={path} fill="hsl(var(--primary) / 0.18)" stroke="hsl(var(--primary))" strokeWidth={2} />
+            <path d={path} fill="color-mix(in oklab, var(--primary) 18%, transparent)" stroke="var(--primary)" strokeWidth={2} />
             {maturity.axes.map((a, i) => {
               const angle = (Math.PI * 2 * i) / maturity.axes.length - Math.PI / 2;
               const rr = (a.score / 100) * r;
@@ -575,7 +575,7 @@ function MaturityRadarCard({
                   cx={cx + Math.cos(angle) * rr}
                   cy={cy + Math.sin(angle) * rr}
                   r={3}
-                  fill="hsl(var(--primary))"
+                  fill="var(--primary)"
                 />
               );
             })}
