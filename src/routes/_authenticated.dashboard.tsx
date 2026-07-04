@@ -18,6 +18,7 @@ import {
   EmptyState,
   LoadingShimmer,
 } from "@/components/ui/state";
+import { computeMaturity, radarPath, type MaturityAxis } from "@/lib/maturity";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardPage,
@@ -68,11 +69,66 @@ function DashboardPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("action_items")
-        .select("id, title, status, due_date, dimension")
+        .select("id, title, status, due_date, dimension, owner_name")
         .order("due_date", { ascending: true, nullsFirst: false })
-        .limit(50);
+        .limit(200);
       if (error) throw error;
-      return (data ?? []) as ActionItem[];
+      return (data ?? []) as (ActionItem & { owner_name: string | null })[];
+    },
+  });
+
+  const { data: invitations } = useQuery({
+    queryKey: ["invitations", "dashboard"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("invitations")
+        .select("id, max_uses, uses");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const { data: responsesCount } = useQuery({
+    queryKey: ["responses", "count", "dashboard"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("responses")
+        .select("id", { count: "exact", head: true });
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+
+  const { data: orgControlsCount } = useQuery({
+    queryKey: ["org_controls", "count", "dashboard"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("org_controls")
+        .select("id", { count: "exact", head: true });
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+
+  const { data: catalogCount } = useQuery({
+    queryKey: ["control_catalog", "count", "dashboard"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("control_catalog")
+        .select("id", { count: "exact", head: true });
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+
+  const { data: docsCount } = useQuery({
+    queryKey: ["documents", "count", "dashboard"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("documents")
+        .select("id", { count: "exact", head: true });
+      if (error) throw error;
+      return count ?? 0;
     },
   });
 
@@ -126,6 +182,44 @@ function DashboardPage() {
     return evs.sort((x, y) => x.date - y.date).slice(0, 12);
   }, [cycles, actions, now]);
 
+  const closedCycles = cycles?.filter((c) => c.status === "closed").length ?? 0;
+  const invitationsTotal = invitations?.length ?? 0;
+  const invitationsUses = invitations?.reduce((s, i) => s + (i.uses ?? 0), 0) ?? 0;
+  const actionsDone = (actions ?? []).filter((a) => a.status === "done").length;
+  const actionsWithOwner = (actions ?? []).filter((a) => a.owner_name?.trim()).length;
+
+  const maturity = useMemo(
+    () =>
+      computeMaturity({
+        cyclesTotal: cycles?.length ?? 0,
+        cyclesOpen: activeCycles,
+        cyclesClosed: closedCycles,
+        responsesTotal: responsesCount ?? 0,
+        invitationsTotal,
+        invitationsUses,
+        actionsTotal: actions?.length ?? 0,
+        actionsDone,
+        actionsWithOwner,
+        controlsAdopted: orgControlsCount ?? 0,
+        controlsCatalog: catalogCount ?? 0,
+        docsGenerated: docsCount ?? 0,
+      }),
+    [
+      cycles,
+      activeCycles,
+      closedCycles,
+      responsesCount,
+      invitationsTotal,
+      invitationsUses,
+      actions,
+      actionsDone,
+      actionsWithOwner,
+      orgControlsCount,
+      catalogCount,
+      docsCount,
+    ],
+  );
+
   return (
     <div className="px-6 py-10 sm:px-10 animate-fade-in">
       <SectionHeader
@@ -146,6 +240,13 @@ function DashboardPage() {
 
       {/* KPI row — 4 KPIs vivos */}
       <section className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Indicadores-chave">
+        <KpiCard
+          label="Maturidade NR-1"
+          value={`${maturity.score}%`}
+          hint={`Nível ${maturity.level} · ${maturity.levelLabel}`}
+          tone={maturity.score >= 68 ? "green" : maturity.score >= 50 ? "primary" : maturity.score >= 30 ? "gold" : "danger"}
+          icon={ShieldCheck}
+        />
         <KpiCard
           label="Ciclos ativos"
           value={activeCycles}
@@ -172,13 +273,11 @@ function DashboardPage() {
               : { dir: "flat", label: "no prazo" }
           }
         />
-        <KpiCard
-          label="Próxima ação"
-          value={nextAction?.due_date ? formatShortDate(nextAction.due_date) : "—"}
-          hint={nextAction?.title ? truncate(nextAction.title, 38) : "nenhuma agendada"}
-          tone="gold"
-          icon={CalendarClock}
-        />
+      </section>
+
+      {/* Radar de Maturidade — Guia MTE 2026, 6 eixos */}
+      <section className="mt-6">
+        <MaturityRadarCard maturity={maturity} nextAction={nextAction} />
       </section>
 
       <section className="mt-10 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
@@ -384,4 +483,133 @@ function formatShortDate(iso: string) {
 
 function truncate(s: string, n: number) {
   return s.length <= n ? s : s.slice(0, n - 1) + "…";
+}
+
+/* -------------------------------------------------------------------------- */
+/*  MaturityRadarCard — radar 6 eixos NR-1 (Guia MTE 2026)                   */
+/* -------------------------------------------------------------------------- */
+function MaturityRadarCard({
+  maturity,
+  nextAction,
+}: {
+  maturity: {
+    score: number;
+    level: number;
+    levelLabel: string;
+    axes: MaturityAxis[];
+  };
+  nextAction?: { title: string; due_date: string | null } | null;
+}) {
+  const size = 220;
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = size / 2 - 8;
+  const path = radarPath(maturity.axes, size);
+
+  return (
+    <section className="rounded-2xl border border-border bg-card p-6 shadow-soft transition hover:shadow-elegant">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-primary">Índice de Maturidade NR-1</p>
+          <h2 className="mt-1 font-display text-lg font-semibold text-foreground">
+            Nível {maturity.level} · {maturity.levelLabel}
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Referência: Guia Oficial MTE 2026 — 6 eixos ponderados sobre dados vivos.
+          </p>
+        </div>
+        {nextAction?.due_date && (
+          <Link
+            to="/actions"
+            className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-primary/40 hover:bg-surface-1"
+          >
+            <CalendarClock className="h-3.5 w-3.5 text-primary" aria-hidden />
+            Próxima ação: {formatShortDate(nextAction.due_date)} · {truncate(nextAction.title, 28)}
+          </Link>
+        )}
+      </header>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[auto_1fr] lg:items-center">
+        <div className="mx-auto shrink-0">
+          <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`Radar de maturidade ${maturity.score}%`}>
+            {/* Grid rings */}
+            {[0.25, 0.5, 0.75, 1].map((f) => (
+              <polygon
+                key={f}
+                points={maturity.axes
+                  .map((_, i) => {
+                    const angle = (Math.PI * 2 * i) / maturity.axes.length - Math.PI / 2;
+                    return `${cx + Math.cos(angle) * r * f},${cy + Math.sin(angle) * r * f}`;
+                  })
+                  .join(" ")}
+                fill="none"
+                stroke="var(--border)"
+                strokeWidth={0.75}
+                opacity={f === 1 ? 0.9 : 0.35}
+              />
+            ))}
+            {/* Axes */}
+            {maturity.axes.map((_, i) => {
+              const angle = (Math.PI * 2 * i) / maturity.axes.length - Math.PI / 2;
+              return (
+                <line
+                  key={i}
+                  x1={cx}
+                  y1={cy}
+                  x2={cx + Math.cos(angle) * r}
+                  y2={cy + Math.sin(angle) * r}
+                  stroke="var(--border)"
+                  strokeWidth={0.75}
+                  opacity={0.5}
+                />
+              );
+            })}
+            {/* Data polygon */}
+            <path d={path} fill="color-mix(in oklab, var(--primary) 18%, transparent)" stroke="var(--primary)" strokeWidth={2} />
+            {maturity.axes.map((a, i) => {
+              const angle = (Math.PI * 2 * i) / maturity.axes.length - Math.PI / 2;
+              const rr = (a.score / 100) * r;
+              return (
+                <circle
+                  key={a.key}
+                  cx={cx + Math.cos(angle) * rr}
+                  cy={cy + Math.sin(angle) * rr}
+                  r={3}
+                  fill="var(--primary)"
+                />
+              );
+            })}
+            {/* Center score */}
+            <text x={cx} y={cy - 4} textAnchor="middle" className="fill-foreground font-display" fontSize="28" fontWeight={700}>
+              {maturity.score}
+            </text>
+            <text x={cx} y={cy + 14} textAnchor="middle" className="fill-muted-foreground" fontSize="10">
+              /100
+            </text>
+          </svg>
+        </div>
+
+        <ul className="space-y-2">
+          {maturity.axes.map((a) => {
+            const tone =
+              a.score >= 68 ? "bg-success" : a.score >= 50 ? "bg-primary" : a.score >= 30 ? "bg-warning" : "bg-destructive";
+            return (
+              <li key={a.key} className="rounded-xl bg-surface-1 p-3">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="text-sm font-semibold text-foreground">{a.label}</p>
+                  <span className="font-display text-sm font-semibold text-foreground">{a.score}%</span>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-secondary">
+                  <div className={`h-full ${tone} transition-all`} style={{ width: `${a.score}%` }} />
+                </div>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {a.hint} · peso {Math.round(a.weight * 100)}%
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
 }
