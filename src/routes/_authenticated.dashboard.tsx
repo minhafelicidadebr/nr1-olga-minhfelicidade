@@ -484,3 +484,132 @@ function formatShortDate(iso: string) {
 function truncate(s: string, n: number) {
   return s.length <= n ? s : s.slice(0, n - 1) + "…";
 }
+
+/* -------------------------------------------------------------------------- */
+/*  MaturityRadarCard — radar 6 eixos NR-1 (Guia MTE 2026)                   */
+/* -------------------------------------------------------------------------- */
+function MaturityRadarCard({
+  maturity,
+  nextAction,
+}: {
+  maturity: {
+    score: number;
+    level: number;
+    levelLabel: string;
+    axes: MaturityAxis[];
+  };
+  nextAction?: { title: string; due_date: string | null } | null;
+}) {
+  const size = 220;
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = size / 2 - 8;
+  const path = radarPath(maturity.axes, size);
+
+  return (
+    <section className="rounded-2xl border border-border bg-card p-6 shadow-soft transition hover:shadow-elegant">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-primary">Índice de Maturidade NR-1</p>
+          <h2 className="mt-1 font-display text-lg font-semibold text-foreground">
+            Nível {maturity.level} · {maturity.levelLabel}
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Referência: Guia Oficial MTE 2026 — 6 eixos ponderados sobre dados vivos.
+          </p>
+        </div>
+        {nextAction?.due_date && (
+          <Link
+            to="/actions"
+            className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-primary/40 hover:bg-surface-1"
+          >
+            <CalendarClock className="h-3.5 w-3.5 text-primary" aria-hidden />
+            Próxima ação: {formatShortDate(nextAction.due_date)} · {truncate(nextAction.title, 28)}
+          </Link>
+        )}
+      </header>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[auto_1fr] lg:items-center">
+        <div className="mx-auto shrink-0">
+          <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`Radar de maturidade ${maturity.score}%`}>
+            {/* Grid rings */}
+            {[0.25, 0.5, 0.75, 1].map((f) => (
+              <polygon
+                key={f}
+                points={maturity.axes
+                  .map((_, i) => {
+                    const angle = (Math.PI * 2 * i) / maturity.axes.length - Math.PI / 2;
+                    return `${cx + Math.cos(angle) * r * f},${cy + Math.sin(angle) * r * f}`;
+                  })
+                  .join(" ")}
+                fill="none"
+                stroke="hsl(var(--border))"
+                strokeWidth={0.75}
+                opacity={f === 1 ? 0.9 : 0.35}
+              />
+            ))}
+            {/* Axes */}
+            {maturity.axes.map((_, i) => {
+              const angle = (Math.PI * 2 * i) / maturity.axes.length - Math.PI / 2;
+              return (
+                <line
+                  key={i}
+                  x1={cx}
+                  y1={cy}
+                  x2={cx + Math.cos(angle) * r}
+                  y2={cy + Math.sin(angle) * r}
+                  stroke="hsl(var(--border))"
+                  strokeWidth={0.75}
+                  opacity={0.5}
+                />
+              );
+            })}
+            {/* Data polygon */}
+            <path d={path} fill="hsl(var(--primary) / 0.18)" stroke="hsl(var(--primary))" strokeWidth={2} />
+            {maturity.axes.map((a, i) => {
+              const angle = (Math.PI * 2 * i) / maturity.axes.length - Math.PI / 2;
+              const rr = (a.score / 100) * r;
+              return (
+                <circle
+                  key={a.key}
+                  cx={cx + Math.cos(angle) * rr}
+                  cy={cy + Math.sin(angle) * rr}
+                  r={3}
+                  fill="hsl(var(--primary))"
+                />
+              );
+            })}
+            {/* Center score */}
+            <text x={cx} y={cy - 4} textAnchor="middle" className="fill-foreground font-display" fontSize="28" fontWeight={700}>
+              {maturity.score}
+            </text>
+            <text x={cx} y={cy + 14} textAnchor="middle" className="fill-muted-foreground" fontSize="10">
+              /100
+            </text>
+          </svg>
+        </div>
+
+        <ul className="space-y-2">
+          {maturity.axes.map((a) => {
+            const tone =
+              a.score >= 68 ? "bg-success" : a.score >= 50 ? "bg-primary" : a.score >= 30 ? "bg-warning" : "bg-destructive";
+            return (
+              <li key={a.key} className="rounded-xl bg-surface-1 p-3">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="text-sm font-semibold text-foreground">{a.label}</p>
+                  <span className="font-display text-sm font-semibold text-foreground">{a.score}%</span>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-secondary">
+                  <div className={`h-full ${tone} transition-all`} style={{ width: `${a.score}%` }} />
+                </div>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {a.hint} · peso {Math.round(a.weight * 100)}%
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}
