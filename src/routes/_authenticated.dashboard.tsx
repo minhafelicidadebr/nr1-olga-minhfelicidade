@@ -69,11 +69,66 @@ function DashboardPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("action_items")
-        .select("id, title, status, due_date, dimension")
+        .select("id, title, status, due_date, dimension, owner_name")
         .order("due_date", { ascending: true, nullsFirst: false })
-        .limit(50);
+        .limit(200);
       if (error) throw error;
-      return (data ?? []) as ActionItem[];
+      return (data ?? []) as (ActionItem & { owner_name: string | null })[];
+    },
+  });
+
+  const { data: invitations } = useQuery({
+    queryKey: ["invitations", "dashboard"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("invitations")
+        .select("id, max_uses, uses");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const { data: responsesCount } = useQuery({
+    queryKey: ["responses", "count", "dashboard"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("responses")
+        .select("id", { count: "exact", head: true });
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+
+  const { data: orgControlsCount } = useQuery({
+    queryKey: ["org_controls", "count", "dashboard"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("org_controls")
+        .select("id", { count: "exact", head: true });
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+
+  const { data: catalogCount } = useQuery({
+    queryKey: ["control_catalog", "count", "dashboard"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("control_catalog")
+        .select("id", { count: "exact", head: true });
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+
+  const { data: docsCount } = useQuery({
+    queryKey: ["documents", "count", "dashboard"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("documents")
+        .select("id", { count: "exact", head: true });
+      if (error) throw error;
+      return count ?? 0;
     },
   });
 
