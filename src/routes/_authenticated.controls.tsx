@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,13 +16,11 @@ import {
   ShieldCheck,
   AlertTriangle,
   X,
-  Layers,
-  Search,
-  Sparkles,
-  TrendingUp,
+  ChevronDown,
+  Info,
+  Loader2,
   ArrowRight,
-  CheckCheck,
-  Eraser,
+  Trash2,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/controls")({
@@ -30,28 +28,22 @@ export const Route = createFileRoute("/_authenticated/controls")({
   component: ControlsPage,
 });
 
-// Tonal classes per category for visual rhythm (still using design tokens).
-const TONE: Record<string, { ring: string; chip: string; dot: string }> = {
-  primary:   { ring: "ring-primary/30",     chip: "bg-primary/10 text-primary",         dot: "bg-primary" },
-  info:      { ring: "ring-info/30",        chip: "bg-info/10 text-info",               dot: "bg-info" },
-  success:   { ring: "ring-success/30",     chip: "bg-success/10 text-success",         dot: "bg-success" },
-  warning:   { ring: "ring-warning/30",     chip: "bg-warning/15 text-warning",         dot: "bg-warning" },
-  secondary: { ring: "ring-secondary",      chip: "bg-secondary text-foreground",       dot: "bg-foreground/60" },
-  muted:     { ring: "ring-border",         chip: "bg-muted text-muted-foreground",     dot: "bg-muted-foreground" },
+const TONE: Record<string, { ring: string; dot: string; text: string }> = {
+  primary:   { ring: "ring-primary/30",   dot: "bg-primary",           text: "text-primary" },
+  info:      { ring: "ring-info/30",      dot: "bg-info",              text: "text-info" },
+  success:   { ring: "ring-success/30",   dot: "bg-success",           text: "text-success" },
+  warning:   { ring: "ring-warning/30",   dot: "bg-warning",           text: "text-warning" },
+  secondary: { ring: "ring-secondary",    dot: "bg-foreground/60",     text: "text-foreground" },
+  muted:     { ring: "ring-border",       dot: "bg-muted-foreground",  text: "text-muted-foreground" },
 };
 
 function ControlsPage() {
   const qc = useQueryClient();
-  const [query, setQuery] = useState("");
-  const [activeCat, setActiveCat] = useState<ControlCategoryKey | "all">("all");
 
   const catalog = useQuery({
     queryKey: ["control_catalog"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("control_catalog")
-        .select("*")
-        .order("sort_order");
+      const { data, error } = await supabase.from("control_catalog").select("*").order("sort_order");
       if (error) throw error;
       return data as CatalogControl[];
     },
@@ -80,10 +72,49 @@ function ControlsPage() {
     },
   });
 
-  const adoptedKeys = useMemo(
+  // Currently adopted (server truth)
+  const serverAdoptedKeys = useMemo(
     () => new Set((adopted.data ?? []).filter((c) => c.control_key).map((c) => c.control_key as string)),
     [adopted.data],
   );
+
+  // Staged selection state (mirrors server initially, user edits pending)
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  useEffect(() => setSelected(new Set(serverAdoptedKeys)), [serverAdoptedKeys]);
+
+  // Staged custom controls (label only)
+  const [pendingCustom, setPendingCustom] = useState<string[]>([]);
+  const [customInput, setCustomInput] = useState("");
+
+  // Collapsed sections
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const toggleCollapse = (k: string) => setCollapsed((s) => {
+    const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n;
+  });
+
+  // Group catalog
+  const grouped = useMemo(() => {
+    const map = new Map<ControlCategoryKey, CatalogControl[]>();
+    (catalog.data ?? []).forEach((c) => {
+      const arr = map.get(c.category as ControlCategoryKey) ?? [];
+      arr.push(c);
+      map.set(c.category as ControlCategoryKey, arr);
+    });
+    return map;
+  }, [catalog.data]);
+
+  const customAdopted = (adopted.data ?? []).filter((c) => !c.control_key);
+
+  // Pending diff vs server
+  const toAdd = useMemo(
+    () => [...selected].filter((k) => !serverAdoptedKeys.has(k)),
+    [selected, serverAdoptedKeys],
+  );
+  const toRemove = useMemo(
+    () => [...serverAdoptedKeys].filter((k) => !selected.has(k)),
+    [selected, serverAdoptedKeys],
+  );
+  const pendingCount = toAdd.length + toRemove.length + pendingCustom.length;
 
   async function getOrg() {
     const { data: { user } } = await supabase.auth.getUser();
@@ -98,76 +129,53 @@ function ControlsPage() {
     qc.invalidateQueries({ queryKey: ["control_divergences"] });
   };
 
-  const toggle = useMutation({
-    mutationFn: async (control: CatalogControl) => {
+  const save = useMutation({
+    mutationFn: async () => {
       const { orgId, userId } = await getOrg();
-      const existing = (adopted.data ?? []).find((c) => c.control_key === control.key);
-      if (existing) {
-        const { error } = await supabase.from("org_controls").delete().eq("id", existing.id);
-        if (error) throw error;
-        return { added: false, title: control.title };
-      }
-      const { error } = await supabase.from("org_controls").insert({
-        organization_id: orgId,
-        control_key: control.key,
-        custom_dimensions: control.dimensions,
-        created_by: userId,
-      });
-      if (error) throw error;
-      return { added: true, title: control.title };
-    },
-    onSuccess: (r) => {
-      invalidateAll();
-      toast.success(r.added ? `Controle adotado: ${r.title}` : `Controle removido: ${r.title}`);
-    },
-    onError: (e: Error) => toast.error(e.message ?? "Falha ao atualizar controle"),
-  });
+      const catalogItems = catalog.data ?? [];
 
-  const bulkSet = useMutation({
-    mutationFn: async ({ controls, adopt }: { controls: CatalogControl[]; adopt: boolean }) => {
-      const { orgId, userId } = await getOrg();
-      if (adopt) {
-        const missing = controls.filter((c) => !adoptedKeys.has(c.key));
-        if (!missing.length) return { count: 0, adopt };
-        const { error } = await supabase.from("org_controls").insert(
-          missing.map((c) => ({
+      if (toAdd.length) {
+        const rows = toAdd.map((key) => {
+          const c = catalogItems.find((x) => x.key === key);
+          return {
             organization_id: orgId,
-            control_key: c.key,
-            custom_dimensions: c.dimensions,
+            control_key: key,
+            custom_dimensions: c?.dimensions ?? [],
             created_by: userId,
-          })),
-        );
+          };
+        });
+        const { error } = await supabase.from("org_controls").insert(rows);
         if (error) throw error;
-        return { count: missing.length, adopt };
       }
-      const keys = controls.map((c) => c.key);
-      const { error } = await supabase.from("org_controls").delete().in("control_key", keys);
-      if (error) throw error;
-      return { count: keys.length, adopt };
+      if (toRemove.length) {
+        const ids = (adopted.data ?? [])
+          .filter((c) => c.control_key && toRemove.includes(c.control_key))
+          .map((c) => c.id);
+        if (ids.length) {
+          const { error } = await supabase.from("org_controls").delete().in("id", ids);
+          if (error) throw error;
+        }
+      }
+      if (pendingCustom.length) {
+        const rows = pendingCustom.map((label) => ({
+          organization_id: orgId,
+          custom_label: label,
+          custom_dimensions: [],
+          created_by: userId,
+        }));
+        const { error } = await supabase.from("org_controls").insert(rows);
+        if (error) throw error;
+      }
     },
-    onSuccess: (r) => {
+    onSuccess: () => {
       invalidateAll();
-      toast.success(r.adopt ? `${r.count} controle(s) adotado(s)` : `${r.count} controle(s) removido(s)`);
+      setPendingCustom([]);
+      toast.success("Controles atualizados");
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(e.message ?? "Falha ao salvar"),
   });
 
-  const addCustom = useMutation({
-    mutationFn: async (payload: { label: string; dimensions: string[] }) => {
-      const { orgId, userId } = await getOrg();
-      const { error } = await supabase.from("org_controls").insert({
-        organization_id: orgId,
-        custom_label: payload.label,
-        custom_dimensions: payload.dimensions,
-        created_by: userId,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => { invalidateAll(); toast.success("Controle personalizado adicionado"); },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  const removeOne = useMutation({
+  const removeCustom = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("org_controls").delete().eq("id", id);
       if (error) throw error;
@@ -175,332 +183,288 @@ function ControlsPage() {
     onSuccess: () => { invalidateAll(); toast.success("Removido"); },
   });
 
-  // Group + filter
-  const grouped = useMemo(() => {
-    const map = new Map<ControlCategoryKey, CatalogControl[]>();
-    (catalog.data ?? []).forEach((c) => {
-      const arr = map.get(c.category as ControlCategoryKey) ?? [];
-      arr.push(c);
-      map.set(c.category as ControlCategoryKey, arr);
-    });
-    return map;
-  }, [catalog.data]);
+  const resetChanges = () => {
+    setSelected(new Set(serverAdoptedKeys));
+    setPendingCustom([]);
+    setCustomInput("");
+  };
 
-  const q = query.trim().toLowerCase();
-  const matches = (c: CatalogControl) =>
-    !q ||
-    c.title.toLowerCase().includes(q) ||
-    (c.description ?? "").toLowerCase().includes(q) ||
-    c.dimensions.some((d) => d.toLowerCase().includes(q));
+  const toggleKey = (k: string) =>
+    setSelected((s) => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; });
 
-  // Coverage: distinct dimensions protected
-  const coverage = useMemo(() => {
-    const total = new Set<string>();
-    const covered = new Set<string>();
-    (catalog.data ?? []).forEach((c) => c.dimensions.forEach((d) => total.add(d)));
-    (adopted.data ?? []).forEach((oc) => {
-      const dims = oc.control_key
-        ? (catalog.data ?? []).find((c) => c.key === oc.control_key)?.dimensions ?? []
-        : oc.custom_dimensions ?? [];
-      dims.forEach((d) => covered.add(d));
-    });
-    return { total: total.size, covered: covered.size };
-  }, [catalog.data, adopted.data]);
+  const addPendingCustom = () => {
+    const v = customInput.trim();
+    if (!v) return;
+    if (pendingCustom.includes(v)) return;
+    setPendingCustom((p) => [...p, v]);
+    setCustomInput("");
+  };
 
-  const customAdopted = (adopted.data ?? []).filter((c) => !c.control_key);
   const totalAdopted = (adopted.data ?? []).length;
   const totalCatalog = (catalog.data ?? []).length;
-  const adoptionPct = totalCatalog ? Math.round((adoptedKeys.size / totalCatalog) * 100) : 0;
-  const coveragePct = coverage.total ? Math.round((coverage.covered / coverage.total) * 100) : 0;
 
   return (
-    <div className="px-6 py-10 sm:px-10">
-      {/* HERO */}
-      <header className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-card via-card to-primary/5 p-6 shadow-soft sm:p-8">
-        <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-primary/10 blur-3xl" aria-hidden />
-        <div className="relative flex flex-wrap items-start justify-between gap-6">
-          <div className="max-w-2xl">
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-              <Sparkles className="h-3 w-3" /> NR-1 · Risco bruto → controles → residual
-            </p>
-            <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+    <div className="px-6 py-10 pb-32 sm:px-10">
+      {/* Header */}
+      <header className="mb-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
               Controles Implantados
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Mapeie os controles psicossociais já existentes. A plataforma cruza com o último ciclo fechado e
-              destaca <span className="font-semibold text-foreground">divergências de eficácia</span> — sinal
-              objetivo para auditoria e revisão de processos.
+            <p className="mt-2 text-sm text-muted-foreground">
+              Marque os controles psicossociais já adotados pela sua organização. As alterações só são gravadas ao clicar em <span className="font-semibold text-foreground">Salvar</span>.
             </p>
           </div>
-
-          <div className="grid grid-cols-3 gap-3">
-            <KPI icon={<Layers className="h-4 w-4" />} label="Adotados" value={totalAdopted} hint={`${adoptionPct}% do catálogo`} />
-            <KPI icon={<TrendingUp className="h-4 w-4" />} label="Cobertura" value={`${coveragePct}%`} hint={`${coverage.covered}/${coverage.total} dimensões`} />
-            <KPI icon={<AlertTriangle className="h-4 w-4" />} label="Alertas" value={divergences.data?.length ?? 0} hint="eficácia" tone={divergences.data?.length ? "destructive" : "success"} />
-          </div>
-        </div>
-
-        {/* Search + chips */}
-        <div className="relative mt-6 flex flex-wrap items-center gap-3">
-          <div className="relative w-full max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar controle, descrição ou dimensão…"
-              className="w-full rounded-full border border-border bg-background py-2.5 pl-10 pr-10 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15"
-            />
-            {query && (
-              <button
-                onClick={() => setQuery("")}
-                aria-label="Limpar busca"
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-secondary hover:text-foreground"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            <CatChip active={activeCat === "all"} onClick={() => setActiveCat("all")} label="Todas" count={totalCatalog} />
-            {CONTROL_CATEGORIES.map((cat) => (
-              <CatChip
-                key={cat.key}
-                active={activeCat === cat.key}
-                onClick={() => setActiveCat(cat.key)}
-                label={cat.label}
-                count={(grouped.get(cat.key) ?? []).length}
-                tone={cat.tone}
-              />
-            ))}
+          <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-2 shadow-soft">
+            <div className="text-right">
+              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Adotados</p>
+              <p className="font-display text-2xl font-semibold text-foreground">{totalAdopted}<span className="text-sm text-muted-foreground">/{totalCatalog + customAdopted.length}</span></p>
+            </div>
           </div>
         </div>
       </header>
 
+      {/* Green "Como funciona" banner */}
+      <section className="mb-6 flex items-start gap-3 rounded-2xl border border-success/40 bg-success/5 p-4">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-success/15 text-success">
+          <Info className="h-4 w-4" />
+        </span>
+        <div className="text-sm">
+          <p className="font-display font-semibold text-success">Como funciona</p>
+          <ul className="mt-1 space-y-0.5 text-muted-foreground">
+            <li>• Selecione todos os controles psicossociais que já estão implementados na sua organização.</li>
+            <li>• Adicione controles personalizados que não estão listados no catálogo padrão.</li>
+            <li>• As mudanças alimentam o cálculo de risco residual e o índice de maturidade NR-1.</li>
+          </ul>
+        </div>
+      </section>
+
+      {/* Divergences */}
       <DivergencePanel divergences={divergences.data ?? []} loading={divergences.isLoading} />
 
+      {/* Categories */}
       {catalog.isLoading ? (
         <SkeletonGrid />
       ) : (
-        <div className="mt-8 space-y-6">
+        <div className="mt-6 space-y-4">
           {CONTROL_CATEGORIES.map((cat) => {
-            if (activeCat !== "all" && activeCat !== cat.key) return null;
-            const all = grouped.get(cat.key) ?? [];
-            const items = all.filter(matches);
+            const items = grouped.get(cat.key) ?? [];
             if (!items.length) return null;
-            const adoptedCount = all.filter((i) => adoptedKeys.has(i.key)).length;
-            const pct = all.length ? Math.round((adoptedCount / all.length) * 100) : 0;
             const tone = TONE[cat.tone] ?? TONE.muted;
+            const adoptedInCat = items.filter((i) => selected.has(i.key)).length;
+            const isCollapsed = collapsed.has(cat.key);
 
             return (
               <section
                 key={cat.key}
-                className={`rounded-3xl border border-border bg-card p-6 shadow-soft ring-1 ${tone.ring}`}
+                className={`overflow-hidden rounded-2xl border border-border bg-card shadow-soft ring-1 ${tone.ring}`}
               >
-                <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <span className={`mt-1.5 h-2.5 w-2.5 rounded-full ${tone.dot}`} aria-hidden />
+                <button
+                  onClick={() => toggleCollapse(cat.key)}
+                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-muted/40"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className={`h-2.5 w-2.5 rounded-full ${tone.dot}`} aria-hidden />
                     <div>
-                      <h2 className="font-display text-lg font-semibold text-foreground">{cat.label}</h2>
+                      <h2 className="font-display text-base font-semibold text-foreground">{cat.label}</h2>
                       <p className="text-xs text-muted-foreground">{cat.hint}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className="hidden min-w-40 sm:block">
-                      <div className="mb-1 flex items-baseline justify-between text-[10px] uppercase tracking-widest text-muted-foreground">
-                        <span>Adoção</span>
-                        <span className="font-semibold text-foreground">{adoptedCount}/{all.length}</span>
-                      </div>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
-                        <div className={`h-full ${tone.dot} transition-all`} style={{ width: `${pct}%` }} />
-                      </div>
-                    </div>
-                    <div className="flex gap-1">
-                      <button
-                        onClick={() => bulkSet.mutate({ controls: all, adopt: true })}
-                        disabled={bulkSet.isPending || adoptedCount === all.length}
-                        className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-[11px] font-medium text-foreground transition hover:bg-secondary disabled:opacity-40"
-                        title="Adotar todos desta categoria"
-                      >
-                        <CheckCheck className="h-3 w-3" /> Tudo
-                      </button>
-                      <button
-                        onClick={() => bulkSet.mutate({ controls: all, adopt: false })}
-                        disabled={bulkSet.isPending || adoptedCount === 0}
-                        className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition hover:bg-secondary disabled:opacity-40"
-                        title="Remover todos desta categoria"
-                      >
-                        <Eraser className="h-3 w-3" /> Limpar
-                      </button>
-                    </div>
+                    <span className={`rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold ${tone.text}`}>
+                      {adoptedInCat}/{items.length}
+                    </span>
+                    <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${isCollapsed ? "" : "rotate-180"}`} />
                   </div>
-                </header>
+                </button>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {items.map((c) => {
-                    const active = adoptedKeys.has(c.key);
-                    return (
-                      <button
-                        key={c.id}
-                        onClick={() => toggle.mutate(c)}
-                        disabled={toggle.isPending}
-                        aria-pressed={active}
-                        className={`group relative flex items-start gap-3 overflow-hidden rounded-2xl border p-4 text-left transition-all duration-200 ${
-                          active
-                            ? "border-primary bg-primary/5 shadow-soft"
-                            : "border-border bg-background hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-soft"
-                        }`}
-                      >
-                        {active && (
-                          <span className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-primary to-primary/40" aria-hidden />
-                        )}
-                        <span
-                          className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border transition ${
-                            active
-                              ? "border-primary bg-primary text-primary-foreground"
-                              : "border-border text-transparent group-hover:border-primary/40"
+                {!isCollapsed && (
+                  <div className="divide-y divide-border border-t border-border">
+                    {items.map((c) => {
+                      const active = selected.has(c.key);
+                      const changed = active !== serverAdoptedKeys.has(c.key);
+                      return (
+                        <label
+                          key={c.id}
+                          className={`flex cursor-pointer items-start gap-4 px-5 py-4 transition hover:bg-muted/30 ${
+                            active ? "bg-primary/[0.03]" : ""
                           }`}
                         >
-                          <Check className="h-3.5 w-3.5" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="font-display text-sm font-semibold leading-snug text-foreground">
-                            {highlight(c.title, q)}
-                          </p>
-                          {c.description && (
-                            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                              {highlight(c.description, q)}
-                            </p>
-                          )}
-                          {c.dimensions.length > 0 && (
-                            <div className="mt-2 flex flex-wrap gap-1">
-                              {c.dimensions.slice(0, 4).map((d) => (
-                                <span
-                                  key={d}
-                                  className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${tone.chip}`}
-                                >
-                                  {d.replace(/_/g, " ")}
+                          <span
+                            className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border-2 transition ${
+                              active
+                                ? "border-primary bg-primary text-primary-foreground"
+                                : "border-border bg-background"
+                            }`}
+                          >
+                            {active && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                          </span>
+                          <input
+                            type="checkbox"
+                            className="sr-only"
+                            checked={active}
+                            onChange={() => toggleKey(c.key)}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-display text-sm font-semibold text-foreground">
+                              {c.title}
+                              {changed && (
+                                <span className="ml-2 rounded-full bg-warning/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-warning">
+                                  {active ? "novo" : "remover"}
                                 </span>
-                              ))}
-                              {c.dimensions.length > 4 && (
-                                <span className="text-[10px] text-muted-foreground">+{c.dimensions.length - 4}</span>
                               )}
-                            </div>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                            </p>
+                            {c.description && (
+                              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                                {c.description}
+                              </p>
+                            )}
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
               </section>
             );
           })}
 
-          {/* Empty state when no search results */}
-          {q && CONTROL_CATEGORIES.every((cat) => !(grouped.get(cat.key) ?? []).some(matches)) && (
-            <div className="rounded-3xl border border-dashed border-border bg-card p-10 text-center">
-              <Search className="mx-auto h-8 w-8 text-muted-foreground" />
-              <p className="mt-3 font-display text-base font-semibold text-foreground">Nada encontrado</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Tente outro termo ou crie um controle personalizado abaixo.
+          {/* Custom controls */}
+          <section className="overflow-hidden rounded-2xl border border-dashed border-primary/40 bg-gradient-to-br from-primary/5 to-card shadow-soft">
+            <header className="border-b border-border px-5 py-4">
+              <h2 className="font-display text-base font-semibold text-foreground">Controles Personalizados</h2>
+              <p className="text-xs text-muted-foreground">
+                Adicione controles específicos da sua organização que não estão listados acima.
               </p>
-            </div>
-          )}
+            </header>
 
-          <CustomControlsSection
-            items={customAdopted}
-            onAdd={(p) => addCustom.mutate(p)}
-            onRemove={(id) => removeOne.mutate(id)}
-            busy={addCustom.isPending}
-            dimensionPool={Array.from(
-              new Set((catalog.data ?? []).flatMap((c) => c.dimensions)),
-            ).sort()}
-          />
+            <div className="space-y-3 px-5 py-4">
+              <div className="flex gap-2">
+                <input
+                  value={customInput}
+                  onChange={(e) => setCustomInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addPendingCustom(); } }}
+                  placeholder="Ex.: Programa Cuidar — voluntariado interno"
+                  className="flex-1 rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15"
+                />
+                <button
+                  type="button"
+                  onClick={addPendingCustom}
+                  disabled={!customInput.trim()}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-soft transition hover:opacity-95 disabled:opacity-50"
+                >
+                  <Plus className="h-4 w-4" /> Adicionar
+                </button>
+              </div>
+
+              {pendingCustom.length > 0 && (
+                <div>
+                  <p className="mb-1.5 text-[10px] uppercase tracking-widest text-warning">
+                    Pendentes de salvar · {pendingCustom.length}
+                  </p>
+                  <ul className="space-y-1.5">
+                    {pendingCustom.map((label, i) => (
+                      <li key={i} className="flex items-center justify-between gap-2 rounded-lg border border-warning/30 bg-warning/5 px-3 py-2 text-sm">
+                        <span className="font-medium text-foreground">{label}</span>
+                        <button
+                          onClick={() => setPendingCustom((p) => p.filter((_, idx) => idx !== i))}
+                          className="rounded-full p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          aria-label="Remover"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {customAdopted.length > 0 && (
+                <div>
+                  <p className="mb-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
+                    Ativos · {customAdopted.length}
+                  </p>
+                  <ul className="divide-y divide-border rounded-xl border border-border bg-background">
+                    {customAdopted.map((c) => (
+                      <li key={c.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                        <span className="font-display text-sm font-medium text-foreground">{c.custom_label}</span>
+                        <button
+                          onClick={() => removeCustom.mutate(c.id)}
+                          className="rounded-full border border-border p-1.5 text-muted-foreground transition hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+                          aria-label="Remover"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </section>
         </div>
       )}
+
+      {/* Sticky footer */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur shadow-elegant">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-6 py-3 sm:px-10">
+          <p className="text-xs text-muted-foreground">
+            {pendingCount === 0 ? (
+              <>Nenhuma alteração pendente.</>
+            ) : (
+              <>
+                <span className="font-semibold text-foreground">{pendingCount}</span> alteração(ões) pendente(s)
+                {toAdd.length > 0 && <> · <span className="text-success">+{toAdd.length}</span></>}
+                {toRemove.length > 0 && <> · <span className="text-destructive">−{toRemove.length}</span></>}
+                {pendingCustom.length > 0 && <> · <span className="text-warning">✱{pendingCustom.length}</span></>}
+              </>
+            )}
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={resetChanges}
+              disabled={pendingCount === 0 || save.isPending}
+              className="rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition hover:bg-secondary disabled:opacity-40"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={() => save.mutate()}
+              disabled={pendingCount === 0 || save.isPending}
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-primary px-6 py-2 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 disabled:opacity-50"
+            >
+              {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+              Salvar ({pendingCount})
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
 /* ---------- Pieces ---------- */
 
-function KPI({
-  icon, label, value, hint, tone,
-}: { icon: React.ReactNode; label: string; value: React.ReactNode; hint?: string; tone?: "destructive" | "success" }) {
-  const toneCls =
-    tone === "destructive" ? "text-destructive" :
-    tone === "success" ? "text-success" : "text-foreground";
-  return (
-    <div className="rounded-2xl border border-border bg-card/80 px-3 py-2.5 shadow-soft backdrop-blur">
-      <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
-        <span className="text-primary">{icon}</span>
-        {label}
-      </div>
-      <p className={`mt-1 font-display text-xl font-semibold ${toneCls}`}>{value}</p>
-      {hint && <p className="text-[10px] text-muted-foreground">{hint}</p>}
-    </div>
-  );
-}
-
-function CatChip({
-  active, onClick, label, count, tone,
-}: { active: boolean; onClick: () => void; label: string; count: number; tone?: string }) {
-  const t = tone ? TONE[tone] : null;
-  return (
-    <button
-      onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium transition ${
-        active
-          ? "border-primary bg-primary text-primary-foreground shadow-soft"
-          : "border-border bg-card text-foreground hover:border-primary/40"
-      }`}
-    >
-      {t && !active && <span className={`h-1.5 w-1.5 rounded-full ${t.dot}`} aria-hidden />}
-      {label}
-      <span className={`ml-0.5 rounded-full px-1.5 text-[10px] ${active ? "bg-primary-foreground/20" : "bg-secondary text-muted-foreground"}`}>
-        {count}
-      </span>
-    </button>
-  );
-}
-
-function highlight(text: string, q: string) {
-  if (!q) return text;
-  const i = text.toLowerCase().indexOf(q);
-  if (i < 0) return text;
-  return (
-    <>
-      {text.slice(0, i)}
-      <mark className="rounded bg-primary/20 px-0.5 text-foreground">{text.slice(i, i + q.length)}</mark>
-      {text.slice(i + q.length)}
-    </>
-  );
-}
-
 function SkeletonGrid() {
   return (
-    <div className="mt-8 space-y-4">
+    <div className="mt-6 space-y-3">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-40 animate-pulse rounded-3xl border border-border bg-card/60" />
+        <div key={i} className="h-24 animate-pulse rounded-2xl border border-border bg-card/60" />
       ))}
     </div>
   );
 }
 
 function DivergencePanel({ divergences, loading }: { divergences: Divergence[]; loading: boolean }) {
-  if (loading) {
-    return (
-      <div className="mt-6 h-20 animate-pulse rounded-2xl border border-border bg-card/60" />
-    );
-  }
+  if (loading) return <div className="h-16 animate-pulse rounded-2xl border border-border bg-card/60" />;
   if (divergences.length === 0) {
     return (
-      <div className="mt-6 flex items-start gap-3 rounded-2xl border border-success/30 bg-success/5 p-4">
+      <div className="flex items-start gap-3 rounded-2xl border border-success/30 bg-success/5 p-4">
         <ShieldCheck className="mt-0.5 h-5 w-5 text-success" />
         <div className="text-sm">
           <p className="font-semibold text-success">Sem divergências detectadas</p>
-          <p className="text-muted-foreground">
-            Nenhum controle declarado conflita com risco crítico no último ciclo fechado.
-          </p>
+          <p className="text-muted-foreground">Nenhum controle declarado conflita com risco crítico no último ciclo fechado.</p>
         </div>
       </div>
     );
@@ -514,7 +478,7 @@ function DivergencePanel({ divergences, loading }: { divergences: Divergence[]; 
   });
 
   return (
-    <section className="mt-6 overflow-hidden rounded-3xl border border-destructive/40 bg-gradient-to-br from-destructive/5 to-destructive/0 p-5 shadow-soft">
+    <section className="overflow-hidden rounded-2xl border border-destructive/40 bg-gradient-to-br from-destructive/5 to-destructive/0 p-5 shadow-soft">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="grid h-8 w-8 place-items-center rounded-full bg-destructive/15 text-destructive">
@@ -525,7 +489,7 @@ function DivergencePanel({ divergences, loading }: { divergences: Divergence[]; 
               Alertas de Eficácia ({divergences.length})
             </h2>
             <p className="text-[11px] text-muted-foreground">
-              Controle declarado + dimensão correlata em risco crítico ⇒ revisar implementação, comunicação e adesão.
+              Controle declarado + dimensão correlata em risco crítico ⇒ revisar implementação.
             </p>
           </div>
         </div>
@@ -533,7 +497,7 @@ function DivergencePanel({ divergences, loading }: { divergences: Divergence[]; 
           to="/actions"
           className="inline-flex items-center gap-1.5 rounded-full bg-destructive px-3 py-1.5 text-[11px] font-semibold text-destructive-foreground shadow-soft transition hover:opacity-90"
         >
-          Abrir Plano de Ação <ArrowRight className="h-3 w-3" />
+          Plano de Ação <ArrowRight className="h-3 w-3" />
         </Link>
       </header>
       <ul className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -551,126 +515,6 @@ function DivergencePanel({ divergences, loading }: { divergences: Divergence[]; 
           </li>
         ))}
       </ul>
-    </section>
-  );
-}
-
-function CustomControlsSection({
-  items, onAdd, onRemove, busy, dimensionPool,
-}: {
-  items: OrgControl[];
-  onAdd: (p: { label: string; dimensions: string[] }) => void;
-  onRemove: (id: string) => void;
-  busy: boolean;
-  dimensionPool: string[];
-}) {
-  const [label, setLabel] = useState("");
-  const [dims, setDims] = useState<string[]>([]);
-
-  const toggle = (d: string) =>
-    setDims((curr) => (curr.includes(d) ? curr.filter((x) => x !== d) : [...curr, d]));
-
-  return (
-    <section className="rounded-3xl border border-dashed border-primary/30 bg-gradient-to-br from-primary/5 to-card p-6 shadow-soft">
-      <header className="flex items-start gap-3">
-        <span className="grid h-9 w-9 place-items-center rounded-2xl bg-primary/10 text-primary">
-          <Plus className="h-4 w-4" />
-        </span>
-        <div>
-          <h2 className="font-display text-lg font-semibold text-foreground">Controle personalizado</h2>
-          <p className="text-xs text-muted-foreground">
-            Iniciativa específica da sua organização fora do catálogo padrão. Selecione as dimensões COPSOQ mitigadas.
-          </p>
-        </div>
-      </header>
-
-      <form
-        className="mt-5 space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!label.trim()) return;
-          onAdd({ label: label.trim(), dimensions: dims });
-          setLabel(""); setDims([]);
-        }}
-      >
-        <input
-          value={label}
-          onChange={(e) => setLabel(e.target.value)}
-          required
-          placeholder="Ex.: Programa Cuidar — voluntariado interno"
-          className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15"
-        />
-
-        {dimensionPool.length > 0 && (
-          <div>
-            <p className="mb-2 text-[10px] uppercase tracking-widest text-muted-foreground">
-              Dimensões mitigadas {dims.length > 0 && <span className="text-primary">· {dims.length} selecionada(s)</span>}
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {dimensionPool.map((d) => {
-                const on = dims.includes(d);
-                return (
-                  <button
-                    type="button"
-                    key={d}
-                    onClick={() => toggle(d)}
-                    className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
-                      on
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"
-                    }`}
-                  >
-                    {d.replace(/_/g, " ")}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={busy || !label.trim()}
-            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 disabled:opacity-60"
-          >
-            <Plus className="h-4 w-4" /> Adicionar controle
-          </button>
-        </div>
-      </form>
-
-      {items.length > 0 && (
-        <div className="mt-6">
-          <p className="mb-2 text-[10px] uppercase tracking-widest text-muted-foreground">
-            Personalizados ativos · {items.length}
-          </p>
-          <ul className="divide-y divide-border rounded-2xl border border-border bg-background">
-            {items.map((c) => (
-              <li key={c.id} className="flex items-start justify-between gap-3 p-3">
-                <div className="min-w-0">
-                  <p className="font-display text-sm font-semibold text-foreground">{c.custom_label}</p>
-                  {c.custom_dimensions.length > 0 && (
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {c.custom_dimensions.map((d) => (
-                        <span key={d} className="rounded-full bg-secondary px-2 py-0.5 text-[10px] text-muted-foreground">
-                          {d.replace(/_/g, " ")}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <button
-                  onClick={() => onRemove(c.id)}
-                  className="rounded-full border border-border p-1.5 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
-                  aria-label="Remover"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </section>
   );
 }
