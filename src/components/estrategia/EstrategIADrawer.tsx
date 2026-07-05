@@ -10,6 +10,7 @@ type Turn = { role: "user" | "assistant"; content: string; sources?: Source[] };
 // Quick-actions per route — ready-to-send prompts
 const QUICK: Record<string, { label: string; prompt: string }[]> = {
   "/dashboard": [
+    { label: "Explicar minha maturidade NR-1", prompt: "Explique o índice de maturidade NR-1 desta organização eixo a eixo (GRO, Participação, Ergonomia, Plano de ação, Monitoramento, Evidência) e diga o que priorizar nos próximos 30 dias." },
     { label: "Explique meus KPIs", prompt: "Explique de forma executiva o que meus KPIs NR-1 revelam agora e o que priorizar." },
     { label: "Próxima ação obrigatória", prompt: "Qual é a próxima ação obrigatória NR-1 que o gestor precisa tomar esta semana?" },
   ],
@@ -22,10 +23,13 @@ const QUICK: Record<string, { label: string; prompt: string }[]> = {
     { label: "Priorizar SLA", prompt: "Como priorizar ações atrasadas mantendo aderência à NR-1?" },
   ],
   "/controls": [
-    { label: "Controles mais eficazes", prompt: "Quais controles têm maior evidência de eficácia para riscos psicossociais?" },
+    { label: "Sugerir 3 controles faltantes", prompt: "Com base no meu catálogo atual de controles adotados, sugira 3 controles de maior evidência de eficácia que ainda faltam, agrupados por eixo (Governança, Comunicação, Saúde, Liderança, Desenvolvimento, Organização)." },
+    { label: "Controles mais eficazes", prompt: "Quais controles têm maior evidência de eficácia para riscos psicossociais segundo ISO 45003 e MTE 2026?" },
+    { label: "Hierarquia de controle", prompt: "Como classifico meus controles adotados na hierarquia eliminar > substituir > engenharia > administrativos > EPI aplicada a riscos psicossociais?" },
   ],
   "/cycles": [
     { label: "Quando reabrir ciclo?", prompt: "Segundo a NR-1 e o Guia MTE 2026, com que frequência devo reabrir o ciclo COPSOQ?" },
+    { label: "Ciclo parado > 7 dias", prompt: "Tenho avaliações paradas há mais de 7 dias sem resposta. Qual roteiro de reativação recomendado pela NR-1 sem enviesar a coleta?" },
   ],
   "/risk": [
     { label: "Interpretar matriz PxS", prompt: "Interprete a matriz de risco Probabilidade × Severidade no contexto psicossocial NR-1." },
@@ -37,6 +41,7 @@ const QUICK: Record<string, { label: string; prompt: string }[]> = {
     { label: "Cadastrar unidades", prompt: "Como devo recortar unidades para preservar k-anonimato ≥ 5 na coleta?" },
   ],
 };
+
 
 const DEFAULT_QUICK = [
   { label: "O que é NR-1 psicossocial?", prompt: "Resuma a NR-1 psicossocial e as obrigações do empregador em 2026." },
