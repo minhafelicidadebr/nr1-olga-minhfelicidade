@@ -59,6 +59,8 @@ type ColletaFilter = "all" | "with" | "without";
 
 function CyclesPage() {
   const qc = useQueryClient();
+  const audit = useServerFn(recordAuditEvent);
+
   const [showCreate, setShowCreate] = useState(false);
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
