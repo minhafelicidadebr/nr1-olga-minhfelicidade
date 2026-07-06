@@ -1,8 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { recordAuditEvent } from "@/lib/audit.functions";
 import { SectionHeader, EmptyState, LoadingShimmer } from "@/components/ui/state";
+
 import {
   Search,
   FileText,
