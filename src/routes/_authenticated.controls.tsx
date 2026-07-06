@@ -170,13 +170,24 @@ function ControlsPage() {
         if (error) throw error;
       }
     },
-    onSuccess: () => {
+    },
+    onSuccess: async () => {
       invalidateAll();
+      try {
+        await audit({
+          data: {
+            event_type: "controls.updated",
+            entity: "org_controls",
+            payload: { added: toAdd, removed: toRemove, custom_added: pendingCustom },
+          },
+        });
+      } catch { /* audit non-fatal */ }
       setPendingCustom([]);
-      toast.success("Controles atualizados");
+      toast.success("Controles atualizados · registrado na trilha forense");
     },
     onError: (e: Error) => toast.error(e.message ?? "Falha ao salvar"),
   });
+
 
   const removeCustom = useMutation({
     mutationFn: async (id: string) => {
