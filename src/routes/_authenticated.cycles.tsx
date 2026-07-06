@@ -148,6 +148,16 @@ function CyclesPage() {
         .update({ status: archived ? "archived" : "open" })
         .eq("id", id);
       if (error) throw error;
+      try {
+        await audit({
+          data: {
+            event_type: archived ? "cycle.archived" : "cycle.reopened",
+            entity: "cycles",
+            entity_id: id,
+            payload: { archived },
+          },
+        });
+      } catch { /* non-fatal */ }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["cycles"] }),
   });
@@ -156,9 +166,13 @@ function CyclesPage() {
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("cycles").delete().eq("id", id);
       if (error) throw error;
+      try {
+        await audit({ data: { event_type: "cycle.deleted", entity: "cycles", entity_id: id, payload: {} } });
+      } catch { /* non-fatal */ }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["cycles"] }),
   });
+
 
   return (
     <div className="px-6 py-10 sm:px-10 animate-fade-in">
