@@ -70,6 +70,53 @@ export type Database = {
           },
         ]
       }
+      audit_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          entity: string
+          entity_id: string | null
+          event_type: string
+          hash: string
+          id: string
+          organization_id: string
+          payload: Json
+          prev_hash: string | null
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          entity: string
+          entity_id?: string | null
+          event_type: string
+          hash: string
+          id?: string
+          organization_id: string
+          payload?: Json
+          prev_hash?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          entity?: string
+          entity_id?: string | null
+          event_type?: string
+          hash?: string
+          id?: string
+          organization_id?: string
+          payload?: Json
+          prev_hash?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       control_catalog: {
         Row: {
           category: string
@@ -577,6 +624,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      sector_benchmarks: {
+        Row: {
+          axis_key: string
+          id: string
+          mean_score: number
+          p25: number
+          p75: number
+          sample_size: number
+          sector: string
+          updated_at: string
+        }
+        Insert: {
+          axis_key: string
+          id?: string
+          mean_score: number
+          p25: number
+          p75: number
+          sample_size?: number
+          sector: string
+          updated_at?: string
+        }
+        Update: {
+          axis_key?: string
+          id?: string
+          mean_score?: number
+          p25?: number
+          p75?: number
+          sample_size?: number
+          sector?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       units: {
         Row: {
