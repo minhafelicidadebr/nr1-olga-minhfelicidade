@@ -145,8 +145,33 @@ export const generateDocument = createServerFn({ method: "POST" })
       .single();
     if (insErr) throw new Error(insErr.message);
 
+    // Trilha forense — hash-chained audit log
+    try {
+      const { data: last } = await supabase
+        .from("audit_events").select("hash")
+        .eq("organization_id", orgId)
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      const prev_hash = last?.hash ?? null;
+      const now = new Date().toISOString();
+      const body = JSON.stringify({
+        org: orgId, actor: userId, event_type: "document.generated",
+        entity: "documents", entity_id: row?.id ?? null,
+        payload: { kind: data.kind, version, sha256, title }, prev_hash, ts: now,
+      });
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
+      const hash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      await supabase.from("audit_events").insert({
+        organization_id: orgId, actor_id: userId,
+        event_type: "document.generated", entity: "documents",
+        entity_id: row?.id ?? null,
+        payload: { kind: data.kind, version, sha256, title },
+        prev_hash, hash,
+      });
+    } catch { /* non-fatal */ }
+
     return { ok: true, document: row };
   });
+
 
 export const listDocuments = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

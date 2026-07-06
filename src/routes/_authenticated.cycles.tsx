@@ -1,8 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { recordAuditEvent } from "@/lib/audit.functions";
 import { SectionHeader, EmptyState, LoadingShimmer } from "@/components/ui/state";
+
 import {
   Search,
   FileText,
@@ -56,6 +59,8 @@ type ColletaFilter = "all" | "with" | "without";
 
 function CyclesPage() {
   const qc = useQueryClient();
+  const audit = useServerFn(recordAuditEvent);
+
   const [showCreate, setShowCreate] = useState(false);
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
@@ -143,6 +148,16 @@ function CyclesPage() {
         .update({ status: archived ? "archived" : "open" })
         .eq("id", id);
       if (error) throw error;
+      try {
+        await audit({
+          data: {
+            event_type: archived ? "cycle.archived" : "cycle.reopened",
+            entity: "cycles",
+            entity_id: id,
+            payload: { archived },
+          },
+        });
+      } catch { /* non-fatal */ }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["cycles"] }),
   });
@@ -151,9 +166,13 @@ function CyclesPage() {
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("cycles").delete().eq("id", id);
       if (error) throw error;
+      try {
+        await audit({ data: { event_type: "cycle.deleted", entity: "cycles", entity_id: id, payload: {} } });
+      } catch { /* non-fatal */ }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["cycles"] }),
   });
+
 
   return (
     <div className="px-6 py-10 sm:px-10 animate-fade-in">
