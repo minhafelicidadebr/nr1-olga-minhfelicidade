@@ -42,6 +42,8 @@ const TONE: Record<string, { ring: string; dot: string; text: string }> = {
 
 function ControlsPage() {
   const qc = useQueryClient();
+  const audit = useServerFn(recordAuditEvent);
+
 
   const catalog = useQuery({
     queryKey: ["control_catalog"],
