@@ -625,3 +625,180 @@ function MaturityRadarCard({
     </section>
   );
 }
+
+/* ------------------------------------------------------------------------- */
+/*  Sprint 4 — Benchmark setorial (comparativo maturidade vs. setor)         */
+/* ------------------------------------------------------------------------- */
+
+const AXIS_LABELS: Record<string, string> = {
+  gro: "GRO",
+  participacao: "Participação",
+  ergonomia: "Ergonomia",
+  plano_acao: "Plano de ação",
+  monitoramento: "Monitoramento",
+  evidencia: "Evidência",
+};
+
+function BenchmarkCard({ axes }: { axes: MaturityAxis[] }) {
+  const fetchBenchmark = useServerFn(getBenchmark);
+  const { data, isLoading } = useQuery({
+    queryKey: ["benchmark"],
+    queryFn: () => fetchBenchmark({ data: {} as never }),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const rows = data?.rows ?? [];
+  const sector = data?.sector ?? "geral";
+
+  return (
+    <div className="rounded-3xl border border-border bg-card p-6 shadow-elegant">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div>
+          <p className="text-xs uppercase tracking-wider text-muted-foreground">Benchmark setorial</p>
+          <h3 className="text-lg font-semibold text-foreground">Você vs. setor <span className="text-primary">{sector}</span></h3>
+        </div>
+        <BarChart3 className="h-6 w-6 text-primary" aria-hidden />
+      </div>
+      {isLoading ? (
+        <LoadingShimmer rows={6} />
+      ) : rows.length === 0 ? (
+        <EmptyState icon={BarChart3} title="Sem benchmark" body="Cadastre o setor da organização para comparar." />
+      ) : (
+        <ul className="space-y-3">
+          {axes.map((a) => {
+            const b = rows.find((r) => r.axis_key === a.key);
+            if (!b) return null;
+            const mean = Number(b.mean_score);
+            const p25 = Number(b.p25);
+            const p75 = Number(b.p75);
+            const diff = a.score - mean;
+            const tone = diff >= 5 ? "text-emerald-600" : diff <= -5 ? "text-rose-600" : "text-muted-foreground";
+            return (
+              <li key={a.key} className="animate-fade-in">
+                <div className="mb-1 flex items-center justify-between text-xs">
+                  <span className="font-medium text-foreground">{AXIS_LABELS[a.key]}</span>
+                  <span className={tone}>
+                    {a.score}% <span className="text-muted-foreground">vs. setor {Math.round(mean)}%</span>
+                    <span className="ml-2 font-semibold">{diff >= 0 ? "+" : ""}{diff}</span>
+                  </span>
+                </div>
+                <div className="relative h-2 rounded-full bg-surface-2">
+                  {/* p25-p75 band */}
+                  <div
+                    className="absolute top-0 h-full rounded-full bg-primary/20"
+                    style={{ left: `${p25}%`, width: `${Math.max(2, p75 - p25)}%` }}
+                    aria-hidden
+                  />
+                  {/* mean marker */}
+                  <div
+                    className="absolute top-[-2px] h-3 w-0.5 bg-muted-foreground"
+                    style={{ left: `${mean}%` }}
+                    aria-hidden
+                  />
+                  {/* your score */}
+                  <div
+                    className="absolute top-[-3px] h-4 w-1 rounded-sm bg-primary shadow"
+                    style={{ left: `${a.score}%` }}
+                    aria-hidden
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="mt-4 text-[11px] text-muted-foreground">
+        Faixa clara = 25%-75% do setor · barra fina = média · marcador cheio = você. Fonte: ISO 45003 + Guia MTE 2026.
+      </p>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------------- */
+/*  Sprint 4 — Trilha de auditoria (hash-chained, verificável)               */
+/* ------------------------------------------------------------------------- */
+
+function AuditTrailCard() {
+  const fetchAudit = useServerFn(listAuditEvents);
+  const verifyChain = useServerFn(verifyAuditChain);
+
+  const { data: events, isLoading } = useQuery({
+    queryKey: ["audit-events"],
+    queryFn: () => fetchAudit({ data: { limit: 8 } }),
+    staleTime: 60 * 1000,
+  });
+  const { data: integrity, refetch: recheck, isFetching } = useQuery({
+    queryKey: ["audit-verify"],
+    queryFn: () => verifyChain({ data: {} as never }),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const total = integrity?.total ?? 0;
+  const broken = integrity?.broken ?? 0;
+  const ok = total > 0 && broken === 0;
+
+  return (
+    <div className="rounded-3xl border border-border bg-card p-6 shadow-elegant">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div>
+          <p className="text-xs uppercase tracking-wider text-muted-foreground">Trilha forense</p>
+          <h3 className="text-lg font-semibold text-foreground">Auditoria imutável</h3>
+        </div>
+        <FileSignature className="h-6 w-6 text-primary" aria-hidden />
+      </div>
+
+      <div className={`mb-4 flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${
+        total === 0
+          ? "border-border bg-surface-1 text-muted-foreground"
+          : ok
+          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
+          : "border-rose-500/30 bg-rose-500/10 text-rose-700"
+      }`}>
+        <div className="flex items-center gap-2">
+          {ok ? <CheckCircle2 className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
+          <span className="font-medium">
+            {total === 0 ? "Sem eventos registrados" : ok ? `Cadeia íntegra · ${total} eventos` : `${broken} elos quebrados de ${total}`}
+          </span>
+        </div>
+        <button
+          onClick={() => recheck()}
+          disabled={isFetching}
+          className="rounded-full border border-current px-3 py-1 text-xs font-semibold transition hover:opacity-80 disabled:opacity-50"
+        >
+          {isFetching ? "Verificando..." : "Reverificar"}
+        </button>
+      </div>
+
+      {isLoading ? (
+        <LoadingShimmer rows={4} />
+      ) : (events?.length ?? 0) === 0 ? (
+        <EmptyState
+          icon={FileSignature}
+          title="Nenhum evento auditado ainda"
+          body="Ações críticas (fechar ciclo, publicar documento, alterar controles) serão registradas com hash encadeado."
+        />
+      ) : (
+        <ol className="space-y-2">
+          {(events ?? []).map((e) => (
+            <li key={e.id} className="flex items-start justify-between gap-3 rounded-xl bg-surface-1 px-3 py-2 text-xs">
+              <div className="min-w-0">
+                <p className="truncate font-medium text-foreground">
+                  {e.event_type} <span className="text-muted-foreground">· {e.entity}</span>
+                </p>
+                <p className="truncate font-mono text-[10px] text-muted-foreground" title={e.hash}>
+                  #{e.hash.slice(0, 12)}
+                </p>
+              </div>
+              <time className="whitespace-nowrap text-muted-foreground">
+                {new Date(e.created_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+              </time>
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="mt-4 text-[11px] text-muted-foreground">
+        SHA-256 encadeado (prev_hash → hash) — evidência de não-adulteração compatível com auditoria MTE / Auditor Fiscal do Trabalho.
+      </p>
+    </div>
+  );
+}
