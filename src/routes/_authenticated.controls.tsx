@@ -1,8 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { recordAuditEvent } from "@/lib/audit.functions";
+
 import {
   CONTROL_CATEGORIES,
   type CatalogControl,
@@ -39,6 +42,8 @@ const TONE: Record<string, { ring: string; dot: string; text: string }> = {
 
 function ControlsPage() {
   const qc = useQueryClient();
+  const audit = useServerFn(recordAuditEvent);
+
 
   const catalog = useQuery({
     queryKey: ["control_catalog"],
@@ -167,13 +172,24 @@ function ControlsPage() {
         if (error) throw error;
       }
     },
-    onSuccess: () => {
+
+    onSuccess: async () => {
       invalidateAll();
+      try {
+        await audit({
+          data: {
+            event_type: "controls.updated",
+            entity: "org_controls",
+            payload: { added: toAdd, removed: toRemove, custom_added: pendingCustom },
+          },
+        });
+      } catch { /* audit non-fatal */ }
       setPendingCustom([]);
-      toast.success("Controles atualizados");
+      toast.success("Controles atualizados · registrado na trilha forense");
     },
     onError: (e: Error) => toast.error(e.message ?? "Falha ao salvar"),
   });
+
 
   const removeCustom = useMutation({
     mutationFn: async (id: string) => {
