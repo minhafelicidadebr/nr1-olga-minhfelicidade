@@ -170,7 +170,7 @@ function ControlsPage() {
         if (error) throw error;
       }
     },
-    },
+
     onSuccess: async () => {
       invalidateAll();
       try {
