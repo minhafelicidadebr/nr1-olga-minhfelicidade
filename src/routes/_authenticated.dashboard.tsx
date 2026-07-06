@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useMemo } from "react";
 import {
   Activity,
@@ -10,6 +11,8 @@ import {
   ArrowRight,
   CheckCircle2,
   Sparkles,
+  FileSignature,
+  BarChart3,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -19,6 +22,8 @@ import {
   LoadingShimmer,
 } from "@/components/ui/state";
 import { computeMaturity, radarPath, type MaturityAxis } from "@/lib/maturity";
+import { getBenchmark, listAuditEvents, verifyAuditChain } from "@/lib/audit.functions";
+
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardPage,
