@@ -285,6 +285,13 @@ function DashboardPage() {
         <MaturityRadarCard maturity={maturity} nextAction={nextAction} />
       </section>
 
+      {/* Sprint 4 — Benchmark setorial + Trilha de auditoria */}
+      <section className="mt-6 grid gap-6 lg:grid-cols-2">
+        <BenchmarkCard axes={maturity.axes} />
+        <AuditTrailCard />
+      </section>
+
+
       <section className="mt-10 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         {/* Timeline 90d */}
         <Card title="Próximos 90 dias" subtitle="Aberturas, fechamentos e ações com prazo">
