@@ -5,6 +5,8 @@ import { provisionPendingIfAny } from "@/lib/signup";
 import { EstrategIADrawer } from "@/components/estrategia/EstrategIADrawer";
 import logoFull from "@/assets/ifpt-logo-full.png";
 import logoMark from "@/assets/ifpt-mark.png";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
+
 
 export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
