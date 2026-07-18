@@ -105,6 +105,29 @@ function DocsPage() {
       setBusyDemo(null);
     }
   }
+  async function runBundle() {
+    if (!cycleId) { setToast("Selecione um ciclo para gerar o pacote."); setTimeout(() => setToast(null), 4000); return; }
+    setBusyZip(true);
+    try {
+      const r = await bundle({ data: { cycleId } });
+      const bin = atob(r.base64);
+      const buf = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      const blob = new Blob([buf], { type: "application/zip" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = r.zipName;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      qc.invalidateQueries({ queryKey: ["documents"] });
+      setToast(`📦 Pacote gerado (${r.count} PDFs + manifesto) · SHA-256 ${r.sha256.slice(0, 12)}…`);
+      setTimeout(() => setToast(null), 6000);
+    } catch (e) {
+      setToast(`❌ ${(e as Error).message}`);
+      setTimeout(() => setToast(null), 5000);
+    } finally { setBusyZip(false); }
+  }
+
 
   return (
     <div className="px-6 py-10 sm:px-10">
