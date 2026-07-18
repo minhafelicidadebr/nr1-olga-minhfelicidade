@@ -156,6 +156,32 @@ function DocsPage() {
         <div className="mt-4 rounded-xl border border-primary/40 bg-primary/5 px-4 py-3 text-sm text-foreground">{toast}</div>
       )}
 
+      <section className="mt-6 overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/10 via-accent/5 to-background p-6 shadow-soft">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-primary text-primary-foreground shadow-elegant">
+              <Package className="h-6 w-6" />
+            </div>
+            <div>
+              <h2 className="font-display text-xl font-semibold text-foreground">Pacote NR-1 consolidado (.zip)</h2>
+              <p className="mt-1 max-w-xl text-sm text-muted-foreground">
+                Um clique gera <strong>DRPS + Controles + Plano de Ação + RA-NR1</strong> do ciclo selecionado, com <strong>MANIFEST.json</strong> assinado (SHA-256) — pronto para auditoria do MTE.
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={runBundle}
+            disabled={busyZip || !cycleId}
+            className="inline-flex items-center gap-2 rounded-full bg-gradient-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 disabled:opacity-60"
+          >
+            {busyZip ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            {busyZip ? "Gerando pacote…" : "Exportar ZIP do ciclo"}
+          </button>
+        </div>
+      </section>
+
+
+
       {(["Diagnóstico", "Plano & Auditoria", "Compliance & Comunicação"] as const).map((group) => (
         <section key={group} className="mt-10">
           <h2 className="font-display text-lg font-semibold text-foreground">{group}</h2>
