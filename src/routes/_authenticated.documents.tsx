@@ -40,12 +40,15 @@ function DocsPage() {
   const gen = useServerFn(generateDocument);
   const demo = useServerFn(generateDocumentDemo);
   const sign = useServerFn(getDocumentUrl);
+  const bundle = useServerFn(generateBundle);
   const qc = useQueryClient();
   const [cycleId, setCycleId] = useState<string | "">("");
   const [cycles, setCycles] = useState<Array<{ id: string; name: string }>>([]);
   const [busy, setBusy] = useState<Kind | null>(null);
   const [busyDemo, setBusyDemo] = useState<Kind | null>(null);
+  const [busyZip, setBusyZip] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
 
   useEffect(() => {
     supabase.from("cycles").select("id, name").order("created_at", { ascending: false }).then(({ data }) => {
