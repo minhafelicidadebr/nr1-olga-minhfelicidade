@@ -117,12 +117,6 @@ function Sidebar({ orgName, email }: { orgName: string; email: string }) {
       </div>
 
 
-      <div className="mt-6 rounded-xl border border-border bg-background p-3">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-          Organização
-        </p>
-        <p className="mt-0.5 truncate text-sm font-medium text-foreground">{orgName}</p>
-      </div>
 
       <nav className="mt-6 space-y-1">
         {navItems.map((item) => {
