@@ -5,6 +5,8 @@ import { provisionPendingIfAny } from "@/lib/signup";
 import { EstrategIADrawer } from "@/components/estrategia/EstrategIADrawer";
 import logoFull from "@/assets/ifpt-logo-full.png";
 import logoMark from "@/assets/ifpt-mark.png";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
+
 
 export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
@@ -104,12 +106,17 @@ function Sidebar({ orgName, email }: { orgName: string; email: string }) {
         </div>
       </Link>
 
-      <div className="mt-6 rounded-xl border border-border bg-background p-3">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-          Organização
-        </p>
-        <p className="mt-0.5 truncate text-sm font-medium text-foreground">{orgName}</p>
+      <div className="mt-6 flex items-center gap-2">
+        <div className="flex-1 rounded-xl border border-border bg-background p-3">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+            Organização
+          </p>
+          <p className="mt-0.5 truncate text-sm font-medium text-foreground">{orgName}</p>
+        </div>
+        <NotificationBell />
       </div>
+
+
 
       <nav className="mt-6 space-y-1">
         {navItems.map((item) => {
