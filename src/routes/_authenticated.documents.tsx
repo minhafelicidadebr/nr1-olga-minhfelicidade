@@ -2,9 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { FileText, Download, Loader2, ShieldCheck, Sparkles, Eye } from "lucide-react";
-import { generateDocument, generateDocumentDemo, listDocuments, getDocumentUrl } from "@/lib/documents.functions";
+import { FileText, Download, Loader2, ShieldCheck, Sparkles, Eye, Package } from "lucide-react";
+import { generateDocument, generateDocumentDemo, listDocuments, getDocumentUrl, generateBundle } from "@/lib/documents.functions";
 import { supabase } from "@/integrations/supabase/client";
+
 
 export const Route = createFileRoute("/_authenticated/documents")({
   head: () => ({ meta: [{ title: "Documentos auditáveis · Felicidade NR-1" }] }),
@@ -39,12 +40,15 @@ function DocsPage() {
   const gen = useServerFn(generateDocument);
   const demo = useServerFn(generateDocumentDemo);
   const sign = useServerFn(getDocumentUrl);
+  const bundle = useServerFn(generateBundle);
   const qc = useQueryClient();
   const [cycleId, setCycleId] = useState<string | "">("");
   const [cycles, setCycles] = useState<Array<{ id: string; name: string }>>([]);
   const [busy, setBusy] = useState<Kind | null>(null);
   const [busyDemo, setBusyDemo] = useState<Kind | null>(null);
+  const [busyZip, setBusyZip] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
 
   useEffect(() => {
     supabase.from("cycles").select("id, name").order("created_at", { ascending: false }).then(({ data }) => {
@@ -101,6 +105,29 @@ function DocsPage() {
       setBusyDemo(null);
     }
   }
+  async function runBundle() {
+    if (!cycleId) { setToast("Selecione um ciclo para gerar o pacote."); setTimeout(() => setToast(null), 4000); return; }
+    setBusyZip(true);
+    try {
+      const r = await bundle({ data: { cycleId } });
+      const bin = atob(r.base64);
+      const buf = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      const blob = new Blob([buf], { type: "application/zip" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = r.zipName;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      qc.invalidateQueries({ queryKey: ["documents"] });
+      setToast(`📦 Pacote gerado (${r.count} PDFs + manifesto) · SHA-256 ${r.sha256.slice(0, 12)}…`);
+      setTimeout(() => setToast(null), 6000);
+    } catch (e) {
+      setToast(`❌ ${(e as Error).message}`);
+      setTimeout(() => setToast(null), 5000);
+    } finally { setBusyZip(false); }
+  }
+
 
   return (
     <div className="px-6 py-10 sm:px-10">
@@ -128,6 +155,32 @@ function DocsPage() {
       {toast && (
         <div className="mt-4 rounded-xl border border-primary/40 bg-primary/5 px-4 py-3 text-sm text-foreground">{toast}</div>
       )}
+
+      <section className="mt-6 overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/10 via-accent/5 to-background p-6 shadow-soft">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-primary text-primary-foreground shadow-elegant">
+              <Package className="h-6 w-6" />
+            </div>
+            <div>
+              <h2 className="font-display text-xl font-semibold text-foreground">Pacote NR-1 consolidado (.zip)</h2>
+              <p className="mt-1 max-w-xl text-sm text-muted-foreground">
+                Um clique gera <strong>DRPS + Controles + Plano de Ação + RA-NR1</strong> do ciclo selecionado, com <strong>MANIFEST.json</strong> assinado (SHA-256) — pronto para auditoria do MTE.
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={runBundle}
+            disabled={busyZip || !cycleId}
+            className="inline-flex items-center gap-2 rounded-full bg-gradient-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 disabled:opacity-60"
+          >
+            {busyZip ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            {busyZip ? "Gerando pacote…" : "Exportar ZIP do ciclo"}
+          </button>
+        </div>
+      </section>
+
+
 
       {(["Diagnóstico", "Plano & Auditoria", "Compliance & Comunicação"] as const).map((group) => (
         <section key={group} className="mt-10">

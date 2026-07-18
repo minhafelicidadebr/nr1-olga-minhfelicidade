@@ -254,3 +254,149 @@ export const getDocumentUrl = createServerFn({ method: "POST" })
     if (error || !signed) throw new Error(error?.message ?? "Falha ao gerar URL.");
     return { url: signed.signedUrl, title: doc.title };
   });
+
+// Sprint — Exportação ZIP consolidada por ciclo (DRPS + Controles + Plano + RA-NR1 + manifest)
+const BundleKinds = ["drps", "controles_implantados", "plano_acao", "ra_nr1"] as const;
+const BUNDLE_TITLES: Record<(typeof BundleKinds)[number], string> = {
+  drps: "DRPS",
+  controles_implantados: "Controles_Implantados",
+  plano_acao: "Plano_Acao_NR1",
+  ra_nr1: "RA-NR1",
+};
+
+export const generateBundle = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ cycleId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { buildPdf } = await import("./pdf-builder.server");
+    const { zipSync, strToU8 } = await import("fflate");
+
+    const { data: prof } = await supabase
+      .from("profiles").select("organization_id").eq("id", userId).maybeSingle();
+    const orgId = prof?.organization_id;
+    if (!orgId) throw new Error("Sem organização vinculada.");
+
+    const { data: org } = await supabase
+      .from("organizations").select("name, cnpj, sector").eq("id", orgId).maybeSingle();
+    if (!org) throw new Error("Organização não encontrada.");
+
+    const { data: cyc } = await supabase
+      .from("cycles").select("name, instrument, opens_at, closes_at")
+      .eq("id", data.cycleId).maybeSingle();
+    if (!cyc) throw new Error("Ciclo não encontrado.");
+
+    const [{ data: risks }, { data: actions }, { data: ctrlRows }] = await Promise.all([
+      supabase.from("risk_scores")
+        .select("dimension, mean_score, probability, severity, risk_level, n_responses, unit_id")
+        .eq("cycle_id", data.cycleId)
+        .order("risk_level", { ascending: false }),
+      supabase.from("action_items")
+        .select("title, dimension, control_level, status, owner_name, due_date")
+        .eq("organization_id", orgId)
+        .order("created_at", { ascending: false }).limit(120),
+      supabase.from("org_controls")
+        .select("custom_label, custom_dimensions, control_key, control_catalog(title, category, dimensions)")
+        .eq("organization_id", orgId),
+    ]);
+
+    const controls = (ctrlRows ?? []).map((r: any) => ({
+      label: r.control_catalog?.title ?? r.custom_label ?? r.control_key ?? "—",
+      category: r.control_catalog?.category ?? "personalizado",
+      dimensions: (r.control_catalog?.dimensions ?? r.custom_dimensions ?? []) as string[],
+    }));
+
+    const unitIds = Array.from(new Set((risks ?? []).map((r: any) => r.unit_id).filter(Boolean)));
+    const unitMap = new Map<string, string>();
+    if (unitIds.length) {
+      const { data: us } = await supabase.from("units").select("id, name").in("id", unitIds);
+      (us ?? []).forEach((u: any) => unitMap.set(u.id, u.name));
+    }
+
+    const riskRows = (risks ?? []).map((r: any) => ({
+      dimension: r.dimension,
+      mean_score: Number(r.mean_score),
+      probability: r.probability, severity: r.severity,
+      risk_level: r.risk_level, n_responses: r.n_responses,
+      unit: r.unit_id ? unitMap.get(r.unit_id) ?? null : null,
+    }));
+
+    const files: Record<string, Uint8Array> = {};
+    const manifest: Array<{ kind: string; file: string; sha256: string; bytes: number }> = [];
+    const orgInfo = { name: org.name, cnpj: org.cnpj ?? null, sector: org.sector ?? null };
+    const cycleInfo = { name: cyc.name, instrument: cyc.instrument, opens_at: cyc.opens_at, closes_at: cyc.closes_at };
+
+    for (const kind of BundleKinds) {
+      const { data: ver } = await supabase.rpc("next_document_version", {
+        _org: orgId, _kind: kind, _cycle: data.cycleId as any,
+      });
+      const version = (ver as number) ?? 1;
+      const { bytes, sha256 } = await buildPdf({
+        kind, organization: orgInfo, cycle: cycleInfo,
+        riskRows, actions: actions ?? [], controls,
+        version, generatedBy: userId,
+      });
+      const fname = `${BUNDLE_TITLES[kind]}_v${version}.pdf`;
+      files[fname] = bytes;
+      manifest.push({ kind, file: fname, sha256, bytes: bytes.byteLength });
+
+      // Persist each so trilha forense reflete o pacote
+      const path = `${orgId}/${kind}/${version}-${Date.now()}.pdf`;
+      const { error: upErr } = await supabase.storage
+        .from("documents").upload(path, bytes, { contentType: "application/pdf", upsert: false });
+      if (!upErr) {
+        await supabase.from("documents").insert({
+          organization_id: orgId, cycle_id: data.cycleId, kind, version,
+          title: `${BUNDLE_TITLES[kind].replace(/_/g, " ")} v${version}`,
+          storage_path: path, sha256, byte_size: bytes.byteLength, generated_by: userId,
+        });
+      }
+    }
+
+    const manifestJson = JSON.stringify({
+      organization: orgInfo, cycle: cycleInfo,
+      generated_at: new Date().toISOString(),
+      generated_by: userId,
+      standard: "NR-1 (Portaria MTE 1.419/2024) + ISO 45003",
+      documents: manifest,
+    }, null, 2);
+    files["MANIFEST.json"] = strToU8(manifestJson);
+    files["LEIA-ME.txt"] = strToU8(
+      `Pacote consolidado NR-1\nOrganizacao: ${orgInfo.name}\nCiclo: ${cycleInfo.name}\n\n` +
+      manifest.map((m) => `- ${m.file}  SHA-256: ${m.sha256}`).join("\n") +
+      `\n\nEmitido em ${new Date().toISOString()}\n`
+    );
+
+    const zipBytes = zipSync(files, { level: 6 });
+    const bundleDigest = await crypto.subtle.digest("SHA-256", zipBytes);
+    const bundleSha = Array.from(new Uint8Array(bundleDigest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+
+    // Audit trilha forense
+    try {
+      const { data: last } = await supabase.from("audit_events").select("hash")
+        .eq("organization_id", orgId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      const prev_hash = last?.hash ?? null;
+      const now = new Date().toISOString();
+      const body = JSON.stringify({
+        org: orgId, actor: userId, event_type: "bundle.generated",
+        entity: "documents", entity_id: data.cycleId,
+        payload: { cycle: cyc.name, sha256: bundleSha, files: manifest }, prev_hash, ts: now,
+      });
+      const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
+      const hash = Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      await supabase.from("audit_events").insert({
+        organization_id: orgId, actor_id: userId,
+        event_type: "bundle.generated", entity: "documents", entity_id: data.cycleId,
+        payload: { cycle: cyc.name, sha256: bundleSha, files: manifest },
+        prev_hash, hash,
+      });
+    } catch { /* non-fatal */ }
+
+    let bin = "";
+    for (let i = 0; i < zipBytes.length; i++) bin += String.fromCharCode(zipBytes[i]);
+    const base64 = btoa(bin);
+    const cycleSlug = cyc.name.replace(/[^a-zA-Z0-9]+/g, "_").slice(0, 40) || "ciclo";
+    const zipName = `NR1_${orgInfo.name.replace(/[^a-zA-Z0-9]+/g, "_").slice(0, 40)}_${cycleSlug}.zip`;
+    return { base64, zipName, sha256: bundleSha, byteSize: zipBytes.byteLength, count: BundleKinds.length };
+  });
+
