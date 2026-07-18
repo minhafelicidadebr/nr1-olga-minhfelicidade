@@ -18,12 +18,12 @@ export const Route = createFileRoute("/")({
       },
       {
         property: "og:title",
-        content: "Instituto Felicidade Para Todos · NR-1 com execução completa",
+        content: "Instituto Felicidade Para Todos · Execução completa da NR-1 psicossocial",
       },
       {
         property: "og:description",
         content:
-          "Diagnóstico, plano de ação e evidência auditável para a NR-1 psicossocial — com a experiência de +110.000 lideranças e +700 organizações.",
+          "Plataforma do Instituto Felicidade Para Todos para diagnosticar, tratar e provar a conformidade da NR-1 psicossocial — COPSOQ II, IA Sra. EstratégIA, dashboards e PDFs auditáveis.",
       },
       { property: "og:image", content: heroImage },
     ],
