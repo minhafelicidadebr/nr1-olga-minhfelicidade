@@ -146,13 +146,15 @@ describe("registry", () => {
   });
 
   it("assertVersionUsableForRealCampaign lança instrument_not_found para versionId inexistente", () => {
-    expect(() => assertVersionUsableForRealCampaign("test_registry_gate_versao_inexistente")).toThrow(
-      /instrument_not_found/,
-    );
+    expect(() =>
+      assertVersionUsableForRealCampaign("test_registry_gate_versao_inexistente"),
+    ).toThrow(/instrument_not_found/);
   });
 
   it("assertVersionUsableForRealCampaign lança instrument_not_approved para o DEMO_INSTRUMENT (status demo)", () => {
-    expect(() => assertVersionUsableForRealCampaign(DEMO_INSTRUMENT.id)).toThrow(/instrument_not_approved/);
+    expect(() => assertVersionUsableForRealCampaign(DEMO_INSTRUMENT.id)).toThrow(
+      /instrument_not_approved/,
+    );
   });
 
   it("assertVersionUsableForRealCampaign lança real_campaigns_disabled para manifesto production_approved com flag off (fail-closed)", () => {

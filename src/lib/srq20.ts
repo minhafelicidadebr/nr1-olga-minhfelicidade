@@ -4,7 +4,7 @@
 // Item 17 = ideação suicida → fluxo de cuidado obrigatório.
 
 export type SrqItem = {
-  n: number;          // 1..20
+  n: number; // 1..20
   text: string;
   sensitive?: boolean; // item 17
 };
@@ -37,10 +37,22 @@ export const SRQ20_CITATION =
 
 // Crisis support channels shown when item 17 is "Sim".
 export const CARE_CHANNELS = [
-  { name: "CVV — Centro de Valorização da Vida", contact: "188 (ligação gratuita 24h) · cvv.org.br/chat", desc: "Apoio emocional anônimo." },
+  {
+    name: "CVV — Centro de Valorização da Vida",
+    contact: "188 (ligação gratuita 24h) · cvv.org.br/chat",
+    desc: "Apoio emocional anônimo.",
+  },
   { name: "SAMU", contact: "192", desc: "Emergência médica 24h." },
-  { name: "CAPS — Centro de Atenção Psicossocial", contact: "Procure o CAPS do seu município (SUS, gratuito)", desc: "Atendimento psicológico e psiquiátrico." },
-  { name: "SESMT / RH da empresa", contact: "Pelos canais internos da sua organização", desc: "Apoio confidencial no trabalho." },
+  {
+    name: "CAPS — Centro de Atenção Psicossocial",
+    contact: "Procure o CAPS do seu município (SUS, gratuito)",
+    desc: "Atendimento psicológico e psiquiátrico.",
+  },
+  {
+    name: "SESMT / RH da empresa",
+    contact: "Pelos canais internos da sua organização",
+    desc: "Apoio confidencial no trabalho.",
+  },
 ];
 
 export type Srq20Answers = Record<string, 0 | 1>;

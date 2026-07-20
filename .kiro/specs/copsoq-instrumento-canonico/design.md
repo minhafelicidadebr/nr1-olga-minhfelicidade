@@ -84,7 +84,7 @@ compartilhado.** O schema Zod é usado tanto pelo `DEMO_INSTRUMENT` quanto por
 qualquer manifesto real. Regras como "license.holder não pode ser o
 placeholder de demo" ou "exigir ≥2 approvals distintos para
 production_approved" são específicas de manifestos COPSOQ II (ou de qualquer
-manifesto não-demo) e comparam contra valores de *outro* objeto
+manifesto não-demo) e comparam contra valores de _outro_ objeto
 (`DEMO_INSTRUMENT`) ou envolvem lógica de transição de estado — algo que
 `superRefine` não expressa bem de forma reutilizável. Design: uma função pura
 `assertGovernanceRules(manifest, opts)` em `registry.ts`, chamada
@@ -104,7 +104,7 @@ Requirement 5.4 sem quebrar nada.
 **D3 — Fallback explícito e não-silencioso no Renderer.** Requirement 5.2
 exige que, se a versão vinculada não for encontrada no Registry, o
 `Respondent_Renderer` mostre erro em vez de renderizar `DEMO_INSTRUMENT`. Como
-hoje o fluxo COPSOQ *é* literalmente `DEMO_INSTRUMENT`, a migração é: quando
+hoje o fluxo COPSOQ _é_ literalmente `DEMO_INSTRUMENT`, a migração é: quando
 `instrument_version_id` é NULL (ciclos legados/demo), o renderer usa
 `DEMO_INSTRUMENT` explicitamente (comportamento atual, preservado). Quando
 `instrument_version_id` está presente mas não resolve no Registry, é erro
@@ -137,16 +137,19 @@ import { computeReleaseHash } from "./releaseHash";
 /** Valores placeholder do manifesto de demonstração — nunca válidos para um
  * manifesto real em status != "draft". */
 export const DEMO_LICENSE_PLACEHOLDERS = {
-  holder: DEMO_INSTRUMENT.license.holder,     // "Instituto Felicidade Para Todos"
-  source: DEMO_INSTRUMENT.license.source,     // texto autoral de demo
-  name: DEMO_INSTRUMENT.license.name,         // "Autoral — demonstração"
+  holder: DEMO_INSTRUMENT.license.holder, // "Instituto Felicidade Para Todos"
+  source: DEMO_INSTRUMENT.license.source, // texto autoral de demo
+  name: DEMO_INSTRUMENT.license.name, // "Autoral — demonstração"
 };
 
 /** Papéis operacionais do sistema que NÃO contam como revisão científica. */
 export const NON_SCIENTIFIC_ROLES = ["admin", "manager", "owner", "viewer", "dpo"] as const;
 
 export class GovernanceViolation extends Error {
-  constructor(message: string, public readonly code: string) {
+  constructor(
+    message: string,
+    public readonly code: string,
+  ) {
     super(message);
   }
 }
@@ -197,9 +200,7 @@ export function assertUsableForRealCampaign(code: string): InstrumentManifest;
 
 // NOVO — resolve por instrument_version_id em vez de code, usado pelo
 // binding ciclo→versão (Requirement 5.5). Reusa a mesma lógica de gate.
-export function assertVersionUsableForRealCampaign(
-  versionId: string,
-): InstrumentManifest;
+export function assertVersionUsableForRealCampaign(versionId: string): InstrumentManifest;
 
 // NOVO — resolve um manifesto pelo id de versão (id do InstrumentManifest.id
 // OU, quando o manifesto vier do banco, o instrument_versions.id espelhado).
@@ -226,7 +227,7 @@ Nova migration `supabase/migrations/<timestamp>_cycle_instrument_version_binding
 - Função `public.instrument_version_item_ids(_version_id uuid) RETURNS text[]`
   para paridade banco↔manifesto em golden tests (D4).
 - Função `public.instrument_version_status(_version_id uuid) RETURNS
-  instrument_status` — leitura auxiliar usada pelo `submit_response`
+instrument_status` — leitura auxiliar usada pelo `submit_response`
   estendido (Requirement 7.4) para checar se o status mudou após a abertura
   do ciclo.
 
@@ -332,7 +333,7 @@ aprovação) são derivados, não armazenados como novo campo solto:
   changelog). Convenção adotada: toda vez que o núcleo científico mudar
   (nova versão/hash), a primeira entrada do changelog daquela mudança deve
   ter o formato `"<version> — release_hash:<hash> — ..."`. `
-  assertApprovalsMatchCurrentHash` computa o hash atual via
+assertApprovalsMatchCurrentHash` computa o hash atual via
   `computeReleaseHash(m)` e verifica que existe uma entrada de changelog com
   esse hash cuja posição no array é **anterior** a todos os approvals sendo
   considerados válidos; approvals cujo `date` precede a entrada de changelog
@@ -350,8 +351,8 @@ aprovação) são derivados, não armazenados como novo campo solto:
 // escrito com conteúdo inventado por este design).
 export const COPSOQ_II_MANIFEST_PLACEHOLDER_SHAPE = {
   id: "copsoq_ii_brasil",
-  code: "copsoq_ii_v1",              // prefixo "copsoq_ii_" aciona Requirement 1.1
-  status: "draft",                    // nunca nasce production_approved
+  code: "copsoq_ii_v1", // prefixo "copsoq_ii_" aciona Requirement 1.1
+  status: "draft", // nunca nasce production_approved
   license: {
     name: "<preenchido pelo curador>",
     holder: "<preenchido pelo curador — distinto do placeholder de demo>",
@@ -399,7 +400,7 @@ Convenção simples e explícita, testável, sem heurística ambígua.
 
 ## Correctness Properties
 
-*A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+_A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees._
 
 As properties abaixo cobrem exclusivamente as funções puras de governança
 (`copsoqGovernance.ts`, extensões de `registry.ts`) e as funções puras de
@@ -410,8 +411,8 @@ tests — ver prework de classificação acima.
 
 ### Property 1: Evidência de licença exige campos não vazios e distintos do placeholder de demo
 
-*Para qualquer* manifesto com `code` no padrão `copsoq_ii_*` e `status`
-diferente de `"draft"`, e *para qualquer* combinação de valores de
+_Para qualquer_ manifesto com `code` no padrão `copsoq_ii_*` e `status`
+diferente de `"draft"`, e _para qualquer_ combinação de valores de
 `license.name`, `license.holder` e `license.source` (vazios, iguais aos
 placeholders do `DEMO_INSTRUMENT`, ou valores distintos e não vazios),
 `assertLicenseEvidence` SHALL lançar `GovernanceViolation` se e somente se ao
@@ -422,7 +423,7 @@ correspondente do `DEMO_INSTRUMENT`.
 
 ### Property 2: Transição draft → in_review exige identificador de licença, não texto genérico
 
-*Para qualquer* manifesto e *para qualquer* valor de `license.url` e
+_Para qualquer_ manifesto e _para qualquer_ valor de `license.url` e
 `license.source` (incluindo textos puramente descritivos sem identificador,
 como frases livres, e valores que contenham um identificador reconhecível de
 documento/acordo/URL), a verificação de transição `draft → in_review` SHALL
@@ -433,9 +434,9 @@ contiver um identificador de documento distinto de texto descritivo genérico.
 
 ### Property 3: Rejeição de reuso de conteúdo do instrumento de demonstração
 
-*Para qualquer* manifesto cujos ids de item, chaves de dimensão ou textos de
+_Para qualquer_ manifesto cujos ids de item, chaves de dimensão ou textos de
 item tenham interseção não vazia com os do `DEMO_INSTRUMENT`,
-`assertNotDemoContent` SHALL lançar `GovernanceViolation`; e *para qualquer*
+`assertNotDemoContent` SHALL lançar `GovernanceViolation`; e _para qualquer_
 manifesto cujos ids de item, chaves de dimensão e textos de item sejam
 completamente disjuntos dos do `DEMO_INSTRUMENT`, `assertNotDemoContent` SHALL
 não lançar exceção por esse motivo.
@@ -444,17 +445,17 @@ não lançar exceção por esse motivo.
 
 ### Property 4: Rejeição de texto de item vazio ou no padrão autogerado de demo
 
-*Para qualquer* item cujo `text` seja a string vazia ou siga exatamente o
+_Para qualquer_ item cujo `text` seja a string vazia ou siga exatamente o
 padrão `` `${dimensionLabel}: ${dimensionHelp}` `` da dimensão à qual pertence,
-a verificação de conteúdo suficiente SHALL rejeitar o manifesto; e *para
-qualquer* item cujo `text` seja não vazio e não siga esse padrão, a mesma
+a verificação de conteúdo suficiente SHALL rejeitar o manifesto; e _para
+qualquer_ item cujo `text` seja não vazio e não siga esse padrão, a mesma
 verificação SHALL aceitar o item por esse critério.
 
 **Validates: Requirements 2.3**
 
 ### Property 5: Entrada de changelog deve referenciar a fonte licenciada
 
-*Para qualquer* valor de `license.source` e *para qualquer* string de nova
+_Para qualquer_ valor de `license.source` e _para qualquer_ string de nova
 entrada de changelog, `assertChangelogReferencesLicense` SHALL lançar
 `GovernanceViolation` se e somente se a nova entrada não contiver uma
 referência identificável à fonte licenciada registrada em `license.source`.
@@ -463,7 +464,7 @@ referência identificável à fonte licenciada registrada em `license.source`.
 
 ### Property 6: Suficiência de approvals científicos distintos para production_approved
 
-*Para qualquer* lista de `Approval_Records` (variando em tamanho de 0 a N,
+_Para qualquer_ lista de `Approval_Records` (variando em tamanho de 0 a N,
 com `reviewer` e `role` aleatórios, incluindo repetições de `reviewer` e
 papéis operacionais não-científicos como `"admin"`/`"manager"`/`"owner"`/
 `"viewer"`/`"dpo"`), `assertApprovalsSufficient` SHALL permitir a transição
@@ -475,7 +476,7 @@ pertença a `NON_SCIENTIFIC_ROLES`.
 
 ### Property 7: Mudança de release hash invalida approvals anteriores
 
-*Para qualquer* manifesto com um conjunto de `Approval_Records` registrados
+_Para qualquer_ manifesto com um conjunto de `Approval_Records` registrados
 antes de uma mudança no núcleo científico (refletida por um `Release_Hash`
 diferente do hash vigente no momento dos approvals, conforme a convenção de
 changelog `"<version> — release_hash:<hash> — ..."`),
@@ -488,7 +489,7 @@ computado por `computeReleaseHash(manifest)`.
 
 ### Property 8: Paridade de estrutura entre manifesto e dados derivados para a UI
 
-*Para qualquer* `InstrumentManifest` válido (variando número de escalas,
+_Para qualquer_ `InstrumentManifest` válido (variando número de escalas,
 dimensões, itens e pontos de escala), a função pura de derivação de dados de
 UI (`deriveRendererModel(manifest)`, usada tanto pelo `Respondent_Renderer`
 quanto pelo `Golden_Test_Suite`) SHALL produzir um número de dimensões igual
@@ -500,10 +501,10 @@ pontos de escala por escala igual a `manifest.scales[i].points.length`.
 
 ### Property 9: Resolução por instrument_version_id nunca retorna fallback silencioso
 
-*Para qualquer* string de `instrument_version_id` que não corresponda a
+_Para qualquer_ string de `instrument_version_id` que não corresponda a
 nenhum manifesto registrado no Registry, `getInstrumentByVersionId` SHALL
 retornar `undefined` e SHALL NOT retornar `DEMO_INSTRUMENT` nem qualquer
-outro manifesto registrado; e *para qualquer* `instrument_version_id` que
+outro manifesto registrado; e _para qualquer_ `instrument_version_id` que
 corresponda a um manifesto registrado, `getInstrumentByVersionId` SHALL
 retornar exatamente aquele manifesto.
 
@@ -511,8 +512,8 @@ retornar exatamente aquele manifesto.
 
 ### Property 10: Gate de campanha real é function de status e da flag, para qualquer versão
 
-*Para qualquer* manifesto registrado (variando `status` entre todos os
-valores de `InstrumentStatus`, incluindo `"demo"`) e *para qualquer* valor
+_Para qualquer_ manifesto registrado (variando `status` entre todos os
+valores de `InstrumentStatus`, incluindo `"demo"`) e _para qualquer_ valor
 booleano da flag `realCampaigns`, `assertVersionUsableForRealCampaign` SHALL
 lançar erro a menos que `status === "production_approved"` E
 `flags.realCampaigns === true`; nesse único caso, SHALL retornar o manifesto
@@ -522,7 +523,7 @@ sem lançar erro.
 
 ### Property 11: Entrada de changelog de aprovação contém versão, data e release hash
 
-*Para qualquer* combinação de número de versão, data e `Release_Hash`, a
+_Para qualquer_ combinação de número de versão, data e `Release_Hash`, a
 função que constrói a entrada de changelog de promoção a
 `"production_approved"` SHALL produzir uma string que contém os três valores
 fornecidos.
@@ -531,7 +532,7 @@ fornecidos.
 
 ### Property 12: Retirada de versão anterior nunca remove histórico
 
-*Para qualquer* lista de versões existentes de uma mesma `Instrument_Definition`
+_Para qualquer_ lista de versões existentes de uma mesma `Instrument_Definition`
 e uma nova versão promovida a `"production_approved"`, a função de transição
 de versões SHALL preservar todas as versões anteriores no conjunto resultante
 (nenhuma é removida), alterando apenas o `status` de toda versão anterior que
@@ -599,7 +600,7 @@ atual (`translate(error.message)` vindo do RPC).
   que precisa ser adicionada como nova devDependency — não está presente hoje
   em `package.json`) cobrem as 12 properties acima, cada uma como um único
   teste com no mínimo 100 execuções (`fc.assert(fc.property(...), { numRuns:
-  100 })`).
+100 })`).
 - **Testes unitários/exemplo** cobrem: os casos de não-regressão do
   `DEMO_INSTRUMENT` (Requirement 7.5 — permanece `demo` e inelegível mesmo
   variando a flag, como caso fixo além da Property 10), a resolução do
@@ -645,11 +646,11 @@ Cada teste de propriedade é anotado com um comentário no formato:
 
 ### Cobertura por módulo (resumo)
 
-| Módulo/arquivo | Property tests | Unit/exemplo | Integração |
-|---|---|---|---|
-| `copsoqGovernance.ts` | Properties 1–7, 11 | Requirement 1.3, 2.1, 2.5, 3.2 (redundantes com schema) | — |
-| `registry.ts` (extensões) | Properties 9, 10 | Requirement 7.5 (regressão DEMO) | — |
-| `deriveRendererModel` (novo, extraído de `respond.$token.tsx`) | Property 8 | Requirement 5.1 | — |
-| Transição de versões (`retired`) | Property 12 | — | — |
-| `submit_response` (SQL) | — | — | Requirements 4.4, 7.3, 7.4, 6.2 |
-| `scoring.ts` | (já cobertas na Onda 1) | Requirements 4.1, 4.2 (golden fixo, quando manifesto real existir) | — |
+| Módulo/arquivo                                                 | Property tests          | Unit/exemplo                                                       | Integração                      |
+| -------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------ | ------------------------------- |
+| `copsoqGovernance.ts`                                          | Properties 1–7, 11      | Requirement 1.3, 2.1, 2.5, 3.2 (redundantes com schema)            | —                               |
+| `registry.ts` (extensões)                                      | Properties 9, 10        | Requirement 7.5 (regressão DEMO)                                   | —                               |
+| `deriveRendererModel` (novo, extraído de `respond.$token.tsx`) | Property 8              | Requirement 5.1                                                    | —                               |
+| Transição de versões (`retired`)                               | Property 12             | —                                                                  | —                               |
+| `submit_response` (SQL)                                        | —                       | —                                                                  | Requirements 4.4, 7.3, 7.4, 6.2 |
+| `scoring.ts`                                                   | (já cobertas na Onda 1) | Requirements 4.1, 4.2 (golden fixo, quando manifesto real existir) | —                               |

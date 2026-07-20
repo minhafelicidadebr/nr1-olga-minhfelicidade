@@ -4,7 +4,20 @@ import confetti from "canvas-confetti";
 import { supabase } from "@/integrations/supabase/client";
 import logoFull from "@/assets/ifpt-logo-full.png";
 import estrategiaAvatar from "@/assets/estrategia-avatar.png";
-import { Heart, Trophy, Sparkles, Star, ExternalLink, ShieldCheck, Gift, LifeBuoy, Phone, AlertTriangle, ArrowLeft, ShieldHalf } from "lucide-react";
+import {
+  Heart,
+  Trophy,
+  Sparkles,
+  Star,
+  ExternalLink,
+  ShieldCheck,
+  Gift,
+  LifeBuoy,
+  Phone,
+  AlertTriangle,
+  ArrowLeft,
+  ShieldHalf,
+} from "lucide-react";
 import { SRQ20_ITEMS, SRQ20_CITATION, CARE_CHANNELS, type Srq20Answers } from "@/lib/srq20";
 import { DEMO_INSTRUMENT } from "@/lib/instruments/demo-instrument";
 import { getInstrumentByVersionId } from "@/lib/instruments/registry";
@@ -57,7 +70,8 @@ function RespondPage() {
   if (error && !lookup) return <Centered tone="error">{error}</Centered>;
   if (!lookup) return null;
   if (lookup.expired) return <Centered tone="error">Este convite expirou.</Centered>;
-  if (lookup.uses_remaining <= 0) return <Centered tone="error">Cota deste convite esgotada.</Centered>;
+  if (lookup.uses_remaining <= 0)
+    return <Centered tone="error">Cota deste convite esgotada.</Centered>;
 
   if (done) return <CompletionScreen />;
 
@@ -79,42 +93,76 @@ function RespondPage() {
     if (!resolved) {
       return (
         <Centered tone="error">
-          O instrumento vinculado a esta avaliação não foi encontrado. Contate o
-          administrador da organização.
+          O instrumento vinculado a esta avaliação não foi encontrado. Contate o administrador da
+          organização.
         </Centered>
       );
     }
     manifest = resolved;
   }
 
-  return <CopsoqFlow lookup={lookup} token={token} manifest={manifest} onDone={() => setDone(true)} />;
+  return (
+    <CopsoqFlow lookup={lookup} token={token} manifest={manifest} onDone={() => setDone(true)} />
+  );
 }
 
 // 3 blocos agrupando as 16 dimensões-rótulo (DEMO) — narrativa da Sra. EstratégIA
-const CLUSTERS: { id: string; title: string; subtitle: string; intro: string; outro: string; dims: string[] }[] = [
+const CLUSTERS: {
+  id: string;
+  title: string;
+  subtitle: string;
+  intro: string;
+  outro: string;
+  dims: string[];
+}[] = [
   {
     id: "demandas",
     title: "Parte 1 · Demandas do Trabalho",
     subtitle: "Como o trabalho chega até você",
-    intro: "Vamos começar entendendo o quanto o seu trabalho exige de você. Não existe resposta certa — só a sua verdade conta.",
-    outro: "Você concluiu a primeira parte. Já temos sinais valiosos sobre a sua carga de trabalho.",
-    dims: ["demandas_quantitativas", "demandas_emocionais", "ritmo_de_trabalho", "conflito_trabalho_familia"],
+    intro:
+      "Vamos começar entendendo o quanto o seu trabalho exige de você. Não existe resposta certa — só a sua verdade conta.",
+    outro:
+      "Você concluiu a primeira parte. Já temos sinais valiosos sobre a sua carga de trabalho.",
+    dims: [
+      "demandas_quantitativas",
+      "demandas_emocionais",
+      "ritmo_de_trabalho",
+      "conflito_trabalho_familia",
+    ],
   },
   {
     id: "organizacao",
     title: "Parte 2 · Organização & Conteúdo",
     subtitle: "Autonomia, sentido e clareza",
-    intro: "Agora vamos olhar para como o trabalho é organizado e o sentido que ele faz para você. Responda pensando nas últimas semanas.",
-    outro: "Excelente! A organização do trabalho é um dos pilares do bem-estar — você já avançou muito.",
-    dims: ["influencia_no_trabalho", "possibilidade_de_desenvolvimento", "significado_do_trabalho", "previsibilidade", "clareza_de_papel"],
+    intro:
+      "Agora vamos olhar para como o trabalho é organizado e o sentido que ele faz para você. Responda pensando nas últimas semanas.",
+    outro:
+      "Excelente! A organização do trabalho é um dos pilares do bem-estar — você já avançou muito.",
+    dims: [
+      "influencia_no_trabalho",
+      "possibilidade_de_desenvolvimento",
+      "significado_do_trabalho",
+      "previsibilidade",
+      "clareza_de_papel",
+    ],
   },
   {
     id: "relacoes",
     title: "Parte 3 · Relações & Liderança",
     subtitle: "Apoio, confiança e respeito",
-    intro: "Última parte — o lado humano do trabalho: apoio, liderança e respeito. Sua percepção aqui é especialmente importante.",
-    outro: "Você chegou ao final! Suas respostas vão alimentar evidências auditáveis para promover um ambiente mais saudável.",
-    dims: ["reconhecimento", "apoio_social_colegas", "apoio_social_superiores", "qualidade_lideranca", "justica_e_respeito", "confianca_vertical", "assedio_e_violencia"],
+    intro:
+      "Última parte — o lado humano do trabalho: apoio, liderança e respeito. Sua percepção aqui é especialmente importante.",
+    outro:
+      "Você chegou ao final! Suas respostas vão alimentar evidências auditáveis para promover um ambiente mais saudável.",
+    dims: [
+      "reconhecimento",
+      "apoio_social_colegas",
+      "apoio_social_superiores",
+      "qualidade_lideranca",
+      "justica_e_respeito",
+      "confianca_vertical",
+      "assedio_e_violencia",
+    ],
   },
 ];
 
@@ -148,12 +196,16 @@ function CopsoqFlow({
   // manifesto resolvido (via deriveRendererModel), não mais de constantes
   // hardcoded de módulo. Para o caso hoje universal (manifest === DEMO_INSTRUMENT),
   // produz exatamente os mesmos valores de antes — sem regressão.
-  const { dimensions: DIMENSIONS, invertedKeys: INVERTED_KEYS, scale: SCALE } = useMemo(
-    () => deriveRendererModel(manifest),
-    [manifest],
-  );
+  const {
+    dimensions: DIMENSIONS,
+    invertedKeys: INVERTED_KEYS,
+    scale: SCALE,
+  } = useMemo(() => deriveRendererModel(manifest), [manifest]);
   const flatDims = useMemo(
-    () => CLUSTERS.flatMap((c) => c.dims.map((k) => ({ ...DIMENSIONS.find((d) => d.key === k)!, cluster: c.id }))),
+    () =>
+      CLUSTERS.flatMap((c) =>
+        c.dims.map((k) => ({ ...DIMENSIONS.find((d) => d.key === k)!, cluster: c.id })),
+      ),
     [DIMENSIONS],
   );
   const total = flatDims.length;
@@ -169,8 +221,7 @@ function CopsoqFlow({
   const currentCluster = CLUSTERS.find((c) => c.id === current?.cluster)!;
   const clusterStart = flatDims.findIndex((d) => d.cluster === currentCluster.id);
   const isFirstOfCluster = idx === clusterStart;
-  const isLastOfCluster =
-    idx === clusterStart + currentCluster.dims.length - 1;
+  const isLastOfCluster = idx === clusterStart + currentCluster.dims.length - 1;
   const progress = Math.round((Object.keys(answers).length / total) * 100);
   const clusterIndex = CLUSTERS.findIndex((c) => c.id === currentCluster.id);
 
@@ -202,7 +253,13 @@ function CopsoqFlow({
       popConfetti();
     } else {
       // tiny celebrate
-      confetti({ particleCount: 8, spread: 40, origin: { y: 0.65 }, scalar: 0.6, colors: ["#f59e0b", "#10b981"] });
+      confetti({
+        particleCount: 8,
+        spread: 40,
+        origin: { y: 0.65 },
+        scalar: 0.6,
+        colors: ["#f59e0b", "#10b981"],
+      });
     }
     // Advance after a tiny delay so the user sees the active state
     setTimeout(() => {
@@ -226,8 +283,15 @@ function CopsoqFlow({
       const inverted = INVERTED_KEYS.has(d.key);
       normalized[d.key] = inverted ? 100 - v : v;
     }
-    const { error } = await supabase.rpc("submit_response", { _token: token, _answers: normalized });
-    if (error) { setError(translate(error.message)); setSubmitting(false); return; }
+    const { error } = await supabase.rpc("submit_response", {
+      _token: token,
+      _answers: normalized,
+    });
+    if (error) {
+      setError(translate(error.message));
+      setSubmitting(false);
+      return;
+    }
     popConfetti(true);
     onDone();
   }
@@ -237,11 +301,18 @@ function CopsoqFlow({
 
   return (
     <div className="relative min-h-screen bg-background">
-      <div className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-50" aria-hidden />
+      <div
+        className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-50"
+        aria-hidden
+      />
       <div className="relative mx-auto flex min-h-screen max-w-3xl flex-col px-4 py-6 sm:px-6 sm:py-8">
         {/* Header */}
         <header className="flex items-center justify-between">
-          <img src={logoFull} alt="Instituto Felicidade Para Todos" className="h-9 w-auto sm:h-10" />
+          <img
+            src={logoFull}
+            alt="Instituto Felicidade Para Todos"
+            className="h-9 w-auto sm:h-10"
+          />
           <span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-[11px] font-semibold text-success">
             <ShieldHalf className="h-3 w-3" /> Confidencial · resultados agregados
           </span>
@@ -252,41 +323,67 @@ function CopsoqFlow({
           {/* Chat header */}
           <div className="flex items-center gap-3 border-b border-border bg-gradient-to-r from-primary/10 via-primary/5 to-accent/10 px-4 py-3 sm:px-5">
             <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full ring-2 ring-primary/30">
-              <img src={estrategiaAvatar} alt="Sra. EstratégIA" className="h-full w-full object-cover" />
+              <img
+                src={estrategiaAvatar}
+                alt="Sra. EstratégIA"
+                className="h-full w-full object-cover"
+              />
               <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-success ring-2 ring-card" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate font-display text-sm font-semibold text-foreground">Sra. EstratégIA</p>
-              <p className="truncate text-[11px] text-muted-foreground">{lookup.cycle_name} · {lookup.organization_name}</p>
+              <p className="truncate font-display text-sm font-semibold text-foreground">
+                Sra. EstratégIA
+              </p>
+              <p className="truncate text-[11px] text-muted-foreground">
+                {lookup.cycle_name} · {lookup.organization_name}
+              </p>
             </div>
             <div className="hidden sm:block text-right">
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Progresso</p>
+              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                Progresso
+              </p>
               <p className="font-display text-sm font-semibold text-primary">{progress}%</p>
             </div>
           </div>
 
           {/* Progress bar */}
           <div className="relative h-1.5 w-full bg-secondary">
-            <div className="h-full bg-gradient-primary transition-all duration-500" style={{ width: `${progress}%` }} aria-label={`Progresso ${progress}%`} />
+            <div
+              className="h-full bg-gradient-primary transition-all duration-500"
+              style={{ width: `${progress}%` }}
+              aria-label={`Progresso ${progress}%`}
+            />
             {/* Cluster markers */}
             {CLUSTERS.map((c, i) => {
               const before = CLUSTERS.slice(0, i).reduce((s, x) => s + x.dims.length, 0);
               const left = (before / total) * 100;
-              return <span key={c.id} className="absolute top-0 h-full w-px bg-card/70" style={{ left: `${left}%` }} aria-hidden />;
+              return (
+                <span
+                  key={c.id}
+                  className="absolute top-0 h-full w-px bg-card/70"
+                  style={{ left: `${left}%` }}
+                  aria-hidden
+                />
+              );
             })}
           </div>
 
           {/* Conversation scroller */}
-          <div ref={scrollerRef} className="flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6">
+          <div
+            ref={scrollerRef}
+            className="flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6"
+          >
             {/* Welcome */}
             <Bubble who="bot">
               <p className="text-sm">
                 Olá! 👋 Eu sou a <strong>Sra. EstratégIA</strong>, sua acompanhante nesta avaliação.
-                Vou conduzir você por <strong>3 partes curtas</strong> ({total} perguntas no total · ~6 min). Esta é uma demonstração com dados sintéticos.
+                Vou conduzir você por <strong>3 partes curtas</strong> ({total} perguntas no total ·
+                ~6 min). Esta é uma demonstração com dados sintéticos.
               </p>
               <p className="mt-2 text-sm">
-                Suas respostas são <strong>confidenciais</strong> e reportadas apenas de forma agregada (k-anonimato ≥ 5).
-                Não existe certo ou errado — eu só preciso da sua percepção honesta. Pronto(a)?
+                Suas respostas são <strong>confidenciais</strong> e reportadas apenas de forma
+                agregada (k-anonimato ≥ 5). Não existe certo ou errado — eu só preciso da sua
+                percepção honesta. Pronto(a)?
               </p>
             </Bubble>
 
@@ -306,8 +403,12 @@ function CopsoqFlow({
                 {/* Cluster intro */}
                 {showClusterIntro && (
                   <Bubble who="bot" tone="accent">
-                    <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">{currentCluster.title}</p>
-                    <p className="mt-1 font-display text-base font-semibold text-foreground">{currentCluster.subtitle}</p>
+                    <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">
+                      {currentCluster.title}
+                    </p>
+                    <p className="mt-1 font-display text-base font-semibold text-foreground">
+                      {currentCluster.subtitle}
+                    </p>
                     <p className="mt-2 text-sm text-muted-foreground">{currentCluster.intro}</p>
                   </Bubble>
                 )}
@@ -331,11 +432,17 @@ function CopsoqFlow({
                     <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
                       Pergunta {idx + 1} de {total} · {currentCluster.title.split("·")[0].trim()}
                     </p>
-                    <h2 className="mt-1 font-display text-lg font-semibold text-foreground sm:text-xl">{current.label}</h2>
+                    <h2 className="mt-1 font-display text-lg font-semibold text-foreground sm:text-xl">
+                      {current.label}
+                    </h2>
                     <p className="mt-1 text-sm text-muted-foreground">{current.help}</p>
 
                     {/* Scale — visual gradient buttons */}
-                    <div className="mt-4 grid grid-cols-5 gap-1.5 sm:gap-2" role="radiogroup" aria-label={current.label}>
+                    <div
+                      className="mt-4 grid grid-cols-5 gap-1.5 sm:gap-2"
+                      role="radiogroup"
+                      aria-label={current.label}
+                    >
                       {SCALE.map((s, i) => {
                         const active = answers[current.key] === s.v;
                         const intensity = i / 4; // 0..1
@@ -347,20 +454,25 @@ function CopsoqFlow({
                             aria-checked={active}
                             onClick={() => pick(s.v)}
                             title={`${s.l} (tecla ${i + 1})`}
-                            className={`group relative flex min-h-[88px] flex-col items-center justify-center rounded-2xl border-2 px-1 py-2 text-center transition-all hover:-translate-y-0.5 hover:shadow-elegant focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active
-                              ? "border-primary bg-primary/10 shadow-elegant"
-                              : "border-border bg-card hover:border-primary/40"
-                              }`}
+                            className={`group relative flex min-h-[88px] flex-col items-center justify-center rounded-2xl border-2 px-1 py-2 text-center transition-all hover:-translate-y-0.5 hover:shadow-elegant focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                              active
+                                ? "border-primary bg-primary/10 shadow-elegant"
+                                : "border-border bg-card hover:border-primary/40"
+                            }`}
                             style={{
                               background: active
                                 ? undefined
                                 : `linear-gradient(180deg, hsl(var(--card)) 60%, color-mix(in oklch, hsl(var(--primary)) ${intensity * 18}%, transparent))`,
                             }}
                           >
-                            <span className={`font-display text-xl font-bold leading-none ${active ? "text-primary" : "text-foreground"}`}>
+                            <span
+                              className={`font-display text-xl font-bold leading-none ${active ? "text-primary" : "text-foreground"}`}
+                            >
                               {s.v}
                             </span>
-                            <span className="mt-1 text-[10px] leading-tight text-muted-foreground sm:text-[11px]">{s.l}</span>
+                            <span className="mt-1 text-[10px] leading-tight text-muted-foreground sm:text-[11px]">
+                              {s.l}
+                            </span>
                             <kbd className="absolute right-1 top-1 hidden rounded bg-secondary px-1 text-[9px] font-semibold text-muted-foreground sm:inline">
                               {i + 1}
                             </kbd>
@@ -385,19 +497,26 @@ function CopsoqFlow({
                 )}
 
                 {/* Cluster outro */}
-                {current && isLastOfCluster && answers[current.key] != null && clusterIndex < CLUSTERS.length - 1 && (
-                  <Bubble who="bot" tone="success">
-                    <p className="text-sm">{currentCluster.outro}</p>
-                  </Bubble>
-                )}
+                {current &&
+                  isLastOfCluster &&
+                  answers[current.key] != null &&
+                  clusterIndex < CLUSTERS.length - 1 && (
+                    <Bubble who="bot" tone="success">
+                      <p className="text-sm">{currentCluster.outro}</p>
+                    </Bubble>
+                  )}
               </>
             )}
 
             {error && (
-              <div className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</div>
+              <div className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {error}
+              </div>
             )}
             {submitting && (
-              <Bubble who="bot"><p className="text-sm">Registrando sua resposta com segurança…</p></Bubble>
+              <Bubble who="bot">
+                <p className="text-sm">Registrando sua resposta com segurança…</p>
+              </Bubble>
             )}
           </div>
 
@@ -413,7 +532,9 @@ function CopsoqFlow({
             <p className="hidden flex-1 text-center text-[11px] text-muted-foreground sm:block">
               k-anonimato ≥ 5 · resultados agregados · DEMO SINTÉTICA
             </p>
-            <span className="font-display text-xs font-semibold text-primary sm:hidden">{progress}%</span>
+            <span className="font-display text-xs font-semibold text-primary sm:hidden">
+              {progress}%
+            </span>
           </div>
         </section>
 
@@ -425,11 +546,21 @@ function CopsoqFlow({
   );
 }
 
-function Bubble({ who, tone = "default", children }: { who: "bot" | "user"; tone?: "default" | "accent" | "success"; children: React.ReactNode }) {
+function Bubble({
+  who,
+  tone = "default",
+  children,
+}: {
+  who: "bot" | "user";
+  tone?: "default" | "accent" | "success";
+  children: React.ReactNode;
+}) {
   if (who === "user") {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-gradient-primary px-4 py-2.5 text-sm text-primary-foreground shadow-soft">{children}</div>
+        <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-gradient-primary px-4 py-2.5 text-sm text-primary-foreground shadow-soft">
+          {children}
+        </div>
       </div>
     );
   }
@@ -441,13 +572,30 @@ function Bubble({ who, tone = "default", children }: { who: "bot" | "user"; tone
         : "border-border bg-background";
   return (
     <div className="flex items-end gap-2 animate-fade-in">
-      <img src={estrategiaAvatar} alt="" aria-hidden className="h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-primary/20" />
-      <div className={`max-w-[88%] rounded-2xl rounded-bl-sm border px-4 py-3 shadow-soft ${toneCls}`}>{children}</div>
+      <img
+        src={estrategiaAvatar}
+        alt=""
+        aria-hidden
+        className="h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-primary/20"
+      />
+      <div
+        className={`max-w-[88%] rounded-2xl rounded-bl-sm border px-4 py-3 shadow-soft ${toneCls}`}
+      >
+        {children}
+      </div>
     </div>
   );
 }
 
-function Srq20Flow({ lookup, token, onDone }: { lookup: Lookup; token: string; onDone: () => void }) {
+function Srq20Flow({
+  lookup,
+  token,
+  onDone,
+}: {
+  lookup: Lookup;
+  token: string;
+  onDone: () => void;
+}) {
   const [answers, setAnswers] = useState<Srq20Answers>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -470,7 +618,11 @@ function Srq20Flow({ lookup, token, onDone }: { lookup: Lookup; token: string; o
       if (v != null) payload[`srq_${i}`] = v;
     }
     const { error } = await supabase.rpc("submit_response", { _token: token, _answers: payload });
-    if (error) { setError(translate(error.message)); setSubmitting(false); return; }
+    if (error) {
+      setError(translate(error.message));
+      setSubmitting(false);
+      return;
+    }
     onDone();
   }
 
@@ -478,23 +630,33 @@ function Srq20Flow({ lookup, token, onDone }: { lookup: Lookup; token: string; o
     // Consent / pre-screen LGPD reinforced + safety notice
     return (
       <div className="relative min-h-screen bg-background">
-        <div className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-50" aria-hidden />
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-50"
+          aria-hidden
+        />
         <div className="relative mx-auto max-w-2xl px-6 py-12">
           <img src={logoFull} alt="" className="h-10 w-auto" />
           <section className="mt-8 rounded-3xl border border-border bg-card p-8 shadow-elegant">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">SRQ-20 · OMS · {lookup.organization_name}</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">
+              SRQ-20 · OMS · {lookup.organization_name}
+            </p>
             <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-foreground">
               Triagem de Saúde Mental
             </h1>
             <p className="mt-3 text-sm text-muted-foreground">
-              São 20 perguntas curtas (Sim/Não) sobre como você tem se sentido nas <strong>últimas 4 semanas</strong>.
-              Tempo estimado: 5 minutos. Suas respostas são <strong>confidenciais</strong> e tratadas de forma agregada.
-              Esta é uma demonstração com dados sintéticos.
+              São 20 perguntas curtas (Sim/Não) sobre como você tem se sentido nas{" "}
+              <strong>últimas 4 semanas</strong>. Tempo estimado: 5 minutos. Suas respostas são{" "}
+              <strong>confidenciais</strong> e tratadas de forma agregada. Esta é uma demonstração
+              com dados sintéticos.
             </p>
             <div className="mt-4 rounded-2xl border border-warning/40 bg-warning/5 p-4 text-sm">
-              <p className="flex items-center gap-2 font-semibold text-warning"><LifeBuoy className="h-4 w-4" /> Cuidado importante</p>
+              <p className="flex items-center gap-2 font-semibold text-warning">
+                <LifeBuoy className="h-4 w-4" /> Cuidado importante
+              </p>
               <p className="mt-1 text-muted-foreground">
-                Uma das perguntas trata de pensamentos sobre acabar com a vida. Se você está vivendo um momento difícil agora, fale com o <strong>CVV 188</strong> (gratuito, 24h) — eles oferecem escuta sigilosa e gratuita.
+                Uma das perguntas trata de pensamentos sobre acabar com a vida. Se você está vivendo
+                um momento difícil agora, fale com o <strong>CVV 188</strong> (gratuito, 24h) — eles
+                oferecem escuta sigilosa e gratuita.
               </p>
             </div>
             <p className="mt-4 text-[11px] text-muted-foreground">{SRQ20_CITATION}</p>
@@ -512,20 +674,32 @@ function Srq20Flow({ lookup, token, onDone }: { lookup: Lookup; token: string; o
 
   return (
     <div className="relative min-h-screen bg-background">
-      <div className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-50" aria-hidden />
+      <div
+        className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-50"
+        aria-hidden
+      />
       <div className="relative mx-auto max-w-2xl px-6 py-10">
         <header className="flex items-center justify-between">
           <img src={logoFull} alt="" className="h-10 w-auto" />
-          <span className="rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success">Confidencial · agregado</span>
+          <span className="rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success">
+            Confidencial · agregado
+          </span>
         </header>
 
         <section className="mt-8 rounded-3xl border border-border bg-card p-6 shadow-elegant sm:p-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">SRQ-20 · {lookup.organization_name}</p>
-          <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight text-foreground">{lookup.cycle_name}</h1>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">
+            SRQ-20 · {lookup.organization_name}
+          </p>
+          <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight text-foreground">
+            {lookup.cycle_name}
+          </h1>
           <p className="mt-2 text-xs text-muted-foreground">Nas últimas 4 semanas, você teve…</p>
 
           <div className="mt-5 h-2 overflow-hidden rounded-full bg-secondary">
-            <div className="h-full bg-gradient-primary transition-all" style={{ width: `${progress}%` }} />
+            <div
+              className="h-full bg-gradient-primary transition-all"
+              style={{ width: `${progress}%` }}
+            />
           </div>
           <p className="mt-1 text-right text-[11px] text-muted-foreground">{progress}% concluído</p>
 
@@ -533,10 +707,16 @@ function Srq20Flow({ lookup, token, onDone }: { lookup: Lookup; token: string; o
             {SRQ20_ITEMS.map((it) => {
               const val = answers[`srq_${it.n}`];
               return (
-                <li key={it.n} className={`rounded-2xl border p-4 transition ${it.sensitive ? "border-warning/40 bg-warning/5" : "border-border bg-background"}`}>
+                <li
+                  key={it.n}
+                  className={`rounded-2xl border p-4 transition ${it.sensitive ? "border-warning/40 bg-warning/5" : "border-border bg-background"}`}
+                >
                   <div className="flex items-start justify-between gap-4">
                     <p className="text-sm text-foreground">
-                      <span className="mr-1 font-display font-semibold text-primary">{String(it.n).padStart(2, "0")}.</span> {it.text}
+                      <span className="mr-1 font-display font-semibold text-primary">
+                        {String(it.n).padStart(2, "0")}.
+                      </span>{" "}
+                      {it.text}
                       {it.sensitive && (
                         <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-semibold text-warning">
                           <AlertTriangle className="h-3 w-3" /> item sensível
@@ -555,10 +735,11 @@ function Srq20Flow({ lookup, token, onDone }: { lookup: Lookup; token: string; o
                           key={opt.l}
                           type="button"
                           onClick={() => setAnswer(it.n, opt.v)}
-                          className={`rounded-xl border px-3 py-2 text-sm font-medium transition ${active
-                            ? "border-primary bg-primary/10 text-primary"
-                            : "border-border bg-card text-muted-foreground hover:border-primary/40"
-                            }`}
+                          className={`rounded-xl border px-3 py-2 text-sm font-medium transition ${
+                            active
+                              ? "border-primary bg-primary/10 text-primary"
+                              : "border-border bg-card text-muted-foreground hover:border-primary/40"
+                          }`}
                         >
                           {opt.l}
                         </button>
@@ -570,14 +751,23 @@ function Srq20Flow({ lookup, token, onDone }: { lookup: Lookup; token: string; o
             })}
           </ol>
 
-          {error && <p className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
+          {error && (
+            <p className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {error}
+            </p>
+          )}
 
           <button
             disabled={submitting || progress < 100}
             onClick={handleSubmit}
             className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-elegant disabled:opacity-40"
           >
-            {submitting ? "Enviando…" : progress < 100 ? "Responda todas as questões" : "Enviar resposta"} →
+            {submitting
+              ? "Enviando…"
+              : progress < 100
+                ? "Responda todas as questões"
+                : "Enviar resposta"}{" "}
+            →
           </button>
 
           <p className="mt-4 text-center text-[10px] text-muted-foreground">{SRQ20_CITATION}</p>
@@ -598,18 +788,26 @@ function CareScreen({ onClose }: { onClose: () => void }) {
             <Heart className="h-6 w-6" />
           </span>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-warning">Você não está sozinho(a)</p>
-            <h2 className="mt-1 font-display text-2xl font-semibold text-foreground">Cuidar de você importa</h2>
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-warning">
+              Você não está sozinho(a)
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-semibold text-foreground">
+              Cuidar de você importa
+            </h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Notamos que você marcou um item sensível. Há pessoas treinadas para ouvir você agora — sem julgamento, sem custo, com total sigilo.
-              Sua resposta continua <strong>confidencial</strong> e nenhum dado pessoal é compartilhado com a empresa.
+              Notamos que você marcou um item sensível. Há pessoas treinadas para ouvir você agora —
+              sem julgamento, sem custo, com total sigilo. Sua resposta continua{" "}
+              <strong>confidencial</strong> e nenhum dado pessoal é compartilhado com a empresa.
             </p>
           </div>
         </div>
 
         <ul className="mt-5 space-y-3">
           {CARE_CHANNELS.map((c) => (
-            <li key={c.name} className="flex items-start gap-3 rounded-2xl border border-border bg-background p-4">
+            <li
+              key={c.name}
+              className="flex items-start gap-3 rounded-2xl border border-border bg-background p-4"
+            >
               <Phone className="mt-0.5 h-5 w-5 text-primary" />
               <div>
                 <p className="font-display text-sm font-semibold text-foreground">{c.name}</p>
@@ -642,7 +840,11 @@ function Centered({
   tone?: "neutral" | "error" | "success";
 }) {
   const cls =
-    tone === "error" ? "text-destructive" : tone === "success" ? "text-success" : "text-muted-foreground";
+    tone === "error"
+      ? "text-destructive"
+      : tone === "success"
+        ? "text-success"
+        : "text-muted-foreground";
   return (
     <div className="grid min-h-screen place-items-center bg-background px-6">
       <div className={`max-w-md text-center text-sm ${cls}`}>{children}</div>
@@ -675,7 +877,10 @@ function CompletionScreen() {
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
-      <div className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-60" aria-hidden />
+      <div
+        className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-60"
+        aria-hidden
+      />
       <div className="relative mx-auto max-w-3xl px-6 py-16">
         <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-gradient-primary shadow-elegant">
           <Trophy className="h-10 w-10 text-primary-foreground" />
@@ -685,7 +890,8 @@ function CompletionScreen() {
           Parabéns, <span className="text-primary">Colaborador!</span> 🎉
         </h1>
         <p className="mx-auto mt-3 max-w-xl text-center text-sm text-muted-foreground sm:text-base">
-          Sua participação é fundamental para construir um ambiente de trabalho mais saudável e humano.
+          Sua participação é fundamental para construir um ambiente de trabalho mais saudável e
+          humano.
         </p>
 
         <section className="mt-10 rounded-3xl border border-primary/30 bg-card/80 p-6 shadow-elegant backdrop-blur sm:p-8">
@@ -694,7 +900,9 @@ function CompletionScreen() {
               <Heart className="h-5 w-5" />
             </span>
             <div>
-              <p className="font-display text-sm font-semibold text-primary">Uma mensagem de Felicidade para Todos</p>
+              <p className="font-display text-sm font-semibold text-primary">
+                Uma mensagem de Felicidade para Todos
+              </p>
               <p className="mt-2 text-base text-foreground">
                 Cada resposta nos ajuda a entender melhor como podemos cuidar de{" "}
                 <strong className="text-primary">você</strong>.{" "}
@@ -702,7 +910,8 @@ function CompletionScreen() {
                 florescimento humano é o verdadeiro motor da excelência organizacional.
               </p>
               <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-success">
-                <ShieldCheck className="h-3.5 w-3.5" /> Suas respostas são confidenciais e reportadas de forma agregada
+                <ShieldCheck className="h-3.5 w-3.5" /> Suas respostas são confidenciais e
+                reportadas de forma agregada
               </p>
             </div>
           </div>
@@ -774,7 +983,10 @@ function UnlockCard({
   desc: string;
   href: string;
 }) {
-  const tone = tagTone === "primary" ? "bg-primary/10 text-primary border-primary/30" : "bg-success/10 text-success border-success/30";
+  const tone =
+    tagTone === "primary"
+      ? "bg-primary/10 text-primary border-primary/30"
+      : "bg-success/10 text-success border-success/30";
   return (
     <a
       href={href}
@@ -786,7 +998,9 @@ function UnlockCard({
         {icon}
       </span>
       <div className="flex-1">
-        <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold ${tone}`}>
+        <span
+          className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold ${tone}`}
+        >
           {tag}
         </span>
         <p className="mt-1.5 font-display text-base font-semibold text-foreground">{title}</p>

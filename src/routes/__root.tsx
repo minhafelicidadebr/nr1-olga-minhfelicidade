@@ -80,7 +80,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Plataforma de apoio à gestão de fatores psicossociais no trabalho. Demonstração com dados sintéticos. Não substitui avaliação, PGR ou laudo consolidado.",
       },
       { name: "author", content: "Instituto Felicidade Para Todos" },
-      { property: "og:title", content: "Instituto Felicidade Para Todos · Apoio à gestão de fatores psicossociais (NR-1)" },
+      {
+        property: "og:title",
+        content: "Instituto Felicidade Para Todos · Apoio à gestão de fatores psicossociais (NR-1)",
+      },
       {
         property: "og:description",
         content:
@@ -88,11 +91,30 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Instituto Felicidade Para Todos · Apoio à gestão de fatores psicossociais (NR-1)" },
-      { property: "og:description", content: "Plataforma de apoio à gestão de fatores psicossociais no trabalho. Demonstração com dados sintéticos. Não substitui avaliação, PGR ou laudo consolidado." },
-      { name: "twitter:description", content: "Plataforma de apoio à gestão de fatores psicossociais no trabalho. Demonstração com dados sintéticos. Não substitui avaliação, PGR ou laudo consolidado." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/60ce4a90-284e-48aa-ae9b-d2b3e80dc19e" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/60ce4a90-284e-48aa-ae9b-d2b3e80dc19e" },
+      {
+        name: "twitter:title",
+        content: "Instituto Felicidade Para Todos · Apoio à gestão de fatores psicossociais (NR-1)",
+      },
+      {
+        property: "og:description",
+        content:
+          "Plataforma de apoio à gestão de fatores psicossociais no trabalho. Demonstração com dados sintéticos. Não substitui avaliação, PGR ou laudo consolidado.",
+      },
+      {
+        name: "twitter:description",
+        content:
+          "Plataforma de apoio à gestão de fatores psicossociais no trabalho. Demonstração com dados sintéticos. Não substitui avaliação, PGR ou laudo consolidado.",
+      },
+      {
+        property: "og:image",
+        content:
+          "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/60ce4a90-284e-48aa-ae9b-d2b3e80dc19e",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/60ce4a90-284e-48aa-ae9b-d2b3e80dc19e",
+      },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

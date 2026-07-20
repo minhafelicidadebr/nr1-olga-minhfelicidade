@@ -68,7 +68,7 @@ function assertGateConditions(
   if (m.status !== "production_approved") {
     throw new Error(
       `instrument_not_approved: "${identifier}" está com status "${m.status}". ` +
-      "Apenas versões production_approved podem coletar dados reais (ADR-0001).",
+        "Apenas versões production_approved podem coletar dados reais (ADR-0001).",
     );
   }
   if (!flags.realCampaigns) {

@@ -8,7 +8,10 @@ export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
       { title: "Entrar · Instituto Felicidade Para Todos" },
-      { name: "description", content: "Acesse a plataforma NR-1 do Instituto Felicidade Para Todos." },
+      {
+        name: "description",
+        content: "Acesse a plataforma NR-1 do Instituto Felicidade Para Todos.",
+      },
     ],
   }),
   component: LoginPage,
@@ -68,7 +71,10 @@ function LoginPage() {
 
   return (
     <div className="relative min-h-screen overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-70" aria-hidden />
+      <div
+        className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-70"
+        aria-hidden
+      />
       <div className="relative mx-auto flex min-h-screen max-w-7xl items-center justify-center px-6 py-12">
         <div className="w-full max-w-md rounded-3xl border border-border bg-card/90 p-8 shadow-elegant backdrop-blur sm:p-10">
           <Link to="/" className="inline-flex items-center gap-3">
@@ -115,7 +121,13 @@ function LoginPage() {
                 <Input label="Nome da organização" value={orgName} onChange={setOrgName} required />
               </>
             )}
-            <Input label="E-mail corporativo" type="email" value={email} onChange={setEmail} required />
+            <Input
+              label="E-mail corporativo"
+              type="email"
+              value={email}
+              onChange={setEmail}
+              required
+            />
             <Input
               label="Senha"
               type="password"
@@ -127,7 +139,9 @@ function LoginPage() {
             />
 
             {error && (
-              <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
+              <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {error}
+              </p>
             )}
             {info && (
               <p className="rounded-lg bg-success/10 px-3 py-2 text-sm text-success">{info}</p>
@@ -158,7 +172,8 @@ async function provisionOrganization(name: string) {
 }
 
 function translateAuthError(msg: string) {
-  if (/invalid login credentials/i.test(msg)) return "Credenciais inválidas. Verifique e-mail e senha.";
+  if (/invalid login credentials/i.test(msg))
+    return "Credenciais inválidas. Verifique e-mail e senha.";
   if (/already registered/i.test(msg)) return "Este e-mail já possui conta. Tente entrar.";
   if (/weak password/i.test(msg)) return "Senha fraca. Use ao menos 8 caracteres.";
   return msg;
@@ -183,7 +198,9 @@ function Input({
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{label}</span>
+      <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
+        {label}
+      </span>
       <input
         type={type}
         value={value}

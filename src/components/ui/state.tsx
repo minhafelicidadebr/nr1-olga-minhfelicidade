@@ -70,25 +70,36 @@ export function KpiCard({
   trend?: { dir: "up" | "down" | "flat"; label: string };
 }) {
   const trendColor =
-    trend?.dir === "up" ? "text-success" : trend?.dir === "down" ? "text-destructive" : "text-muted-foreground";
+    trend?.dir === "up"
+      ? "text-success"
+      : trend?.dir === "down"
+        ? "text-destructive"
+        : "text-muted-foreground";
   const trendArrow = trend?.dir === "up" ? "↑" : trend?.dir === "down" ? "↓" : "→";
 
   return (
     <div className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-soft transition hover:shadow-elegant hover-scale">
       <div className="absolute inset-x-0 top-0 h-1" style={{ background: toneVar[tone] }} />
       <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{label}</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+          {label}
+        </p>
         {Icon && (
           <span
             className="grid h-8 w-8 place-items-center rounded-lg"
-            style={{ backgroundColor: `color-mix(in oklab, ${toneVar[tone]} 12%, transparent)`, color: toneVar[tone] }}
+            style={{
+              backgroundColor: `color-mix(in oklab, ${toneVar[tone]} 12%, transparent)`,
+              color: toneVar[tone],
+            }}
             aria-hidden
           >
             <Icon className="h-4 w-4" />
           </span>
         )}
       </div>
-      <p className="mt-3 font-display text-3xl font-semibold tracking-tight text-foreground">{value}</p>
+      <p className="mt-3 font-display text-3xl font-semibold tracking-tight text-foreground">
+        {value}
+      </p>
       <div className="mt-1 flex items-center justify-between gap-2">
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
         {trend && (

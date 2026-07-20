@@ -21,8 +21,9 @@
 function readFlag(name: string): boolean {
   // Cliente (Vite): apenas variáveis com prefixo VITE_ são expostas.
   const viteEnv =
-    typeof import.meta !== "undefined" && (import.meta as any).env
-      ? (import.meta as any).env
+    typeof import.meta !== "undefined" &&
+    (import.meta as ImportMeta & { env?: Record<string, string> }).env
+      ? (import.meta as ImportMeta & { env?: Record<string, string> }).env
       : undefined;
   const fromVite = viteEnv?.[`VITE_${name}`];
 
@@ -39,8 +40,9 @@ function readFlag(name: string): boolean {
  */
 export function productStage(): "demo_sintetica" | "piloto" | "producao" {
   const viteEnv =
-    typeof import.meta !== "undefined" && (import.meta as any).env
-      ? (import.meta as any).env
+    typeof import.meta !== "undefined" &&
+    (import.meta as ImportMeta & { env?: Record<string, string> }).env
+      ? (import.meta as ImportMeta & { env?: Record<string, string> }).env
       : undefined;
   const raw =
     viteEnv?.VITE_PRODUCT_STAGE ??

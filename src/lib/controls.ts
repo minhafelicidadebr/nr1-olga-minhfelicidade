@@ -2,12 +2,37 @@
 // O conteúdo (key, title, dimensões) vive em public.control_catalog no banco.
 
 export const CONTROL_CATEGORIES = [
-  { key: "governanca",      label: "Governança",      hint: "Políticas e instâncias formais",      tone: "primary" as const },
-  { key: "comunicacao",     label: "Comunicação",     hint: "Diálogo e escuta organizacional",      tone: "info" as const },
-  { key: "saude",           label: "Saúde",           hint: "Cuidado clínico e prevenção",          tone: "success" as const },
-  { key: "lideranca",       label: "Liderança",       hint: "Capacitação e avaliação de gestores",  tone: "warning" as const },
-  { key: "desenvolvimento", label: "Desenvolvimento", hint: "Carreira, aprendizagem, propósito",    tone: "secondary" as const },
-  { key: "organizacao",     label: "Organização",     hint: "Jornada, processos e dimensionamento", tone: "muted" as const },
+  {
+    key: "governanca",
+    label: "Governança",
+    hint: "Políticas e instâncias formais",
+    tone: "primary" as const,
+  },
+  {
+    key: "comunicacao",
+    label: "Comunicação",
+    hint: "Diálogo e escuta organizacional",
+    tone: "info" as const,
+  },
+  { key: "saude", label: "Saúde", hint: "Cuidado clínico e prevenção", tone: "success" as const },
+  {
+    key: "lideranca",
+    label: "Liderança",
+    hint: "Capacitação e avaliação de gestores",
+    tone: "warning" as const,
+  },
+  {
+    key: "desenvolvimento",
+    label: "Desenvolvimento",
+    hint: "Carreira, aprendizagem, propósito",
+    tone: "secondary" as const,
+  },
+  {
+    key: "organizacao",
+    label: "Organização",
+    hint: "Jornada, processos e dimensionamento",
+    tone: "muted" as const,
+  },
 ] as const;
 
 export type ControlCategoryKey = (typeof CONTROL_CATEGORIES)[number]["key"];

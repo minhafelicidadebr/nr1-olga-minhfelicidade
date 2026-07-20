@@ -1,18 +1,17 @@
-
 # Plano — Maturidade NR-1 + SaaS Premium (Avaliações & Controles)
 
 ## Ato 1 — Diagnóstico ToT de Maturidade NR-1 (sem código)
 
 Comitê interdisciplinar avalia 6 eixos do Guia MTE 2026 vs. o que já existe no app (rotas `_authenticated.*`, `estrategia.functions.ts`, `controls.ts`, `audit_chain` planejada). Entrego matriz de maturidade 1–5 por eixo:
 
-| Eixo NR-1 (Guia MTE 2026) | Hoje | Alvo | Gap principal |
-|---|---|---|---|
-| GRO — Inventário de riscos psicossociais | 3 | 5 | Falta trilha auditável (Sprint 4) |
-| Participação/consulta (CIPA, canais) | 2 | 4 | Controles marcam existência, não uso |
-| Ergonomia AEP/AET integrada | 1 | 3 | Não coberto — só COPSOQ |
-| Plano de ação com hierarquia de controle | 3 | 5 | Kanban existe; falta classificar (eliminar/substituir/EPC/EPI/adm) |
-| Monitoramento e melhoria contínua | 2 | 4 | Falta comparar ciclos (Sprint 2 já cobre em parte) |
-| Evidência documental / retenção | 2 | 5 | Sprint 4 (audit_chain + benchmark) resolve |
+| Eixo NR-1 (Guia MTE 2026)                | Hoje | Alvo | Gap principal                                                      |
+| ---------------------------------------- | ---- | ---- | ------------------------------------------------------------------ |
+| GRO — Inventário de riscos psicossociais | 3    | 5    | Falta trilha auditável (Sprint 4)                                  |
+| Participação/consulta (CIPA, canais)     | 2    | 4    | Controles marcam existência, não uso                               |
+| Ergonomia AEP/AET integrada              | 1    | 3    | Não coberto — só COPSOQ                                            |
+| Plano de ação com hierarquia de controle | 3    | 5    | Kanban existe; falta classificar (eliminar/substituir/EPC/EPI/adm) |
+| Monitoramento e melhoria contínua        | 2    | 4    | Falta comparar ciclos (Sprint 2 já cobre em parte)                 |
+| Evidência documental / retenção          | 2    | 5    | Sprint 4 (audit_chain + benchmark) resolve                         |
 
 Entrego como card no Dashboard: **"Índice de Maturidade NR-1"** (média ponderada 0–100) + radar 6 eixos, calculado por serverFn puro sobre dados já existentes. Sem migração.
 
@@ -50,6 +49,7 @@ Zero migração. Reusa RPCs existentes de `org_controls`.
 ## Escopo técnico (para o time)
 
 Arquivos tocados (estimativa):
+
 - `src/routes/_authenticated.cycles.tsx` — redesign visual (Ato 2)
 - `src/routes/_authenticated.controls.tsx` — redesign visual (Ato 3)
 - `src/routes/_authenticated.dashboard.tsx` — +1 KpiCard + radar (Ato 4)

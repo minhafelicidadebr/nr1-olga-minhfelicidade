@@ -10,15 +10,15 @@ verificados. Base: Avaliação Sistêmica 180% (18/07/2026) e Plano de Elevaçã
 
 ## Política de lançamento (resumo)
 
-| Oferta | Estado |
-|---|---|
+| Oferta                           | Estado                                             |
+| -------------------------------- | -------------------------------------------------- |
 | Demo visual com dados sintéticos | ✅ Permitida (após relabeling e remoção de claims) |
-| Discovery / UX workshop | ✅ Permitida (sem coleta de trabalhadores) |
-| Design Partner de codesign | ✅ Somente em ambiente sintético |
-| Avaliação psicossocial real | ⛔ Bloqueada |
-| Piloto NR-1 | ⛔ Bloqueado |
-| Geração de laudo / PGR real | ⛔ Bloqueada |
-| SaaS self-service | ⛔ Bloqueado |
+| Discovery / UX workshop          | ✅ Permitida (sem coleta de trabalhadores)         |
+| Design Partner de codesign       | ✅ Somente em ambiente sintético                   |
+| Avaliação psicossocial real      | ⛔ Bloqueada                                       |
+| Piloto NR-1                      | ⛔ Bloqueado                                       |
+| Geração de laudo / PGR real      | ⛔ Bloqueada                                       |
+| SaaS self-service                | ⛔ Bloqueado                                       |
 
 ---
 
@@ -26,13 +26,13 @@ verificados. Base: Avaliação Sistêmica 180% (18/07/2026) e Plano de Elevaçã
 
 Definidas em `src/lib/flags.ts`. Padrão de todas: **desligado**.
 
-| Flag | Env | Libera |
-|---|---|---|
-| Campanhas reais | `VITE_FLAG_REAL_CAMPAIGNS` | abrir ciclos que coletam respostas reais |
-| Motor de risco | `VITE_FLAG_RISK_ENGINE` | executar `compute_cycle_risk` |
-| Documentos oficiais | `VITE_FLAG_OFFICIAL_DOCUMENTS` | PDFs "oficiais" (não-demo) |
-| Manager self-signup | `VITE_FLAG_PUBLIC_MANAGER_SELF_SIGNUP` | auto-atribuição de manager por código |
-| Billing | `VITE_FLAG_BILLING` | cobrança SaaS |
+| Flag                | Env                                    | Libera                                   |
+| ------------------- | -------------------------------------- | ---------------------------------------- |
+| Campanhas reais     | `VITE_FLAG_REAL_CAMPAIGNS`             | abrir ciclos que coletam respostas reais |
+| Motor de risco      | `VITE_FLAG_RISK_ENGINE`                | executar `compute_cycle_risk`            |
+| Documentos oficiais | `VITE_FLAG_OFFICIAL_DOCUMENTS`         | PDFs "oficiais" (não-demo)               |
+| Manager self-signup | `VITE_FLAG_PUBLIC_MANAGER_SELF_SIGNUP` | auto-atribuição de manager por código    |
+| Billing             | `VITE_FLAG_BILLING`                    | cobrança SaaS                            |
 
 No banco, `compute_cycle_risk` também exige o GUC `app.enable_risk_engine = 'on'`
 (migration `20260718120000_onda0_containment_fail_closed.sql`).
@@ -44,26 +44,26 @@ No banco, `compute_cycle_risk` também exige o GUC `app.enable_risk_engine = 'on
 Cada item deve atingir ≥ 8/10 com verificação independente.
 
 - [~] **Instrumento canônico governado** — Infraestrutura entregue (Onda 1):
-      Instrument Registry (`src/lib/instruments` + migration
-      `20260718130000_instrument_registry.sql`) com manifesto validado por schema,
-      escalas, dimensões, polaridades, missing data, scoring fator a fator, licença,
-      hash de release e golden tests. Gate: só versão `production_approved` coleta
-      dados reais. **Pendente:** manifesto do COPSOQ real (licença + revisão
-      científica). _Hoje o único manifesto é `demo_percepcao_v1` (status `demo`)._
-      Ver ADR-0001.
+  Instrument Registry (`src/lib/instruments` + migration
+  `20260718130000_instrument_registry.sql`) com manifesto validado por schema,
+  escalas, dimensões, polaridades, missing data, scoring fator a fator, licença,
+  hash de release e golden tests. Gate: só versão `production_approved` coleta
+  dados reais. **Pendente:** manifesto do COPSOQ real (licença + revisão
+  científica). _Hoje o único manifesto é `demo_percepcao_v1` (status `demo`)._
+  Ver ADR-0001.
 - [~] **Scoring e polaridade corretos** — Motor de scoring determinístico com
-      polaridade por dimensão e reverse por item, cobertura de golden tests.
-      Renderer do respondente agora consome o manifesto (paridade UI ↔ manifesto).
-      **Pendente:** validação científica independente do instrumento real.
+  polaridade por dimensão e reverse por item, cobertura de golden tests.
+  Renderer do respondente agora consome o manifesto (paridade UI ↔ manifesto).
+  **Pendente:** validação científica independente do instrumento real.
 - [x] **Separação sinal × risco** — `compute_cycle_risk` automático desativado
       (Onda 0). Onda 3 entregou o modelo de **Contextual Risk Review** humano
       (`src/lib/risk` + migration `20260718160000`): critérios versionados, workflow
       draft→in_review→approved com guarda de aprovação (exige revisor + contexto),
       P×S humano (nunca a média do instrumento), risco residual e AEP/AET. O score
-      só produz uma *sugestão* de apoio à decisão. Ver ADR-0003.
+      só produz uma _sugestão_ de apoio à decisão. Ver ADR-0003.
 - [~] **SRQ-20 fora do motor de risco** — motor automático desativado, então SRQ
-      não alimenta mais 1–25. **Pendente:** separar formalmente o storage/rota do
-      SRQ do fluxo de instrumento no data plane.
+  não alimenta mais 1–25. **Pendente:** separar formalmente o storage/rota do
+  SRQ do fluxo de instrumento no data plane.
 - [x] **Anti-correlação** — coluna `responses.invitation_id` removida (migration
       `20260718140000`); resposta não é mais vinculável ao convite; agregação usa
       apenas `unit_id`. `invitation_lookup` deixou de expor `invitation_id`.
@@ -78,7 +78,7 @@ Cada item deve atingir ≥ 8/10 com verificação independente.
 - [x] **Rate limit / anti-stuffing** — janela deslizante por token (30/min) +
       advisory lock em `submit_response`.
 - [~] **RBAC por convite** — self-assignment de manager eliminado no banco (Onda 0).
-      **Pendente:** convite com papel pré-definido, aprovação, expiração e single-use.
+  **Pendente:** convite com papel pré-definido, aprovação, expiração e single-use.
 - [ ] **Termos e Política de Privacidade reais** — versionados e aprovados
       juridicamente. _Hoje: páginas preliminares em `/terms` e `/privacy`._
 - [ ] **`.env` fora do versionamento + credenciais rotacionadas** — `.gitignore`
@@ -107,11 +107,11 @@ Cada item deve atingir ≥ 8/10 com verificação independente.
 ## Onda 4 — Fundação SaaS (P1)
 
 - [~] **Control plane** — catálogo de planos, `subscriptions`, `subscription_events`
-      e provisionamento entregues (`src/lib/saas` + migration `20260718170000`).
+  e provisionamento entregues (`src/lib/saas` + migration `20260718170000`).
 - [x] **Entitlements fail-closed** — `resolveEntitlements` (TS) e
       `current_entitlements()` (DB) travam recursos fora de trial/active.
 - [~] **Provisioning** — `provision_subscription` cria assinatura trial (owner/admin),
-      registra evento `workspace_provisioned`.
+  registra evento `workspace_provisioned`.
 - [ ] **Billing** — checkout/webhook/gateway/state machine/dunning: NÃO implementado,
       atrás de `VITE_FLAG_BILLING` (fail-closed). Trabalho da Onda 6.
 - [ ] **Contratos** — MSA/DPA/SLA/subprocessors: pendente (jurídico).

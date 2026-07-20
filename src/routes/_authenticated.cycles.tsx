@@ -155,7 +155,9 @@ function CyclesPage() {
             payload: { archived },
           },
         });
-      } catch { /* non-fatal */ }
+      } catch {
+        /* non-fatal */
+      }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["cycles"] }),
   });
@@ -165,12 +167,15 @@ function CyclesPage() {
       const { error } = await supabase.from("cycles").delete().eq("id", id);
       if (error) throw error;
       try {
-        await audit({ data: { event_type: "cycle.deleted", entity: "cycles", entity_id: id, payload: {} } });
-      } catch { /* non-fatal */ }
+        await audit({
+          data: { event_type: "cycle.deleted", entity: "cycles", entity_id: id, payload: {} },
+        });
+      } catch {
+        /* non-fatal */
+      }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["cycles"] }),
   });
-
 
   return (
     <div className="px-6 py-10 sm:px-10 animate-fade-in">
@@ -213,7 +218,8 @@ function CyclesPage() {
               {stalledCount} {stalledCount === 1 ? "avaliação parada" : "avaliações paradas"}
             </p>
             <p className="text-xs text-muted-foreground">
-              Sem nenhuma resposta há mais de 7 dias. Reenvie o link, distribua o QR ou arquive se não for mais aplicável.
+              Sem nenhuma resposta há mais de 7 dias. Reenvie o link, distribua o QR ou arquive se
+              não for mais aplicável.
             </p>
           </div>
         </div>
@@ -277,7 +283,11 @@ function CyclesPage() {
           <EmptyState
             icon={FileText}
             title={q ? "Nada encontrado" : "Nenhuma avaliação ainda"}
-            body={q ? "Ajuste o termo ou remova os filtros." : "Clique em Nova Avaliação para iniciar seu primeiro ciclo COPSOQ II."}
+            body={
+              q
+                ? "Ajuste o termo ou remova os filtros."
+                : "Clique em Nova Avaliação para iniciar seu primeiro ciclo COPSOQ II."
+            }
             cta={q ? undefined : { onClick: () => setShowCreate(true), label: "Nova avaliação" }}
           />
         ) : (
@@ -290,9 +300,7 @@ function CyclesPage() {
                 cycle={c}
                 responses={responses}
                 inviteToken={invite?.token ?? null}
-                onArchive={() =>
-                  archiveMut.mutate({ id: c.id, archived: c.status !== "archived" })
-                }
+                onArchive={() => archiveMut.mutate({ id: c.id, archived: c.status !== "archived" })}
                 onDelete={() => {
                   if (confirm("Excluir avaliação e todas as respostas? Ação irreversível.")) {
                     deleteMut.mutate(c.id);
@@ -326,9 +334,10 @@ function AvaliacaoCard({
   const [copied, setCopied] = useState(false);
   const min = 12; // meta mínima psicométrica k=12 respondentes
   const pct = Math.min(100, Math.round((responses / min) * 100));
-  const link = inviteToken && typeof window !== "undefined"
-    ? `${window.location.origin}/respond/${inviteToken}`
-    : null;
+  const link =
+    inviteToken && typeof window !== "undefined"
+      ? `${window.location.origin}/respond/${inviteToken}`
+      : null;
   const isArchived = cycle.status === "archived";
 
   async function copyLink() {
@@ -340,8 +349,9 @@ function AvaliacaoCard({
 
   return (
     <article
-      className={`group rounded-2xl border p-5 shadow-soft transition hover:shadow-elegant ${isArchived ? "border-dashed border-border bg-surface-1 opacity-80" : "border-border bg-card"
-        }`}
+      className={`group rounded-2xl border p-5 shadow-soft transition hover:shadow-elegant ${
+        isArchived ? "border-dashed border-border bg-surface-1 opacity-80" : "border-border bg-card"
+      }`}
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -363,7 +373,11 @@ function AvaliacaoCard({
       </header>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Chip icon={Users} tone="teal" label={`${responses} ${responses === 1 ? "resposta" : "respostas"}`} />
+        <Chip
+          icon={Users}
+          tone="teal"
+          label={`${responses} ${responses === 1 ? "resposta" : "respostas"}`}
+        />
         {link ? (
           <>
             <ChipButton icon={Link2} tone="warning" onClick={copyLink}>
@@ -374,10 +388,18 @@ function AvaliacaoCard({
         ) : (
           <ChipDisabled icon={Link2} label="Link Geral" hint="Gere um convite" />
         )}
-        <ChipLink icon={Layers} tone="gold" to="/company">Setores</ChipLink>
-        <ChipLink icon={Megaphone} tone="danger" to="/documents">Comunicado</ChipLink>
-        <ChipLink icon={FileText} tone="info" to="/documents">Texto PGR</ChipLink>
-        <ChipLink icon={ShieldCheck} tone="green" to="/controls">Controles</ChipLink>
+        <ChipLink icon={Layers} tone="gold" to="/company">
+          Setores
+        </ChipLink>
+        <ChipLink icon={Megaphone} tone="danger" to="/documents">
+          Comunicado
+        </ChipLink>
+        <ChipLink icon={FileText} tone="info" to="/documents">
+          Texto PGR
+        </ChipLink>
+        <ChipLink icon={ShieldCheck} tone="green" to="/controls">
+          Controles
+        </ChipLink>
         <ChipDisabled icon={QrCode} label="QR Geral" hint="Em breve" />
         <ChipDisabled icon={ImageIcon} label="Logo" hint="Em breve" />
         <Link
@@ -426,7 +448,9 @@ const chipCls: Record<ChipTone, string> = {
 
 function Chip({ icon: Icon, tone, label }: { icon: typeof Users; tone: ChipTone; label: string }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${chipCls[tone]}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${chipCls[tone]}`}
+    >
       <Icon className="h-3 w-3" />
       {label}
     </span>
@@ -508,7 +532,9 @@ function FilterGroup<T extends string>({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{label}:</span>
+      <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+        {label}:
+      </span>
       <div className="flex flex-wrap gap-1.5">
         {options.map((o) => {
           const active = o.v === value;
@@ -517,10 +543,11 @@ function FilterGroup<T extends string>({
               key={o.v}
               type="button"
               onClick={() => onChange(o.v)}
-              className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${active
-                ? "border-primary bg-primary text-primary-foreground shadow-soft"
-                : "border-border bg-card text-foreground hover:border-primary/40"
-                }`}
+              className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                active
+                  ? "border-primary bg-primary text-primary-foreground shadow-soft"
+                  : "border-border bg-card text-foreground hover:border-primary/40"
+              }`}
             >
               {o.l}
             </button>
@@ -551,16 +578,19 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
       if (!flags.realCampaigns) {
         throw new Error(
           "Abertura de campanhas reais desabilitada nesta etapa (DEMO SINTÉTICA). " +
-          "Use a demonstração com dados sintéticos — ver PRODUCTION_READINESS.md.",
+            "Use a demonstração com dados sintéticos — ver PRODUCTION_READINESS.md.",
         );
       }
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       const { data: profile } = await supabase
         .from("profiles")
         .select("organization_id")
         .eq("id", user!.id)
         .maybeSingle();
-      if (!profile?.organization_id) throw new Error("Sua conta ainda não tem organização vinculada.");
+      if (!profile?.organization_id)
+        throw new Error("Sua conta ainda não tem organização vinculada.");
       const { error: insErr } = await supabase.from("cycles").insert({
         organization_id: profile.organization_id,
         name,
@@ -586,7 +616,9 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
       <header className="flex items-start justify-between gap-3">
         <div>
           <h2 className="font-display text-lg font-semibold text-foreground">Nova avaliação</h2>
-          <p className="text-xs text-muted-foreground">Defina o instrumento COPSOQ e a janela de coleta.</p>
+          <p className="text-xs text-muted-foreground">
+            Defina o instrumento COPSOQ e a janela de coleta.
+          </p>
         </div>
         <button
           type="button"
@@ -634,10 +666,11 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
                 type="button"
                 key={opt.v}
                 onClick={() => setInstrument(opt.v)}
-                className={`rounded-xl border px-3 py-2 text-left text-xs font-medium transition ${instrument === opt.v
-                  ? "border-primary bg-primary/10 text-primary"
-                  : "border-border bg-background text-muted-foreground hover:border-primary/40"
-                  }`}
+                className={`rounded-xl border px-3 py-2 text-left text-xs font-medium transition ${
+                  instrument === opt.v
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border bg-background text-muted-foreground hover:border-primary/40"
+                }`}
               >
                 <span className="block font-display text-sm">{opt.l}</span>
                 <span className="block text-[10px] opacity-80">{opt.h}</span>
@@ -647,7 +680,9 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="mb-1.5 block text-xs font-medium uppercase tracking-widest text-muted-foreground">Abre em</span>
+            <span className="mb-1.5 block text-xs font-medium uppercase tracking-widest text-muted-foreground">
+              Abre em
+            </span>
             <input
               type="date"
               value={opensAt}
@@ -656,7 +691,9 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
             />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-xs font-medium uppercase tracking-widest text-muted-foreground">Fecha em</span>
+            <span className="mb-1.5 block text-xs font-medium uppercase tracking-widest text-muted-foreground">
+              Fecha em
+            </span>
             <input
               type="date"
               value={closesAt}
@@ -665,7 +702,9 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
             />
           </label>
         </div>
-        {error && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
+        {error && (
+          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
+        )}
         <button
           type="submit"
           disabled={create.isPending}

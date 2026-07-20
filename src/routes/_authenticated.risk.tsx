@@ -59,10 +59,12 @@ function RiskPage() {
       if (!flags.riskEngine) {
         throw new Error(
           "Motor de classificação de risco desabilitado nesta etapa (DEMO SINTÉTICA). " +
-          "A classificação exige revisão humana contextual — ver PRODUCTION_READINESS.md.",
+            "A classificação exige revisão humana contextual — ver PRODUCTION_READINESS.md.",
         );
       }
-      const { data, error } = await supabase.rpc("compute_cycle_risk", { _cycle_id: selectedCycle });
+      const { data, error } = await supabase.rpc("compute_cycle_risk", {
+        _cycle_id: selectedCycle,
+      });
       if (error) throw error;
       return data;
     },
@@ -73,7 +75,9 @@ function RiskPage() {
     <div className="px-6 py-10 sm:px-10">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">Engine NR-1</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">
+            Engine NR-1
+          </p>
           <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight text-foreground">
             Matriz AIHA 5×5
           </h1>
@@ -121,7 +125,8 @@ function RiskPage() {
           <p className="mt-4 text-sm text-muted-foreground">Carregando…</p>
         ) : !scores || scores.length === 0 ? (
           <p className="mt-4 rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-            Nenhum score ainda. Após coletar ≥ 5 respostas por recorte, clique em “Recalcular risco”.
+            Nenhum score ainda. Após coletar ≥ 5 respostas por recorte, clique em “Recalcular
+            risco”.
           </p>
         ) : (
           <ul className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -184,7 +189,10 @@ function Heatmap({ scores }: { scores: Score[] }) {
                   <div
                     key={`${cell.prob}-${cell.sev}`}
                     className="min-h-20 rounded-xl p-2 text-[10px]"
-                    style={{ background: cellColor(lvl), color: lvl >= 12 ? "white" : "var(--foreground)" }}
+                    style={{
+                      background: cellColor(lvl),
+                      color: lvl >= 12 ? "white" : "var(--foreground)",
+                    }}
                   >
                     <div className="text-right font-display text-sm font-semibold">{lvl}</div>
                     <ul className="mt-1 space-y-0.5">
@@ -234,7 +242,15 @@ function Legend({ color, label }: { color: string; label: string }) {
 
 function RiskChip({ level }: { level: number }) {
   const txt =
-    level <= 4 ? "Trivial" : level <= 8 ? "Tolerável" : level <= 12 ? "Moderado" : level <= 16 ? "Substancial" : "Intolerável";
+    level <= 4
+      ? "Trivial"
+      : level <= 8
+        ? "Tolerável"
+        : level <= 12
+          ? "Moderado"
+          : level <= 16
+            ? "Substancial"
+            : "Intolerável";
   return (
     <span
       className="rounded-full px-2 py-0.5 text-[10px] font-semibold text-white"
@@ -255,7 +271,5 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 function prettyDimension(k: string) {
-  return k
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (s) => s.toUpperCase());
+  return k.replace(/_/g, " ").replace(/\b\w/g, (s) => s.toUpperCase());
 }

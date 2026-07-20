@@ -20,10 +20,22 @@ Nunca invente normas. Quando incerto, diga “preciso verificar no corpus”.
 Trate dados psicossociais com k-anonimato ≥ 5 e LGPD.`;
 
 const SOURCES = [
-  { id: "mte-2026", title: "Guia Oficial MTE 2026 — Avaliação de Riscos Psicossociais", url: "https://www.gov.br/trabalho-e-emprego" },
-  { id: "iso-45003", title: "ISO 45003:2021 — Saúde e segurança psicológicas no trabalho", url: "https://www.iso.org/standard/64283.html" },
+  {
+    id: "mte-2026",
+    title: "Guia Oficial MTE 2026 — Avaliação de Riscos Psicossociais",
+    url: "https://www.gov.br/trabalho-e-emprego",
+  },
+  {
+    id: "iso-45003",
+    title: "ISO 45003:2021 — Saúde e segurança psicológicas no trabalho",
+    url: "https://www.iso.org/standard/64283.html",
+  },
   { id: "copsoq-pt", title: "COPSOQ-Manual Portugal 2013", url: "https://copsoq.pt" },
-  { id: "nr-1", title: "NR-1 — Disposições Gerais e Gerenciamento de Riscos Ocupacionais", url: "https://www.gov.br/trabalho-e-emprego" },
+  {
+    id: "nr-1",
+    title: "NR-1 — Disposições Gerais e Gerenciamento de Riscos Ocupacionais",
+    url: "https://www.gov.br/trabalho-e-emprego",
+  },
 ];
 
 Deno.serve(async (req) => {
@@ -34,10 +46,7 @@ Deno.serve(async (req) => {
     const apiKey = Deno.env.get("LOVABLE_API_KEY");
     if (!apiKey) throw new Error("LOVABLE_API_KEY ausente");
 
-    const fullMessages = [
-      { role: "system", content: SYSTEM_PROMPT },
-      ...messages,
-    ];
+    const fullMessages = [{ role: "system", content: SYSTEM_PROMPT }, ...messages];
 
     const upstream = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -55,16 +64,22 @@ Deno.serve(async (req) => {
     if (!upstream.ok) {
       const text = await upstream.text();
       if (upstream.status === 429) {
-        return new Response(JSON.stringify({ error: "Limite de requisições. Tente em alguns instantes." }), {
-          status: 429,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return new Response(
+          JSON.stringify({ error: "Limite de requisições. Tente em alguns instantes." }),
+          {
+            status: 429,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
+        );
       }
       if (upstream.status === 402) {
-        return new Response(JSON.stringify({ error: "Créditos esgotados. Adicione créditos em Lovable AI." }), {
-          status: 402,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return new Response(
+          JSON.stringify({ error: "Créditos esgotados. Adicione créditos em Lovable AI." }),
+          {
+            status: 402,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
+        );
       }
       throw new Error(`Gateway ${upstream.status}: ${text}`);
     }
@@ -80,9 +95,7 @@ Deno.serve(async (req) => {
             if (done) break;
             controller.enqueue(value);
           }
-          controller.enqueue(
-            enc.encode(`\n\ndata: ${JSON.stringify({ sources: SOURCES })}\n\n`),
-          );
+          controller.enqueue(enc.encode(`\n\ndata: ${JSON.stringify({ sources: SOURCES })}\n\n`));
         } finally {
           controller.close();
         }

@@ -8,8 +8,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       {
-        title:
-          "Instituto Felicidade Para Todos · Execução completa da NR-1 psicossocial",
+        title: "Instituto Felicidade Para Todos · Execução completa da NR-1 psicossocial",
       },
       {
         name: "description",
@@ -50,29 +49,25 @@ const pillars = [
   {
     kicker: "F1 · Diagnóstico",
     title: "COPSOQ II adaptado MTE",
-    body:
-      "Questionários curto, médio e longo com k-anonimato ≥5, multi-idioma e segmentação por unidade, função e turno.",
+    body: "Questionários curto, médio e longo com k-anonimato ≥5, multi-idioma e segmentação por unidade, função e turno.",
     color: "var(--brand-teal)",
   },
   {
     kicker: "F2 · Risco",
     title: "Matriz AIHA 5×5",
-    body:
-      "Motor de score que cruza probabilidade × severidade por dimensão psicossocial e gera nível 1–5 auditável.",
+    body: "Motor de score que cruza probabilidade × severidade por dimensão psicossocial e gera nível 1–5 auditável.",
     color: "var(--brand-pink)",
   },
   {
     kicker: "F3 · Plano de ação",
     title: "Hierarquia de controles",
-    body:
-      "Recomendações por dimensão alinhadas a NR-1, ISO 45003 e Guia MTE 2026, com prazo, responsável e evidência.",
+    body: "Recomendações por dimensão alinhadas a NR-1, ISO 45003 e Guia MTE 2026, com prazo, responsável e evidência.",
     color: "var(--brand-orange)",
   },
   {
     kicker: "F4 · Evidência",
     title: "Fábrica de PDFs",
-    body:
-      "10 documentos auditáveis (DRPS, PGR-NR1, RA-NR1…) com hash de verificação e trilha imutável.",
+    body: "10 documentos auditáveis (DRPS, PGR-NR1, RA-NR1…) com hash de verificação e trilha imutável.",
     color: "var(--brand-green)",
   },
 ];
@@ -144,7 +139,10 @@ const docs = [
 function LandingPage() {
   return (
     <div className="relative min-h-screen overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-80" aria-hidden />
+      <div
+        className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-80"
+        aria-hidden
+      />
       <Header />
       <main className="relative">
         <Hero />
@@ -221,16 +219,17 @@ function Hero() {
 
           <h1 className="mt-6 font-display text-5xl font-semibold leading-[1.04] tracking-tight text-foreground text-balance sm:text-6xl lg:text-[4.25rem]">
             A inteligência viva da{" "}
-            <span className="bg-gradient-brand bg-clip-text text-transparent">
-              saúde mental
-            </span>{" "}
-            no trabalho.
+            <span className="bg-gradient-brand bg-clip-text text-transparent">saúde mental</span> no
+            trabalho.
           </h1>
 
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground text-pretty">
             Do diagnóstico ao plano de ação: o Instituto Felicidade Para Todos oferece uma
-            <strong className="text-foreground"> camada de apoio à gestão de fatores psicossociais</strong> —
-            organiza o diagnóstico, apoia o plano de ação e a documentação, com revisão humana.
+            <strong className="text-foreground">
+              {" "}
+              camada de apoio à gestão de fatores psicossociais
+            </strong>{" "}
+            — organiza o diagnóstico, apoia o plano de ação e a documentação, com revisão humana.
             Demonstração com dados sintéticos; não substitui avaliação, PGR ou laudo.
           </p>
 
@@ -392,9 +391,7 @@ function Pillars() {
               <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
                 {p.kicker}
               </p>
-              <h3 className="mt-2 font-display text-xl font-semibold text-foreground">
-                {p.title}
-              </h3>
+              <h3 className="mt-2 font-display text-xl font-semibold text-foreground">{p.title}</h3>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{p.body}</p>
             </article>
           ))}
@@ -417,14 +414,14 @@ function CrisisPanel() {
               O custo invisível da inação.
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground text-pretty">
-              Quando o sofrimento não é medido, ele vira custo silencioso. Dados verificados
-              de OMS, OIT, Gallup e Oxford — atualizados e contextualizados para a realidade
-              brasileira da NR-1.
+              Quando o sofrimento não é medido, ele vira custo silencioso. Dados verificados de OMS,
+              OIT, Gallup e Oxford — atualizados e contextualizados para a realidade brasileira da
+              NR-1.
             </p>
           </div>
           <div className="rounded-full border border-border bg-card/80 px-4 py-2 text-xs font-medium text-muted-foreground backdrop-blur">
-            Apenas <strong className="text-foreground">23%</strong> dos trabalhadores globais
-            estão engajados — Gallup, 2023
+            Apenas <strong className="text-foreground">23%</strong> dos trabalhadores globais estão
+            engajados — Gallup, 2023
           </div>
         </div>
 
@@ -436,22 +433,19 @@ function CrisisPanel() {
             >
               <div className="flex items-center justify-between">
                 <span
-                  className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest ${c.badge === "REGULATÓRIO"
-                    ? "bg-destructive/10 text-destructive"
-                    : c.badge === "FONTE PRIMÁRIA"
-                      ? "bg-primary/10 text-primary"
-                      : "bg-accent text-accent-foreground"
-                    }`}
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest ${
+                    c.badge === "REGULATÓRIO"
+                      ? "bg-destructive/10 text-destructive"
+                      : c.badge === "FONTE PRIMÁRIA"
+                        ? "bg-primary/10 text-primary"
+                        : "bg-accent text-accent-foreground"
+                  }`}
                 >
                   {c.badge}
                 </span>
                 <span className="text-[11px] text-muted-foreground">
                   Confiança:{" "}
-                  <strong
-                    className={
-                      c.confidence === "Alta" ? "text-success" : "text-warning"
-                    }
-                  >
+                  <strong className={c.confidence === "Alta" ? "text-success" : "text-warning"}>
                     {c.confidence}
                   </strong>
                 </span>
@@ -486,8 +480,8 @@ function CrisisPanel() {
         </div>
 
         <p className="mt-10 text-center font-display text-lg italic text-muted-foreground">
-          "Cuidar de saúde mental deixou de ser opcional." — com base em evidências
-          verificadas e contextualizadas.
+          "Cuidar de saúde mental deixou de ser opcional." — com base em evidências verificadas e
+          contextualizadas.
         </p>
       </div>
     </section>
@@ -546,17 +540,64 @@ function Calculator() {
               Quantifique o custo da inação.
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground">
-              Projete o impacto financeiro e o ROI de investir em bem-estar com base em
-              benchmarks de OMS, Gallup e Oxford. Defaults = valores de referência.
+              Projete o impacto financeiro e o ROI de investir em bem-estar com base em benchmarks
+              de OMS, Gallup e Oxford. Defaults = valores de referência.
             </p>
 
             <div className="mt-8 grid gap-5 sm:grid-cols-2">
-              <Field label="Colaboradores" value={employees} onChange={setEmployees} min={10} max={50000} step={10} />
-              <Field label="Salário médio (R$/mês)" value={salary} onChange={setSalary} min={1500} max={50000} step={500} prefix="R$ " />
-              <Field label="Turnover anual (%)" value={turnover} onChange={setTurnover} min={0} max={60} step={1} suffix="%" />
-              <Field label="Absenteísmo (%)" value={absenteeism} onChange={setAbsenteeism} min={0} max={30} step={1} suffix="%" />
-              <Field label="Presenteísmo (%)" value={presenteeism} onChange={setPresenteeism} min={0} max={40} step={1} suffix="%" />
-              <Field label="Perda de produtividade (%)" value={productivity} onChange={setProductivity} min={0} max={40} step={1} suffix="%" />
+              <Field
+                label="Colaboradores"
+                value={employees}
+                onChange={setEmployees}
+                min={10}
+                max={50000}
+                step={10}
+              />
+              <Field
+                label="Salário médio (R$/mês)"
+                value={salary}
+                onChange={setSalary}
+                min={1500}
+                max={50000}
+                step={500}
+                prefix="R$ "
+              />
+              <Field
+                label="Turnover anual (%)"
+                value={turnover}
+                onChange={setTurnover}
+                min={0}
+                max={60}
+                step={1}
+                suffix="%"
+              />
+              <Field
+                label="Absenteísmo (%)"
+                value={absenteeism}
+                onChange={setAbsenteeism}
+                min={0}
+                max={30}
+                step={1}
+                suffix="%"
+              />
+              <Field
+                label="Presenteísmo (%)"
+                value={presenteeism}
+                onChange={setPresenteeism}
+                min={0}
+                max={40}
+                step={1}
+                suffix="%"
+              />
+              <Field
+                label="Perda de produtividade (%)"
+                value={productivity}
+                onChange={setProductivity}
+                min={0}
+                max={40}
+                step={1}
+                suffix="%"
+              />
             </div>
           </div>
 
@@ -611,8 +652,8 @@ function Calculator() {
                 {fmt(calc.total * 0.3)}
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                economia projetada com programa NR-1 estruturado em 12 meses (premissa
-                conservadora de 30% de redução).
+                economia projetada com programa NR-1 estruturado em 12 meses (premissa conservadora
+                de 30% de redução).
               </p>
             </div>
 
@@ -672,7 +713,10 @@ function Field({
 
 function Science() {
   const items = [
-    { t: "COPSOQ II", d: "Validação Portugal 2013 — instrumento internacional para riscos psicossociais." },
+    {
+      t: "COPSOQ II",
+      d: "Validação Portugal 2013 — instrumento internacional para riscos psicossociais.",
+    },
     { t: "ISO 45003", d: "Diretrizes para saúde psicológica e segurança no trabalho." },
     { t: "AIHA 5×5", d: "Matriz de probabilidade × severidade para classificação de risco." },
     { t: "Guia MTE 2026", d: "Marco regulatório brasileiro comentado, base normativa da NR-1." },
@@ -688,9 +732,9 @@ function Science() {
             Cientificamente ancorada — não inspirada.
           </h2>
           <p className="mt-4 text-base leading-relaxed text-muted-foreground text-pretty">
-            Cada métrica, intervenção e recomendação parte de instrumentos validados por
-            décadas de pesquisa. Sem achismo, sem moda corporativa — só evidência traduzida
-            em ação executável dentro do PGR.
+            Cada métrica, intervenção e recomendação parte de instrumentos validados por décadas de
+            pesquisa. Sem achismo, sem moda corporativa — só evidência traduzida em ação executável
+            dentro do PGR.
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -712,7 +756,11 @@ function Science() {
 function Methodology() {
   const steps = [
     { n: "01", t: "Diagnóstico", d: "Coleta COPSOQ II com k-anonimato e segmentação por unidade." },
-    { n: "02", t: "Análise", d: "Score AIHA 5×5 por dimensão e cruzamento com indicadores de saúde." },
+    {
+      n: "02",
+      t: "Análise",
+      d: "Score AIHA 5×5 por dimensão e cruzamento com indicadores de saúde.",
+    },
     { n: "03", t: "Plano", d: "Recomendações por hierarquia de controles ISO 45003 + NR-1." },
     { n: "04", t: "Evidência", d: "PDFs auditáveis com hash, versão e responsável." },
     { n: "05", t: "Reavaliação", d: "Ciclos contínuos com comparativos longitudinais." },
@@ -733,12 +781,8 @@ function Methodology() {
               key={s.n}
               className="relative rounded-2xl border border-border/60 bg-background/70 p-5 backdrop-blur"
             >
-              <span className="font-display text-3xl font-semibold text-primary/40">
-                {s.n}
-              </span>
-              <h4 className="mt-3 font-display text-lg font-semibold text-foreground">
-                {s.t}
-              </h4>
+              <span className="font-display text-3xl font-semibold text-primary/40">{s.n}</span>
+              <h4 className="mt-3 font-display text-lg font-semibold text-foreground">{s.t}</h4>
               <p className="mt-2 text-sm text-muted-foreground">{s.d}</p>
               {i < steps.length - 1 && (
                 <span
@@ -803,8 +847,8 @@ function Estrategia() {
               <div className="max-w-[90%] rounded-2xl rounded-tl-sm bg-background text-foreground px-4 py-3 shadow-soft">
                 <p>
                   <strong>Direto:</strong> use ≥5 respondentes por recorte para garantir
-                  k-anonimato. Para Recife (124 trabalhadores), recomenda-se censo com meta
-                  de 80% de adesão.
+                  k-anonimato. Para Recife (124 trabalhadores), recomenda-se censo com meta de 80%
+                  de adesão.
                 </p>
                 <p className="mt-2 opacity-90">
                   <strong>Fundamento:</strong> Guia MTE 2026 §4.3 + COPSOQ Portugal 2013, cap. 5.
@@ -899,12 +943,18 @@ function Footer() {
             className="h-12 w-auto"
           />
           <p className="mt-3 text-sm text-muted-foreground">
-            Pesquisa, formação e tecnologia para a saúde mental no trabalho. Inovação,
-            bem-estar e sustentabilidade.
+            Pesquisa, formação e tecnologia para a saúde mental no trabalho. Inovação, bem-estar e
+            sustentabilidade.
           </p>
         </div>
-        <FooterCol title="Plataforma" links={["Visão geral", "Sra. EstratégIA", "Dashboards", "Documentos"]} />
-        <FooterCol title="Conformidade" links={["NR-1 / MTE 2026", "ISO 45003", "COPSOQ II", "LGPD"]} />
+        <FooterCol
+          title="Plataforma"
+          links={["Visão geral", "Sra. EstratégIA", "Dashboards", "Documentos"]}
+        />
+        <FooterCol
+          title="Conformidade"
+          links={["NR-1 / MTE 2026", "ISO 45003", "COPSOQ II", "LGPD"]}
+        />
         <FooterCol title="Instituto" links={["Manifesto", "Pesquisa FIB", "Imprensa", "Contato"]} />
       </div>
       <div className="border-t border-border">
@@ -920,9 +970,7 @@ function Footer() {
 function FooterCol({ title, links }: { title: string; links: string[] }) {
   return (
     <div>
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-foreground">
-        {title}
-      </p>
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-foreground">{title}</p>
       <ul className="mt-3 space-y-2">
         {links.map((l) => (
           <li key={l}>
@@ -949,16 +997,12 @@ function SectionHeader({
 }) {
   return (
     <div className={align === "center" ? "mx-auto max-w-3xl text-center" : "max-w-2xl"}>
-      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">
-        {kicker}
-      </p>
+      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">{kicker}</p>
       <h2 className="mt-3 font-display text-4xl font-semibold leading-tight tracking-tight text-foreground text-balance sm:text-5xl">
         {title}
       </h2>
       {lead && (
-        <p className="mt-4 text-base leading-relaxed text-muted-foreground text-pretty">
-          {lead}
-        </p>
+        <p className="mt-4 text-base leading-relaxed text-muted-foreground text-pretty">{lead}</p>
       )}
     </div>
   );

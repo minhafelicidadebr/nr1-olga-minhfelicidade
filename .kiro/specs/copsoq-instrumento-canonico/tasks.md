@@ -85,7 +85,7 @@ flowchart TD
     - **Property 3: Rejeição de reuso de conteúdo do instrumento de demonstração**
     - **Validates: Requirements 2.2**
   - [~] 2.3 Implementar verificação de texto de item vazio ou no padrão
-        autogerado `"{label}: {help}"` da dimensão correspondente
+    autogerado `"{label}: {help}"` da dimensão correspondente
     - _Requirements: 2.3_
   - [ ]* 2.4 Escrever teste de propriedade para a verificação de texto de item
     - **Property 4: Rejeição de texto de item vazio ou no padrão autogerado de demo**
@@ -119,8 +119,8 @@ flowchart TD
         solicitada
     - _Requirements: 1.1, 1.2, 1.4, 2.2, 2.3, 2.4, 3.1, 3.3, 3.4, 3.5_
   - [ ]* 4.6 Escrever testes unitários de `assertStatusTransitionAllowed`
-        cobrindo cada transição (`draft→in_review`, `in_review→production_approved`)
-        com exemplos concretos de sucesso e falha
+    cobrindo cada transição (`draft→in_review`, `in_review→production_approved`)
+    com exemplos concretos de sucesso e falha
     - _Requirements: 1.4, 3.1_
 
 - [x] 5. Checkpoint — Ensure all tests pass, ask the user if questions arise.
@@ -142,8 +142,8 @@ flowchart TD
     - **Property 10: Gate de campanha real é function de status e da flag, para qualquer versão**
     - **Validates: Requirements 5.5, 7.1, 7.2**
   - [ ]* 6.5 Escrever teste de regressão dedicado: `DEMO_INSTRUMENT`
-        permanece inelegível para `assertUsableForRealCampaign` e
-        `assertVersionUsableForRealCampaign` independentemente da flag
+    permanece inelegível para `assertUsableForRealCampaign` e
+    `assertVersionUsableForRealCampaign` independentemente da flag
     - _Requirements: 7.5_
 
 - [ ] 7. Implementar builder de changelog de aprovação e transição de versões
@@ -177,9 +177,9 @@ flowchart TD
         `public.instrument_version_status(_version_id uuid) RETURNS instrument_status`
     - _Requirements: 7.4_
   - [ ]* 9.4 Escrever teste de integração comparando o resultado de
-        `instrument_version_item_ids` com `manifest.items.map(i => i.id)`
-        para uma versão de instrumento sintética inserida via fixture de
-        teste
+    `instrument_version_item_ids` com `manifest.items.map(i => i.id)`
+    para uma versão de instrumento sintética inserida via fixture de
+    teste
     - _Requirements: 4.4_
 
 - [ ] 10. Estender `submit_response` com resolução de whitelist governada e fallback legado
@@ -192,11 +192,11 @@ flowchart TD
         comportamento legado (enum `cycle_instrument` + whitelist hardcoded)
     - _Requirements: 7.3, 7.4_
   - [ ]* 10.2 Escrever testes de integração para `submit_response`: (a)
-        payload com chaves pertencentes à whitelist governada é aceito, (b)
-        payload com chave fora da whitelist é rejeitado, (c) submissão após
-        o status da versão vinculada mudar para `"retired"` é rejeitada, (d)
-        ciclos legados (`instrument_version_id NULL`) continuam aceitos
-        exatamente como hoje
+    payload com chaves pertencentes à whitelist governada é aceito, (b)
+    payload com chave fora da whitelist é rejeitado, (c) submissão após
+    o status da versão vinculada mudar para `"retired"` é rejeitada, (d)
+    ciclos legados (`instrument_version_id NULL`) continuam aceitos
+    exatamente como hoje
     - _Requirements: 7.3, 7.4_
 
 - [ ] 11. Estender `invitation_lookup` para expor o binding de instrumento
@@ -205,9 +205,9 @@ flowchart TD
         nenhum campo existente
     - _Requirements: 5.1_
   - [ ]* 11.2 Escrever teste de integração confirmando que
-        `invitation_lookup` retorna `instrument_version_id` (nulo para
-        ciclos legados, preenchido para ciclos vinculados) mantendo todos os
-        campos já retornados hoje
+    `invitation_lookup` retorna `instrument_version_id` (nulo para
+    ciclos legados, preenchido para ciclos vinculados) mantendo todos os
+    campos já retornados hoje
     - _Requirements: 5.1_
 
 - [ ] 12. Checkpoint — Ensure all tests pass, ask the user if questions arise.

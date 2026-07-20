@@ -34,7 +34,6 @@ function emit(level: LogLevel, message: string, fields?: LogFields) {
     ...(fields ? (redact(fields) as LogFields) : {}),
   };
   const line = JSON.stringify(entry);
-  // eslint-disable-next-line no-console
   if (level === "error") console.error(line);
   else if (level === "warn") console.warn(line);
   else console.log(line);

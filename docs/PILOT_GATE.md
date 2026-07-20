@@ -31,29 +31,34 @@ Saída não-zero **bloqueia** o piloto.
 Checklist de revisão obrigatória antes do piloto (marque manualmente):
 
 ### Ciência
+
 - [ ] Instrumento usado no piloto está `production_approved` no Instrument Registry
       (o `demo_percepcao_v1` **não** serve para piloto real).
 - [ ] Golden tests de scoring 100% verdes; paridade UI ↔ manifesto ↔ relatório.
 - [ ] Licença/fonte e revisão científica independente registradas.
 
 ### Privacidade e segurança
+
 - [ ] Threat model de anti-correlação revisado.
 - [ ] Teste de tenant/RLS verde; teste de correlação; fuzz de payload.
 - [ ] Consentimento versionado ativo; termos/privacidade aprovados juridicamente.
 - [ ] `.env` fora do versionamento; credenciais rotacionadas.
 
 ### Risco (NR-1)
+
 - [ ] Contextual Risk Review obrigatória; nenhum laudo automático.
 - [ ] Critérios versionados; revisão independente; AEP/AET com trigger definido.
 - [ ] Documentos com status/responsável/limitações; "não substitui PGR".
 
 ### Operação
+
 - [ ] Observabilidade (logs estruturados, métricas) instrumentada nos fluxos críticos.
 - [ ] Runbook publicado; on-call definido; RPO/RTO acordados e game day feito.
 - [ ] Rollback testado; kill switches (flags) validados.
 - [ ] Suporte, export e termination testados.
 
 ### Escopo do piloto
+
 - [ ] 1–3 design partners; poucos estabelecimentos.
 - [ ] Consentimento dos stakeholders; escopo e comunicação definidos.
 - [ ] Review board e QBR agendados; decisão formal de go/no-go registrada.

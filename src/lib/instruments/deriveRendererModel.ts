@@ -20,9 +20,9 @@ export type RendererDimension = { key: string; label: string; help: string };
 export type RendererScalePoint = { v: number; l: string };
 
 export type RendererModel = {
-    dimensions: RendererDimension[];
-    invertedKeys: Set<string>;
-    scale: RendererScalePoint[];
+  dimensions: RendererDimension[];
+  invertedKeys: Set<string>;
+  scale: RendererScalePoint[];
 };
 
 /**
@@ -39,10 +39,10 @@ export type RendererModel = {
  * precisará ser revisada.
  */
 export function deriveRendererModel(manifest: InstrumentManifest): RendererModel {
-    const dimensions = manifest.dimensions.map((d) => ({ key: d.key, label: d.label, help: d.help }));
-    const invertedKeys = new Set(
-        manifest.dimensions.filter((d) => d.polarity === "negative").map((d) => d.key),
-    );
-    const scale = (manifest.scales[0]?.points ?? []).map((p) => ({ v: p.value, l: p.label }));
-    return { dimensions, invertedKeys, scale };
+  const dimensions = manifest.dimensions.map((d) => ({ key: d.key, label: d.label, help: d.help }));
+  const invertedKeys = new Set(
+    manifest.dimensions.filter((d) => d.polarity === "negative").map((d) => d.key),
+  );
+  const scale = (manifest.scales[0]?.points ?? []).map((p) => ({ v: p.value, l: p.label }));
+  return { dimensions, invertedKeys, scale };
 }

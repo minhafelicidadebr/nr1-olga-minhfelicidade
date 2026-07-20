@@ -32,23 +32,25 @@ export const Route = createFileRoute("/_authenticated/controls")({
 });
 
 const TONE: Record<string, { ring: string; dot: string; text: string }> = {
-  primary:   { ring: "ring-primary/30",   dot: "bg-primary",           text: "text-primary" },
-  info:      { ring: "ring-info/30",      dot: "bg-info",              text: "text-info" },
-  success:   { ring: "ring-success/30",   dot: "bg-success",           text: "text-success" },
-  warning:   { ring: "ring-warning/30",   dot: "bg-warning",           text: "text-warning" },
-  secondary: { ring: "ring-secondary",    dot: "bg-foreground/60",     text: "text-foreground" },
-  muted:     { ring: "ring-border",       dot: "bg-muted-foreground",  text: "text-muted-foreground" },
+  primary: { ring: "ring-primary/30", dot: "bg-primary", text: "text-primary" },
+  info: { ring: "ring-info/30", dot: "bg-info", text: "text-info" },
+  success: { ring: "ring-success/30", dot: "bg-success", text: "text-success" },
+  warning: { ring: "ring-warning/30", dot: "bg-warning", text: "text-warning" },
+  secondary: { ring: "ring-secondary", dot: "bg-foreground/60", text: "text-foreground" },
+  muted: { ring: "ring-border", dot: "bg-muted-foreground", text: "text-muted-foreground" },
 };
 
 function ControlsPage() {
   const qc = useQueryClient();
   const audit = useServerFn(recordAuditEvent);
 
-
   const catalog = useQuery({
     queryKey: ["control_catalog"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("control_catalog").select("*").order("sort_order");
+      const { data, error } = await supabase
+        .from("control_catalog")
+        .select("*")
+        .order("sort_order");
       if (error) throw error;
       return data as CatalogControl[];
     },
@@ -79,7 +81,10 @@ function ControlsPage() {
 
   // Currently adopted (server truth)
   const serverAdoptedKeys = useMemo(
-    () => new Set((adopted.data ?? []).filter((c) => c.control_key).map((c) => c.control_key as string)),
+    () =>
+      new Set(
+        (adopted.data ?? []).filter((c) => c.control_key).map((c) => c.control_key as string),
+      ),
     [adopted.data],
   );
 
@@ -93,9 +98,13 @@ function ControlsPage() {
 
   // Collapsed sections
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  const toggleCollapse = (k: string) => setCollapsed((s) => {
-    const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n;
-  });
+  const toggleCollapse = (k: string) =>
+    setCollapsed((s) => {
+      const n = new Set(s);
+      if (n.has(k)) n.delete(k);
+      else n.add(k);
+      return n;
+    });
 
   // Group catalog
   const grouped = useMemo(() => {
@@ -122,10 +131,16 @@ function ControlsPage() {
   const pendingCount = toAdd.length + toRemove.length + pendingCustom.length;
 
   async function getOrg() {
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     const { data: profile } = await supabase
-      .from("profiles").select("organization_id").eq("id", user!.id).maybeSingle();
-    if (!profile?.organization_id) throw new Error("Sua conta não está vinculada a uma organização.");
+      .from("profiles")
+      .select("organization_id")
+      .eq("id", user!.id)
+      .maybeSingle();
+    if (!profile?.organization_id)
+      throw new Error("Sua conta não está vinculada a uma organização.");
     return { orgId: profile.organization_id as string, userId: user!.id };
   }
 
@@ -183,20 +198,24 @@ function ControlsPage() {
             payload: { added: toAdd, removed: toRemove, custom_added: pendingCustom },
           },
         });
-      } catch { /* audit non-fatal */ }
+      } catch {
+        /* audit non-fatal */
+      }
       setPendingCustom([]);
       toast.success("Controles atualizados · registrado na trilha forense");
     },
     onError: (e: Error) => toast.error(e.message ?? "Falha ao salvar"),
   });
 
-
   const removeCustom = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("org_controls").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { invalidateAll(); toast.success("Removido"); },
+    onSuccess: () => {
+      invalidateAll();
+      toast.success("Removido");
+    },
   });
 
   const resetChanges = () => {
@@ -206,7 +225,12 @@ function ControlsPage() {
   };
 
   const toggleKey = (k: string) =>
-    setSelected((s) => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; });
+    setSelected((s) => {
+      const n = new Set(s);
+      if (n.has(k)) n.delete(k);
+      else n.add(k);
+      return n;
+    });
 
   const addPendingCustom = () => {
     const v = customInput.trim();
@@ -229,13 +253,22 @@ function ControlsPage() {
               Controles Implantados
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Marque os controles psicossociais já adotados pela sua organização. As alterações só são gravadas ao clicar em <span className="font-semibold text-foreground">Salvar</span>.
+              Marque os controles psicossociais já adotados pela sua organização. As alterações só
+              são gravadas ao clicar em{" "}
+              <span className="font-semibold text-foreground">Salvar</span>.
             </p>
           </div>
           <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-2 shadow-soft">
             <div className="text-right">
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Adotados</p>
-              <p className="font-display text-2xl font-semibold text-foreground">{totalAdopted}<span className="text-sm text-muted-foreground">/{totalCatalog + customAdopted.length}</span></p>
+              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                Adotados
+              </p>
+              <p className="font-display text-2xl font-semibold text-foreground">
+                {totalAdopted}
+                <span className="text-sm text-muted-foreground">
+                  /{totalCatalog + customAdopted.length}
+                </span>
+              </p>
             </div>
           </div>
         </div>
@@ -249,9 +282,14 @@ function ControlsPage() {
         <div className="text-sm">
           <p className="font-display font-semibold text-success">Como funciona</p>
           <ul className="mt-1 space-y-0.5 text-muted-foreground">
-            <li>• Selecione todos os controles psicossociais que já estão implementados na sua organização.</li>
+            <li>
+              • Selecione todos os controles psicossociais que já estão implementados na sua
+              organização.
+            </li>
             <li>• Adicione controles personalizados que não estão listados no catálogo padrão.</li>
-            <li>• As mudanças alimentam o cálculo de risco residual e o índice de maturidade NR-1.</li>
+            <li>
+              • As mudanças alimentam o cálculo de risco residual e o índice de maturidade NR-1.
+            </li>
           </ul>
         </div>
       </section>
@@ -283,15 +321,21 @@ function ControlsPage() {
                   <div className="flex items-center gap-3">
                     <span className={`h-2.5 w-2.5 rounded-full ${tone.dot}`} aria-hidden />
                     <div>
-                      <h2 className="font-display text-base font-semibold text-foreground">{cat.label}</h2>
+                      <h2 className="font-display text-base font-semibold text-foreground">
+                        {cat.label}
+                      </h2>
                       <p className="text-xs text-muted-foreground">{cat.hint}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className={`rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold ${tone.text}`}>
+                    <span
+                      className={`rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold ${tone.text}`}
+                    >
                       {adoptedInCat}/{items.length}
                     </span>
-                    <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${isCollapsed ? "" : "rotate-180"}`} />
+                    <ChevronDown
+                      className={`h-4 w-4 text-muted-foreground transition-transform ${isCollapsed ? "" : "rotate-180"}`}
+                    />
                   </div>
                 </button>
 
@@ -349,7 +393,9 @@ function ControlsPage() {
           {/* Custom controls */}
           <section className="overflow-hidden rounded-2xl border border-dashed border-primary/40 bg-gradient-to-br from-primary/5 to-card shadow-soft">
             <header className="border-b border-border px-5 py-4">
-              <h2 className="font-display text-base font-semibold text-foreground">Controles Personalizados</h2>
+              <h2 className="font-display text-base font-semibold text-foreground">
+                Controles Personalizados
+              </h2>
               <p className="text-xs text-muted-foreground">
                 Adicione controles específicos da sua organização que não estão listados acima.
               </p>
@@ -360,7 +406,12 @@ function ControlsPage() {
                 <input
                   value={customInput}
                   onChange={(e) => setCustomInput(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addPendingCustom(); } }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addPendingCustom();
+                    }
+                  }}
                   placeholder="Ex.: Programa Cuidar — voluntariado interno"
                   className="flex-1 rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/15"
                 />
@@ -381,7 +432,10 @@ function ControlsPage() {
                   </p>
                   <ul className="space-y-1.5">
                     {pendingCustom.map((label, i) => (
-                      <li key={i} className="flex items-center justify-between gap-2 rounded-lg border border-warning/30 bg-warning/5 px-3 py-2 text-sm">
+                      <li
+                        key={i}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-warning/30 bg-warning/5 px-3 py-2 text-sm"
+                      >
                         <span className="font-medium text-foreground">{label}</span>
                         <button
                           onClick={() => setPendingCustom((p) => p.filter((_, idx) => idx !== i))}
@@ -403,8 +457,13 @@ function ControlsPage() {
                   </p>
                   <ul className="divide-y divide-border rounded-xl border border-border bg-background">
                     {customAdopted.map((c) => (
-                      <li key={c.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
-                        <span className="font-display text-sm font-medium text-foreground">{c.custom_label}</span>
+                      <li
+                        key={c.id}
+                        className="flex items-center justify-between gap-3 px-3 py-2.5"
+                      >
+                        <span className="font-display text-sm font-medium text-foreground">
+                          {c.custom_label}
+                        </span>
                         <button
                           onClick={() => removeCustom.mutate(c.id)}
                           className="rounded-full border border-border p-1.5 text-muted-foreground transition hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
@@ -430,10 +489,26 @@ function ControlsPage() {
               <>Nenhuma alteração pendente.</>
             ) : (
               <>
-                <span className="font-semibold text-foreground">{pendingCount}</span> alteração(ões) pendente(s)
-                {toAdd.length > 0 && <> · <span className="text-success">+{toAdd.length}</span></>}
-                {toRemove.length > 0 && <> · <span className="text-destructive">−{toRemove.length}</span></>}
-                {pendingCustom.length > 0 && <> · <span className="text-warning">✱{pendingCustom.length}</span></>}
+                <span className="font-semibold text-foreground">{pendingCount}</span> alteração(ões)
+                pendente(s)
+                {toAdd.length > 0 && (
+                  <>
+                    {" "}
+                    · <span className="text-success">+{toAdd.length}</span>
+                  </>
+                )}
+                {toRemove.length > 0 && (
+                  <>
+                    {" "}
+                    · <span className="text-destructive">−{toRemove.length}</span>
+                  </>
+                )}
+                {pendingCustom.length > 0 && (
+                  <>
+                    {" "}
+                    · <span className="text-warning">✱{pendingCustom.length}</span>
+                  </>
+                )}
               </>
             )}
           </p>
@@ -450,7 +525,11 @@ function ControlsPage() {
               disabled={pendingCount === 0 || save.isPending}
               className="inline-flex items-center gap-1.5 rounded-full bg-gradient-primary px-6 py-2 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 disabled:opacity-50"
             >
-              {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+              {save.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Check className="h-4 w-4" />
+              )}
               Salvar ({pendingCount})
             </button>
           </div>
@@ -472,15 +551,24 @@ function SkeletonGrid() {
   );
 }
 
-function DivergencePanel({ divergences, loading }: { divergences: Divergence[]; loading: boolean }) {
-  if (loading) return <div className="h-16 animate-pulse rounded-2xl border border-border bg-card/60" />;
+function DivergencePanel({
+  divergences,
+  loading,
+}: {
+  divergences: Divergence[];
+  loading: boolean;
+}) {
+  if (loading)
+    return <div className="h-16 animate-pulse rounded-2xl border border-border bg-card/60" />;
   if (divergences.length === 0) {
     return (
       <div className="flex items-start gap-3 rounded-2xl border border-success/30 bg-success/5 p-4">
         <ShieldCheck className="mt-0.5 h-5 w-5 text-success" />
         <div className="text-sm">
           <p className="font-semibold text-success">Sem divergências detectadas</p>
-          <p className="text-muted-foreground">Nenhum controle declarado conflita com risco crítico no último ciclo fechado.</p>
+          <p className="text-muted-foreground">
+            Nenhum controle declarado conflita com risco crítico no último ciclo fechado.
+          </p>
         </div>
       </div>
     );
@@ -523,7 +611,10 @@ function DivergencePanel({ divergences, loading }: { divergences: Divergence[]; 
             <p className="text-[11px] text-muted-foreground">Ciclo: {list[0].cycle_name}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {list.map((d, i) => (
-                <span key={i} className="rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-medium text-destructive">
+                <span
+                  key={i}
+                  className="rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-medium text-destructive"
+                >
                   {d.dimension.replace(/_/g, " ")} · escore {Number(d.mean_score).toFixed(0)}
                 </span>
               ))}

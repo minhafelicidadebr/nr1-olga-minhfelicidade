@@ -24,9 +24,9 @@ import { computeReleaseHash } from "./releaseHash";
  * diferente de "draft". Ref.: Requirement 1.1, 1.2.
  */
 export const DEMO_LICENSE_PLACEHOLDERS = {
-    holder: DEMO_INSTRUMENT.license.holder,
-    source: DEMO_INSTRUMENT.license.source,
-    name: DEMO_INSTRUMENT.license.name,
+  holder: DEMO_INSTRUMENT.license.holder,
+  source: DEMO_INSTRUMENT.license.source,
+  name: DEMO_INSTRUMENT.license.name,
 } as const;
 
 /**
@@ -45,13 +45,13 @@ export const NON_SCIENTIFIC_ROLES = ["admin", "manager", "owner", "viewer", "dpo
  * `assertUsableForRealCampaign` existente em `registry.ts`.
  */
 export class GovernanceViolation extends Error {
-    constructor(
-        message: string,
-        public readonly code: string,
-    ) {
-        super(message);
-        this.name = "GovernanceViolation";
-    }
+  constructor(
+    message: string,
+    public readonly code: string,
+  ) {
+    super(message);
+    this.name = "GovernanceViolation";
+  }
 }
 
 /**
@@ -60,12 +60,12 @@ export class GovernanceViolation extends Error {
  * heurística ambígua. Ref.: Requirement 1.1.
  */
 export function isCopsoqIIManifest(manifest: InstrumentManifest): boolean {
-    return manifest.code.startsWith("copsoq_ii_");
+  return manifest.code.startsWith("copsoq_ii_");
 }
 
 /** `true` quando o valor é vazio ou contém apenas espaços em branco. */
 function isBlank(value: string): boolean {
-    return value.trim().length === 0;
+  return value.trim().length === 0;
 }
 
 /**
@@ -85,25 +85,28 @@ function isBlank(value: string): boolean {
  *   temporariamente.
  */
 export function assertLicenseEvidence(manifest: InstrumentManifest): void {
-    if (!isCopsoqIIManifest(manifest)) return;
+  if (!isCopsoqIIManifest(manifest)) return;
 
-    const { name, holder, source } = manifest.license;
+  const { name, holder, source } = manifest.license;
 
-    if (isBlank(name) || isBlank(holder) || isBlank(source)) {
-        throw new GovernanceViolation(
-            `COPSOQ II manifest "${manifest.code}" must have non-empty license.name, license.holder and license.source`,
-            "license_missing",
-        );
+  if (isBlank(name) || isBlank(holder) || isBlank(source)) {
+    throw new GovernanceViolation(
+      `COPSOQ II manifest "${manifest.code}" must have non-empty license.name, license.holder and license.source`,
+      "license_missing",
+    );
+  }
+
+  if (manifest.status !== "draft") {
+    if (
+      holder === DEMO_LICENSE_PLACEHOLDERS.holder ||
+      source === DEMO_LICENSE_PLACEHOLDERS.source
+    ) {
+      throw new GovernanceViolation(
+        `COPSOQ II manifest "${manifest.code}" must not reuse DEMO_INSTRUMENT license placeholder values once status is "${manifest.status}"`,
+        "license_placeholder_reused",
+      );
     }
-
-    if (manifest.status !== "draft") {
-        if (holder === DEMO_LICENSE_PLACEHOLDERS.holder || source === DEMO_LICENSE_PLACEHOLDERS.source) {
-            throw new GovernanceViolation(
-                `COPSOQ II manifest "${manifest.code}" must not reuse DEMO_INSTRUMENT license placeholder values once status is "${manifest.status}"`,
-                "license_placeholder_reused",
-            );
-        }
-    }
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -143,15 +146,15 @@ const ANY_DIGIT_PATTERN = /\d/;
  * para valores vazios/ausentes ou texto puramente descritivo genérico.
  */
 function containsLicenseDocumentIdentifier(value: string | undefined): boolean {
-    if (!value) return false;
-    const trimmed = value.trim();
-    if (trimmed.length === 0) return false;
+  if (!value) return false;
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return false;
 
-    if (URL_LIKE_PATTERN.test(trimmed)) return true;
-    if (REFERENCE_NUMBER_PATTERN.test(trimmed)) return true;
-    if (DOCUMENT_KEYWORD_PATTERN.test(trimmed) && ANY_DIGIT_PATTERN.test(trimmed)) return true;
+  if (URL_LIKE_PATTERN.test(trimmed)) return true;
+  if (REFERENCE_NUMBER_PATTERN.test(trimmed)) return true;
+  if (DOCUMENT_KEYWORD_PATTERN.test(trimmed) && ANY_DIGIT_PATTERN.test(trimmed)) return true;
 
-    return false;
+  return false;
 }
 
 /**
@@ -165,17 +168,17 @@ function containsLicenseDocumentIdentifier(value: string | undefined): boolean {
  * não lança.
  */
 export function assertLicenseIdentifierForReview(manifest: InstrumentManifest): void {
-    if (!isCopsoqIIManifest(manifest)) return;
+  if (!isCopsoqIIManifest(manifest)) return;
 
-    const { url, source } = manifest.license;
-    if (containsLicenseDocumentIdentifier(url) || containsLicenseDocumentIdentifier(source)) {
-        return;
-    }
+  const { url, source } = manifest.license;
+  if (containsLicenseDocumentIdentifier(url) || containsLicenseDocumentIdentifier(source)) {
+    return;
+  }
 
-    throw new GovernanceViolation(
-        `COPSOQ II manifest "${manifest.code}" must reference a license document identifier (license.url or license.source) to transition from "draft" to "in_review"`,
-        "license_identifier_missing",
-    );
+  throw new GovernanceViolation(
+    `COPSOQ II manifest "${manifest.code}" must reference a license document identifier (license.url or license.source) to transition from "draft" to "in_review"`,
+    "license_identifier_missing",
+  );
 }
 
 /**
@@ -183,8 +186,8 @@ export function assertLicenseIdentifierForReview(manifest: InstrumentManifest): 
  * (interseção), preservando a ordem de `values`.
  */
 function intersect(values: string[], demoValues: string[]): string[] {
-    const demoSet = new Set(demoValues);
-    return values.filter((v) => demoSet.has(v));
+  const demoSet = new Set(demoValues);
+  return values.filter((v) => demoSet.has(v));
 }
 
 /**
@@ -205,44 +208,44 @@ function intersect(values: string[], demoValues: string[]): string[] {
  * lança.
  */
 export function assertNotDemoContent(manifest: InstrumentManifest): void {
-    if (!isCopsoqIIManifest(manifest)) return;
+  if (!isCopsoqIIManifest(manifest)) return;
 
-    const collidingItemIds = intersect(
-        manifest.items.map((i) => i.id),
-        DEMO_INSTRUMENT.items.map((i) => i.id),
-    );
-    const collidingDimensionKeys = intersect(
-        manifest.dimensions.map((d) => d.key),
-        DEMO_INSTRUMENT.dimensions.map((d) => d.key),
-    );
-    const collidingItemTexts = intersect(
-        manifest.items.map((i) => i.text),
-        DEMO_INSTRUMENT.items.map((i) => i.text),
-    );
+  const collidingItemIds = intersect(
+    manifest.items.map((i) => i.id),
+    DEMO_INSTRUMENT.items.map((i) => i.id),
+  );
+  const collidingDimensionKeys = intersect(
+    manifest.dimensions.map((d) => d.key),
+    DEMO_INSTRUMENT.dimensions.map((d) => d.key),
+  );
+  const collidingItemTexts = intersect(
+    manifest.items.map((i) => i.text),
+    DEMO_INSTRUMENT.items.map((i) => i.text),
+  );
 
-    if (
-        collidingItemIds.length === 0 &&
-        collidingDimensionKeys.length === 0 &&
-        collidingItemTexts.length === 0
-    ) {
-        return;
-    }
+  if (
+    collidingItemIds.length === 0 &&
+    collidingDimensionKeys.length === 0 &&
+    collidingItemTexts.length === 0
+  ) {
+    return;
+  }
 
-    const parts: string[] = [];
-    if (collidingItemIds.length > 0) {
-        parts.push(`item id(s) [${collidingItemIds.join(", ")}]`);
-    }
-    if (collidingDimensionKeys.length > 0) {
-        parts.push(`dimension key(s) [${collidingDimensionKeys.join(", ")}]`);
-    }
-    if (collidingItemTexts.length > 0) {
-        parts.push(`item text(s) [${collidingItemTexts.join(", ")}]`);
-    }
+  const parts: string[] = [];
+  if (collidingItemIds.length > 0) {
+    parts.push(`item id(s) [${collidingItemIds.join(", ")}]`);
+  }
+  if (collidingDimensionKeys.length > 0) {
+    parts.push(`dimension key(s) [${collidingDimensionKeys.join(", ")}]`);
+  }
+  if (collidingItemTexts.length > 0) {
+    parts.push(`item text(s) [${collidingItemTexts.join(", ")}]`);
+  }
 
-    throw new GovernanceViolation(
-        `COPSOQ II manifest "${manifest.code}" reuses DEMO_INSTRUMENT content: ${parts.join("; ")}`,
-        "demo_content_reused",
-    );
+  throw new GovernanceViolation(
+    `COPSOQ II manifest "${manifest.code}" reuses DEMO_INSTRUMENT content: ${parts.join("; ")}`,
+    "demo_content_reused",
+  );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -298,25 +301,25 @@ export function assertNotDemoContent(manifest: InstrumentManifest): void {
  * `reviewer`, ou approvals com `role` apenas operacional).
  */
 export function assertApprovalsSufficient(manifest: InstrumentManifest): void {
-    const isNonScientificRole = (role: string): boolean => {
-        const normalized = role.trim().toLowerCase();
-        return (NON_SCIENTIFIC_ROLES as readonly string[]).some(
-            (nonScientific) => nonScientific.toLowerCase() === normalized,
-        );
-    };
-
-    const distinctScientificReviewers = new Set(
-        manifest.approvals
-            .filter((approval) => !isNonScientificRole(approval.role))
-            .map((approval) => approval.reviewer.trim()),
+  const isNonScientificRole = (role: string): boolean => {
+    const normalized = role.trim().toLowerCase();
+    return (NON_SCIENTIFIC_ROLES as readonly string[]).some(
+      (nonScientific) => nonScientific.toLowerCase() === normalized,
     );
+  };
 
-    if (distinctScientificReviewers.size >= 2) return;
+  const distinctScientificReviewers = new Set(
+    manifest.approvals
+      .filter((approval) => !isNonScientificRole(approval.role))
+      .map((approval) => approval.reviewer.trim()),
+  );
 
-    throw new GovernanceViolation(
-        `Instrument manifest "${manifest.code}" requires at least 2 Approval_Records from distinct scientific reviewers (role outside NON_SCIENTIFIC_ROLES) to transition to "production_approved"`,
-        "insufficient_approvals",
-    );
+  if (distinctScientificReviewers.size >= 2) return;
+
+  throw new GovernanceViolation(
+    `Instrument manifest "${manifest.code}" requires at least 2 Approval_Records from distinct scientific reviewers (role outside NON_SCIENTIFIC_ROLES) to transition to "production_approved"`,
+    "insufficient_approvals",
+  );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -361,13 +364,12 @@ export function assertApprovalsSufficient(manifest: InstrumentManifest): void {
 //      como stale (fail-closed).
 // ─────────────────────────────────────────────────────────────────────────────
 
-const RELEASE_HASH_ENTRY_PATTERN = (hash: string): RegExp =>
-    new RegExp(`release_hash:${hash}\\b`);
+const RELEASE_HASH_ENTRY_PATTERN = (hash: string): RegExp => new RegExp(`release_hash:${hash}\\b`);
 const APPROVED_AT_PATTERN = /approved_at:(\S+)/;
 
 /** `true` quando `value` é parseável como uma data válida. */
 function isParsableDate(value: string): boolean {
-    return !Number.isNaN(new Date(value).getTime());
+  return !Number.isNaN(new Date(value).getTime());
 }
 
 /**
@@ -380,22 +382,22 @@ function isParsableDate(value: string): boolean {
  * ambos os casos levam ao comportamento fail-closed descrito acima.
  */
 function findCurrentHashCutoffDate(changelog: string[], currentHash: string): Date | undefined {
-    const hashPattern = RELEASE_HASH_ENTRY_PATTERN(currentHash);
+  const hashPattern = RELEASE_HASH_ENTRY_PATTERN(currentHash);
 
-    for (let i = changelog.length - 1; i >= 0; i--) {
-        const entry = changelog[i];
-        if (!hashPattern.test(entry)) continue;
+  for (let i = changelog.length - 1; i >= 0; i--) {
+    const entry = changelog[i];
+    if (!hashPattern.test(entry)) continue;
 
-        const match = entry.match(APPROVED_AT_PATTERN);
-        if (!match) return undefined;
+    const match = entry.match(APPROVED_AT_PATTERN);
+    if (!match) return undefined;
 
-        const cutoff = new Date(match[1]);
-        if (Number.isNaN(cutoff.getTime())) return undefined;
+    const cutoff = new Date(match[1]);
+    if (Number.isNaN(cutoff.getTime())) return undefined;
 
-        return cutoff;
-    }
+    return cutoff;
+  }
 
-    return undefined;
+  return undefined;
 }
 
 /**
@@ -407,16 +409,16 @@ function findCurrentHashCutoffDate(changelog: string[], currentHash: string): Da
  * stale antes de contar revisores distintos).
  */
 function filterValidApprovals(manifest: InstrumentManifest, currentHash: string): Approval[] {
-    const cutoffDate = findCurrentHashCutoffDate(manifest.changelog, currentHash);
+  const cutoffDate = findCurrentHashCutoffDate(manifest.changelog, currentHash);
 
-    // Nenhuma entrada de changelog confirma o hash atual (ou a entrada
-    // encontrada não tem data parseável) — fail-closed: todos stale.
-    if (cutoffDate === undefined) return [];
+  // Nenhuma entrada de changelog confirma o hash atual (ou a entrada
+  // encontrada não tem data parseável) — fail-closed: todos stale.
+  if (cutoffDate === undefined) return [];
 
-    return manifest.approvals.filter((approval) => {
-        if (!isParsableDate(approval.date)) return false;
-        return new Date(approval.date).getTime() >= cutoffDate.getTime();
-    });
+  return manifest.approvals.filter((approval) => {
+    if (!isParsableDate(approval.date)) return false;
+    return new Date(approval.date).getTime() >= cutoffDate.getTime();
+  });
 }
 
 /**
@@ -436,28 +438,28 @@ function filterValidApprovals(manifest: InstrumentManifest, currentHash: string)
  * approvals suficientes.
  */
 export async function assertApprovalsMatchCurrentHash(manifest: InstrumentManifest): Promise<void> {
-    const currentHash = await computeReleaseHash(manifest);
-    const validApprovals = filterValidApprovals(manifest, currentHash);
+  const currentHash = await computeReleaseHash(manifest);
+  const validApprovals = filterValidApprovals(manifest, currentHash);
 
-    // Reaproveita o mesmo critério de suficiência de `assertApprovalsSufficient`
-    // (≥2 reviewers distintos com role científico), aplicado apenas ao
-    // subconjunto de approvals não-stale.
-    const manifestWithValidApprovalsOnly: InstrumentManifest = {
-        ...manifest,
-        approvals: validApprovals,
-    };
+  // Reaproveita o mesmo critério de suficiência de `assertApprovalsSufficient`
+  // (≥2 reviewers distintos com role científico), aplicado apenas ao
+  // subconjunto de approvals não-stale.
+  const manifestWithValidApprovalsOnly: InstrumentManifest = {
+    ...manifest,
+    approvals: validApprovals,
+  };
 
-    try {
-        assertApprovalsSufficient(manifestWithValidApprovalsOnly);
-    } catch (err) {
-        if (err instanceof GovernanceViolation) {
-            throw new GovernanceViolation(
-                `Instrument manifest "${manifest.code}" has no approvals valid for the current release hash (${currentHash}); previous approvals were invalidated by a change in scientific core content and require re-review`,
-                "approvals_stale_release_hash",
-            );
-        }
-        throw err;
+  try {
+    assertApprovalsSufficient(manifestWithValidApprovalsOnly);
+  } catch (err) {
+    if (err instanceof GovernanceViolation) {
+      throw new GovernanceViolation(
+        `Instrument manifest "${manifest.code}" has no approvals valid for the current release hash (${currentHash}); previous approvals were invalidated by a change in scientific core content and require re-review`,
+        "approvals_stale_release_hash",
+      );
     }
+    throw err;
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -485,8 +487,12 @@ export async function assertApprovalsMatchCurrentHash(manifest: InstrumentManife
  * `APPROVED_AT_PATTERN` acima): `"<version> — release_hash:<releaseHash> —
  * approved_at:<ISO-date>"`.
  */
-export function buildApprovalChangelogEntry(version: string, date: Date, releaseHash: string): string {
-    return `${version} — release_hash:${releaseHash} — approved_at:${date.toISOString()}`;
+export function buildApprovalChangelogEntry(
+  version: string,
+  date: Date,
+  releaseHash: string,
+): string {
+  return `${version} — release_hash:${releaseHash} — approved_at:${date.toISOString()}`;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -548,26 +554,26 @@ export function buildApprovalChangelogEntry(version: string, date: Date, release
  * nenhuma versão.
  */
 export function retirePreviousApprovedVersions(
-    allVersions: InstrumentManifest[],
-    newlyApprovedVersionId: string,
+  allVersions: InstrumentManifest[],
+  newlyApprovedVersionId: string,
 ): InstrumentManifest[] {
-    const newlyApprovedExists = allVersions.some((v) => v.id === newlyApprovedVersionId);
-    if (!newlyApprovedExists) {
-        throw new GovernanceViolation(
-            `newlyApprovedVersionId "${newlyApprovedVersionId}" does not match any version in allVersions`,
-            "version_not_found",
-        );
-    }
+  const newlyApprovedExists = allVersions.some((v) => v.id === newlyApprovedVersionId);
+  if (!newlyApprovedExists) {
+    throw new GovernanceViolation(
+      `newlyApprovedVersionId "${newlyApprovedVersionId}" does not match any version in allVersions`,
+      "version_not_found",
+    );
+  }
 
-    return allVersions.map((version) => {
-        if (version.id === newlyApprovedVersionId) {
-            return { ...version, status: "production_approved" };
-        }
-        if (version.status === "production_approved") {
-            return { ...version, status: "retired" };
-        }
-        return version;
-    });
+  return allVersions.map((version) => {
+    if (version.id === newlyApprovedVersionId) {
+      return { ...version, status: "production_approved" };
+    }
+    if (version.status === "production_approved") {
+      return { ...version, status: "retired" };
+    }
+    return version;
+  });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -638,26 +644,26 @@ export function retirePreviousApprovedVersions(
  *   padrão para transições não cobertas; isso NÃO é uma omissão acidental.
  */
 export async function assertStatusTransitionAllowed(
-    manifest: InstrumentManifest,
-    from: InstrumentStatus,
-    to: InstrumentStatus,
+  manifest: InstrumentManifest,
+  from: InstrumentStatus,
+  to: InstrumentStatus,
 ): Promise<void> {
-    if (from === to) return;
+  if (from === to) return;
 
-    if (from === "draft" && to === "in_review") {
-        assertLicenseEvidence(manifest);
-        assertLicenseIdentifierForReview(manifest);
-        return;
-    }
+  if (from === "draft" && to === "in_review") {
+    assertLicenseEvidence(manifest);
+    assertLicenseIdentifierForReview(manifest);
+    return;
+  }
 
-    if (from === "in_review" && to === "production_approved") {
-        assertLicenseEvidence(manifest);
-        assertNotDemoContent(manifest);
-        assertApprovalsSufficient(manifest);
-        await assertApprovalsMatchCurrentHash(manifest);
-        return;
-    }
+  if (from === "in_review" && to === "production_approved") {
+    assertLicenseEvidence(manifest);
+    assertNotDemoContent(manifest);
+    assertApprovalsSufficient(manifest);
+    await assertApprovalsMatchCurrentHash(manifest);
+    return;
+  }
 
-    // Transição não coberta pelos Requirements 1–3 (ver decisão documentada
-    // acima) — permitida sem verificação adicional de governança científica.
+  // Transição não coberta pelos Requirements 1–3 (ver decisão documentada
+  // acima) — permitida sem verificação adicional de governança científica.
 }

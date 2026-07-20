@@ -15,15 +15,9 @@ import {
   BarChart3,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  SectionHeader,
-  KpiCard,
-  EmptyState,
-  LoadingShimmer,
-} from "@/components/ui/state";
+import { SectionHeader, KpiCard, EmptyState, LoadingShimmer } from "@/components/ui/state";
 import { computeMaturity, radarPath, type MaturityAxis } from "@/lib/maturity";
 import { getBenchmark, listAuditEvents, verifyAuditChain } from "@/lib/audit.functions";
-
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardPage,
@@ -85,9 +79,7 @@ function DashboardPage() {
   const { data: invitations } = useQuery({
     queryKey: ["invitations", "dashboard"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("invitations")
-        .select("id, max_uses, uses");
+      const { data, error } = await supabase.from("invitations").select("id, max_uses, uses");
       if (error) throw error;
       return data ?? [];
     },
@@ -158,7 +150,8 @@ function DashboardPage() {
   // 90-day timeline events: cycle opens/closes + action due dates
   const timelineEvents = useMemo(() => {
     const end = now + 90 * 24 * 3600 * 1000;
-    const evs: { date: number; label: string; kind: "open" | "close" | "action"; tone: string }[] = [];
+    const evs: { date: number; label: string; kind: "open" | "close" | "action"; tone: string }[] =
+      [];
     (cycles ?? []).forEach((c) => {
       if (c.opens_at) {
         const d = new Date(c.opens_at).getTime();
@@ -243,12 +236,23 @@ function DashboardPage() {
       />
 
       {/* KPI row — 4 KPIs vivos */}
-      <section className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Indicadores-chave">
+      <section
+        className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        aria-label="Indicadores-chave"
+      >
         <KpiCard
           label="Maturidade NR-1"
           value={`${maturity.score}%`}
           hint={`Nível ${maturity.level} · ${maturity.levelLabel}`}
-          tone={maturity.score >= 68 ? "green" : maturity.score >= 50 ? "primary" : maturity.score >= 30 ? "gold" : "danger"}
+          tone={
+            maturity.score >= 68
+              ? "green"
+              : maturity.score >= 50
+                ? "primary"
+                : maturity.score >= 30
+                  ? "gold"
+                  : "danger"
+          }
           icon={ShieldCheck}
         />
         <KpiCard
@@ -290,7 +294,6 @@ function DashboardPage() {
         <AuditTrailCard />
       </section>
 
-
       <section className="mt-10 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         {/* Timeline 90d */}
         <Card title="Próximos 90 dias" subtitle="Aberturas, fechamentos e ações com prazo">
@@ -308,7 +311,11 @@ function DashboardPage() {
               {timelineEvents.map((e, i) => {
                 const days = Math.max(0, Math.round((e.date - now) / (24 * 3600 * 1000)));
                 return (
-                  <li key={i} className="relative animate-fade-in" style={{ animationDelay: `${i * 40}ms` }}>
+                  <li
+                    key={i}
+                    className="relative animate-fade-in"
+                    style={{ animationDelay: `${i * 40}ms` }}
+                  >
                     <span
                       className="absolute -left-[27px] top-1.5 h-3 w-3 rounded-full ring-4 ring-background"
                       style={{ background: e.tone }}
@@ -318,11 +325,17 @@ function DashboardPage() {
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-foreground">{e.label}</p>
                         <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                          {e.kind === "open" ? "Abertura" : e.kind === "close" ? "Fechamento" : "Ação"}
+                          {e.kind === "open"
+                            ? "Abertura"
+                            : e.kind === "close"
+                              ? "Fechamento"
+                              : "Ação"}
                         </p>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="text-xs font-semibold text-foreground">{formatShortDate(new Date(e.date).toISOString())}</p>
+                        <p className="text-xs font-semibold text-foreground">
+                          {formatShortDate(new Date(e.date).toISOString())}
+                        </p>
                         <p className="text-[11px] text-muted-foreground">
                           {days === 0 ? "hoje" : `em ${days}d`}
                         </p>
@@ -396,7 +409,9 @@ function DashboardPage() {
                     <p className="truncate text-sm font-medium text-foreground">{c.name}</p>
                     <p className="text-xs text-muted-foreground">
                       {labelInstrument(c.instrument)} ·{" "}
-                      {c.opens_at ? new Date(c.opens_at).toLocaleDateString("pt-BR") : "data a definir"}
+                      {c.opens_at
+                        ? new Date(c.opens_at).toLocaleDateString("pt-BR")
+                        : "data a definir"}
                     </p>
                   </div>
                   <StatusBadge status={c.status} />
@@ -452,21 +467,27 @@ function PendingItem({
         className="group flex items-start gap-3 rounded-xl p-2 transition hover:bg-surface-1 focus-ring"
       >
         <span
-          className={`grid h-8 w-8 shrink-0 place-items-center rounded-full font-display text-sm font-semibold transition ${done
+          className={`grid h-8 w-8 shrink-0 place-items-center rounded-full font-display text-sm font-semibold transition ${
+            done
               ? "bg-success/15 text-success"
               : "bg-primary/10 text-primary group-hover:bg-primary/20"
-            }`}
+          }`}
           aria-hidden
         >
           {done ? <CheckCircle2 className="h-4 w-4" /> : n}
         </span>
         <div className="min-w-0 flex-1">
-          <p className={`text-sm font-medium ${done ? "text-muted-foreground line-through" : "text-foreground"}`}>
+          <p
+            className={`text-sm font-medium ${done ? "text-muted-foreground line-through" : "text-foreground"}`}
+          >
             {title}
           </p>
           <p className="text-xs text-muted-foreground">{desc}</p>
         </div>
-        <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden />
+        <ArrowRight
+          className="mt-1 h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100"
+          aria-hidden
+        />
       </Link>
     </li>
   );
@@ -480,11 +501,19 @@ function StatusBadge({ status }: { status: string }) {
     archived: { label: "Arquivado", cls: "bg-muted text-muted-foreground" },
   };
   const s = map[status] ?? map.draft;
-  return <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${s.cls}`}>{s.label}</span>;
+  return (
+    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${s.cls}`}>
+      {s.label}
+    </span>
+  );
 }
 
 function labelInstrument(i: string) {
-  return i === "copsoq_short" ? "COPSOQ II curto" : i === "copsoq_long" ? "COPSOQ II longo" : "COPSOQ II médio";
+  return i === "copsoq_short"
+    ? "COPSOQ II curto"
+    : i === "copsoq_long"
+      ? "COPSOQ II longo"
+      : "COPSOQ II médio";
 }
 
 function formatShortDate(iso: string) {
@@ -520,7 +549,9 @@ function MaturityRadarCard({
     <section className="rounded-2xl border border-border bg-card p-6 shadow-soft transition hover:shadow-elegant">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-primary">Índice de Maturidade NR-1</p>
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-primary">
+            Índice de Maturidade NR-1
+          </p>
           <h2 className="mt-1 font-display text-lg font-semibold text-foreground">
             Nível {maturity.level} · {maturity.levelLabel}
           </h2>
@@ -541,7 +572,13 @@ function MaturityRadarCard({
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[auto_1fr] lg:items-center">
         <div className="mx-auto shrink-0">
-          <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`Radar de maturidade ${maturity.score}%`}>
+          <svg
+            width={size}
+            height={size}
+            viewBox={`0 0 ${size} ${size}`}
+            role="img"
+            aria-label={`Radar de maturidade ${maturity.score}%`}
+          >
             {/* Grid rings */}
             {[0.25, 0.5, 0.75, 1].map((f) => (
               <polygon
@@ -575,7 +612,12 @@ function MaturityRadarCard({
               );
             })}
             {/* Data polygon */}
-            <path d={path} fill="color-mix(in oklab, var(--primary) 18%, transparent)" stroke="var(--primary)" strokeWidth={2} />
+            <path
+              d={path}
+              fill="color-mix(in oklab, var(--primary) 18%, transparent)"
+              stroke="var(--primary)"
+              strokeWidth={2}
+            />
             {maturity.axes.map((a, i) => {
               const angle = (Math.PI * 2 * i) / maturity.axes.length - Math.PI / 2;
               const rr = (a.score / 100) * r;
@@ -590,10 +632,23 @@ function MaturityRadarCard({
               );
             })}
             {/* Center score */}
-            <text x={cx} y={cy - 4} textAnchor="middle" className="fill-foreground font-display" fontSize="28" fontWeight={700}>
+            <text
+              x={cx}
+              y={cy - 4}
+              textAnchor="middle"
+              className="fill-foreground font-display"
+              fontSize="28"
+              fontWeight={700}
+            >
               {maturity.score}
             </text>
-            <text x={cx} y={cy + 14} textAnchor="middle" className="fill-muted-foreground" fontSize="10">
+            <text
+              x={cx}
+              y={cy + 14}
+              textAnchor="middle"
+              className="fill-muted-foreground"
+              fontSize="10"
+            >
               /100
             </text>
           </svg>
@@ -602,15 +657,26 @@ function MaturityRadarCard({
         <ul className="space-y-2">
           {maturity.axes.map((a) => {
             const tone =
-              a.score >= 68 ? "bg-success" : a.score >= 50 ? "bg-primary" : a.score >= 30 ? "bg-warning" : "bg-destructive";
+              a.score >= 68
+                ? "bg-success"
+                : a.score >= 50
+                  ? "bg-primary"
+                  : a.score >= 30
+                    ? "bg-warning"
+                    : "bg-destructive";
             return (
               <li key={a.key} className="rounded-xl bg-surface-1 p-3">
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="text-sm font-semibold text-foreground">{a.label}</p>
-                  <span className="font-display text-sm font-semibold text-foreground">{a.score}%</span>
+                  <span className="font-display text-sm font-semibold text-foreground">
+                    {a.score}%
+                  </span>
                 </div>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-secondary">
-                  <div className={`h-full ${tone} transition-all`} style={{ width: `${a.score}%` }} />
+                  <div
+                    className={`h-full ${tone} transition-all`}
+                    style={{ width: `${a.score}%` }}
+                  />
                 </div>
                 <p className="mt-1 text-[11px] text-muted-foreground">
                   {a.hint} · peso {Math.round(a.weight * 100)}%
@@ -652,15 +718,23 @@ function BenchmarkCard({ axes }: { axes: MaturityAxis[] }) {
     <div className="rounded-3xl border border-border bg-card p-6 shadow-elegant">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-wider text-muted-foreground">Benchmark setorial</p>
-          <h3 className="text-lg font-semibold text-foreground">Você vs. setor <span className="text-primary">{sector}</span></h3>
+          <p className="text-xs uppercase tracking-wider text-muted-foreground">
+            Benchmark setorial
+          </p>
+          <h3 className="text-lg font-semibold text-foreground">
+            Você vs. setor <span className="text-primary">{sector}</span>
+          </h3>
         </div>
         <BarChart3 className="h-6 w-6 text-primary" aria-hidden />
       </div>
       {isLoading ? (
         <LoadingShimmer rows={6} />
       ) : rows.length === 0 ? (
-        <EmptyState icon={BarChart3} title="Sem benchmark" body="Cadastre o setor da organização para comparar." />
+        <EmptyState
+          icon={BarChart3}
+          title="Sem benchmark"
+          body="Cadastre o setor da organização para comparar."
+        />
       ) : (
         <ul className="space-y-3">
           {axes.map((a) => {
@@ -670,14 +744,23 @@ function BenchmarkCard({ axes }: { axes: MaturityAxis[] }) {
             const p25 = Number(b.p25);
             const p75 = Number(b.p75);
             const diff = a.score - mean;
-            const tone = diff >= 5 ? "text-emerald-600" : diff <= -5 ? "text-rose-600" : "text-muted-foreground";
+            const tone =
+              diff >= 5
+                ? "text-emerald-600"
+                : diff <= -5
+                  ? "text-rose-600"
+                  : "text-muted-foreground";
             return (
               <li key={a.key} className="animate-fade-in">
                 <div className="mb-1 flex items-center justify-between text-xs">
                   <span className="font-medium text-foreground">{AXIS_LABELS[a.key]}</span>
                   <span className={tone}>
-                    {a.score}% <span className="text-muted-foreground">vs. setor {Math.round(mean)}%</span>
-                    <span className="ml-2 font-semibold">{diff >= 0 ? "+" : ""}{diff}</span>
+                    {a.score}%{" "}
+                    <span className="text-muted-foreground">vs. setor {Math.round(mean)}%</span>
+                    <span className="ml-2 font-semibold">
+                      {diff >= 0 ? "+" : ""}
+                      {diff}
+                    </span>
                   </span>
                 </div>
                 <div className="relative h-2 rounded-full bg-surface-2">
@@ -706,7 +789,8 @@ function BenchmarkCard({ axes }: { axes: MaturityAxis[] }) {
         </ul>
       )}
       <p className="mt-4 text-[11px] text-muted-foreground">
-        Faixa clara = 25%-75% do setor · barra fina = média · marcador cheio = você. Fonte: ISO 45003 + Guia MTE 2026.
+        Faixa clara = 25%-75% do setor · barra fina = média · marcador cheio = você. Fonte: ISO
+        45003 + Guia MTE 2026.
       </p>
     </div>
   );
@@ -725,7 +809,11 @@ function AuditTrailCard() {
     queryFn: () => fetchAudit({ data: { limit: 8 } }),
     staleTime: 60 * 1000,
   });
-  const { data: integrity, refetch: recheck, isFetching } = useQuery({
+  const {
+    data: integrity,
+    refetch: recheck,
+    isFetching,
+  } = useQuery({
     queryKey: ["audit-verify"],
     queryFn: () => verifyChain({ data: {} as never }),
     staleTime: 5 * 60 * 1000,
@@ -745,16 +833,23 @@ function AuditTrailCard() {
         <FileSignature className="h-6 w-6 text-primary" aria-hidden />
       </div>
 
-      <div className={`mb-4 flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${total === 0
-          ? "border-border bg-surface-1 text-muted-foreground"
-          : ok
-            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
-            : "border-rose-500/30 bg-rose-500/10 text-rose-700"
-        }`}>
+      <div
+        className={`mb-4 flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${
+          total === 0
+            ? "border-border bg-surface-1 text-muted-foreground"
+            : ok
+              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
+              : "border-rose-500/30 bg-rose-500/10 text-rose-700"
+        }`}
+      >
         <div className="flex items-center gap-2">
           {ok ? <CheckCircle2 className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
           <span className="font-medium">
-            {total === 0 ? "Sem eventos registrados" : ok ? `Cadeia íntegra · ${total} eventos` : `${broken} elos quebrados de ${total}`}
+            {total === 0
+              ? "Sem eventos registrados"
+              : ok
+                ? `Cadeia íntegra · ${total} eventos`
+                : `${broken} elos quebrados de ${total}`}
           </span>
         </div>
         <button
@@ -777,7 +872,10 @@ function AuditTrailCard() {
       ) : (
         <ol className="space-y-2">
           {(events ?? []).map((e) => (
-            <li key={e.id} className="flex items-start justify-between gap-3 rounded-xl bg-surface-1 px-3 py-2 text-xs">
+            <li
+              key={e.id}
+              className="flex items-start justify-between gap-3 rounded-xl bg-surface-1 px-3 py-2 text-xs"
+            >
               <div className="min-w-0">
                 <p className="truncate font-medium text-foreground">
                   {e.event_type} <span className="text-muted-foreground">· {e.entity}</span>
@@ -787,14 +885,20 @@ function AuditTrailCard() {
                 </p>
               </div>
               <time className="whitespace-nowrap text-muted-foreground">
-                {new Date(e.created_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                {new Date(e.created_at).toLocaleString("pt-BR", {
+                  day: "2-digit",
+                  month: "2-digit",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
               </time>
             </li>
           ))}
         </ol>
       )}
       <p className="mt-4 text-[11px] text-muted-foreground">
-        SHA-256 encadeado (prev_hash → hash) — evidência de não-adulteração compatível com auditoria MTE / Auditor Fiscal do Trabalho.
+        SHA-256 encadeado (prev_hash → hash) — evidência de não-adulteração compatível com auditoria
+        MTE / Auditor Fiscal do Trabalho.
       </p>
     </div>
   );

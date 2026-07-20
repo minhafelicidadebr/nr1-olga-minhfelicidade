@@ -3,12 +3,7 @@
 // Referência: Guia Oficial MTE 2026 (GRO psicossocial).
 
 export type MaturityAxisKey =
-  | "gro"
-  | "participacao"
-  | "ergonomia"
-  | "plano_acao"
-  | "monitoramento"
-  | "evidencia";
+  "gro" | "participacao" | "ergonomia" | "plano_acao" | "monitoramento" | "evidencia";
 
 export type MaturityAxis = {
   key: MaturityAxisKey;
@@ -50,11 +45,11 @@ export function computeMaturity(i: MaturityInput): {
 
   // E2 — Participação/consulta (peso 0.15)
   const engagementRate =
-    i.invitationsTotal > 0 ? Math.min(1, i.invitationsUses / Math.max(1, i.invitationsTotal * 10)) : 0;
+    i.invitationsTotal > 0
+      ? Math.min(1, i.invitationsUses / Math.max(1, i.invitationsTotal * 10))
+      : 0;
   const participacao = clamp(
-    (i.invitationsTotal > 0 ? 35 : 0) +
-      (i.responsesTotal >= 5 ? 25 : 0) +
-      engagementRate * 40,
+    (i.invitationsTotal > 0 ? 35 : 0) + (i.responsesTotal >= 5 ? 25 : 0) + engagementRate * 40,
   );
 
   // E3 — Ergonomia AEP/AET (peso 0.13) — não coberto na base atual = gap conhecido
@@ -63,11 +58,7 @@ export function computeMaturity(i: MaturityInput): {
   // E4 — Plano de ação com hierarquia de controle (peso 0.20)
   const doneRate = i.actionsTotal > 0 ? i.actionsDone / i.actionsTotal : 0;
   const ownerRate = i.actionsTotal > 0 ? i.actionsWithOwner / i.actionsTotal : 0;
-  const plano_acao = clamp(
-    (i.actionsTotal > 0 ? 30 : 0) +
-      doneRate * 40 +
-      ownerRate * 30,
-  );
+  const plano_acao = clamp((i.actionsTotal > 0 ? 30 : 0) + doneRate * 40 + ownerRate * 30);
 
   // E5 — Monitoramento/melhoria contínua (peso 0.15)
   const recurrence = i.cyclesClosed >= 2 ? 60 : i.cyclesClosed === 1 ? 30 : 0;
@@ -78,12 +69,48 @@ export function computeMaturity(i: MaturityInput): {
   const evidencia = clamp(coverage * 60 + (i.docsGenerated > 0 ? 40 : 0));
 
   const axes: MaturityAxis[] = [
-    { key: "gro", label: "Inventário GRO", score: gro, weight: 0.22, hint: "Ciclos + respostas + fechamento" },
-    { key: "participacao", label: "Participação", score: participacao, weight: 0.15, hint: "Convites, CIPA, escuta" },
-    { key: "ergonomia", label: "Ergonomia AEP/AET", score: ergonomia, weight: 0.13, hint: "Integração NR-17 (a implementar)" },
-    { key: "plano_acao", label: "Plano de ação", score: plano_acao, weight: 0.2, hint: "Ações, responsáveis, conclusão" },
-    { key: "monitoramento", label: "Monitoramento", score: monitoramento, weight: 0.15, hint: "Recorrência dos ciclos" },
-    { key: "evidencia", label: "Evidência", score: evidencia, weight: 0.15, hint: "Controles + documentos" },
+    {
+      key: "gro",
+      label: "Inventário GRO",
+      score: gro,
+      weight: 0.22,
+      hint: "Ciclos + respostas + fechamento",
+    },
+    {
+      key: "participacao",
+      label: "Participação",
+      score: participacao,
+      weight: 0.15,
+      hint: "Convites, CIPA, escuta",
+    },
+    {
+      key: "ergonomia",
+      label: "Ergonomia AEP/AET",
+      score: ergonomia,
+      weight: 0.13,
+      hint: "Integração NR-17 (a implementar)",
+    },
+    {
+      key: "plano_acao",
+      label: "Plano de ação",
+      score: plano_acao,
+      weight: 0.2,
+      hint: "Ações, responsáveis, conclusão",
+    },
+    {
+      key: "monitoramento",
+      label: "Monitoramento",
+      score: monitoramento,
+      weight: 0.15,
+      hint: "Recorrência dos ciclos",
+    },
+    {
+      key: "evidencia",
+      label: "Evidência",
+      score: evidencia,
+      weight: 0.15,
+      hint: "Controles + documentos",
+    },
   ];
 
   const score = clamp(axes.reduce((s, a) => s + a.score * a.weight, 0));

@@ -7,7 +7,6 @@ import logoFull from "@/assets/ifpt-logo-full.png";
 import logoMark from "@/assets/ifpt-mark.png";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 
-
 export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
 });
@@ -82,7 +81,10 @@ function AuthenticatedLayout() {
 
   return (
     <div className="relative min-h-screen bg-background">
-      <div className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-40" aria-hidden />
+      <div
+        className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-40"
+        aria-hidden
+      />
       <div className="relative flex min-h-screen">
         <Sidebar orgName={orgName} email={email} />
         <main className="flex-1 overflow-x-hidden">
@@ -102,7 +104,9 @@ function Sidebar({ orgName, email }: { orgName: string; email: string }) {
         <img src={logoMark} alt="" className="h-9 w-9" />
         <div className="leading-tight">
           <p className="font-display text-sm font-semibold text-foreground">Felicidade NR-1</p>
-          <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Instituto FPT</p>
+          <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+            Instituto FPT
+          </p>
         </div>
       </Link>
 
@@ -115,8 +119,6 @@ function Sidebar({ orgName, email }: { orgName: string; email: string }) {
         </div>
         <NotificationBell />
       </div>
-
-
 
       <nav className="mt-6 space-y-1">
         {navItems.map((item) => {
@@ -150,7 +152,10 @@ function Sidebar({ orgName, email }: { orgName: string; email: string }) {
         >
           Sair
         </button>
-        <Link to="/" className="mt-1 block text-center text-[11px] text-muted-foreground hover:text-foreground">
+        <Link
+          to="/"
+          className="mt-1 block text-center text-[11px] text-muted-foreground hover:text-foreground"
+        >
           ← Voltar ao site
         </Link>
         <img src={logoFull} alt="" className="mt-3 h-6 w-auto opacity-70" />
