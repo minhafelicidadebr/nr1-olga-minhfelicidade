@@ -31,7 +31,9 @@ async function embed(text: string, apiKey: string): Promise<number[] | null> {
     if (!r.ok) return null;
     const j = await r.json();
     return j?.data?.[0]?.embedding ?? null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 // --- Ingestion: fill missing embeddings (idempotent) ---
@@ -48,16 +50,21 @@ export const ingestCorpus = createServerFn({ method: "POST" })
       .limit(500);
 
     const rows = pending ?? [];
-    let ok = 0, failed = 0;
+    let ok = 0,
+      failed = 0;
     for (const row of rows) {
       const text = `${row.heading ?? ""}\n${row.content}`;
       const vec = await embed(text, apiKey);
-      if (!vec) { failed++; continue; }
+      if (!vec) {
+        failed++;
+        continue;
+      }
       const { error } = await supabaseAdmin
         .from("kb_chunks")
         .update({ embedding: vec as any })
         .eq("id", row.id);
-      if (error) failed++; else ok++;
+      if (error) failed++;
+      else ok++;
     }
     return { processed: rows.length, embedded: ok, failed };
   });
@@ -66,31 +73,46 @@ export const ingestCorpus = createServerFn({ method: "POST" })
 export const streamEstrategia = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
-    z.object({
-      messages: z.array(z.object({
-        role: z.enum(["user", "assistant"]),
-        content: z.string().min(1).max(4000),
-      })).min(1).max(20),
-    }).parse(input),
+    z
+      .object({
+        messages: z
+          .array(
+            z.object({
+              role: z.enum(["user", "assistant"]),
+              content: z.string().min(1).max(4000),
+            }),
+          )
+          .min(1)
+          .max(20),
+      })
+      .parse(input),
   )
   .handler(async function* ({ data, context }) {
     const apiKey = process.env.LOVABLE_API_KEY;
     if (!apiKey) throw new Error("LOVABLE_API_KEY ausente.");
 
-    const lastUser = [...data.messages].reverse().find(m => m.role === "user")?.content ?? "";
+    const lastUser = [...data.messages].reverse().find((m) => m.role === "user")?.content ?? "";
 
     // 1) Retrieval — semântica com fallback textual
-    let hits: Array<{ heading: string | null; content: string; source_title: string; source_url: string; similarity: number }> = [];
+    let hits: Array<{
+      heading: string | null;
+      content: string;
+      source_title: string;
+      source_url: string;
+      similarity: number;
+    }> = [];
     const queryVec = await embed(lastUser, apiKey);
     if (queryVec) {
       const { data: m } = await supabaseAdmin.rpc("match_kb_chunks", {
-        query_embedding: queryVec as any, match_count: 5,
+        query_embedding: queryVec as any,
+        match_count: 5,
       });
       hits = (m ?? []) as any[];
     }
     if (hits.length === 0) {
       const { data: t } = await supabaseAdmin.rpc("search_kb_chunks_text", {
-        q: lastUser, match_count: 5,
+        q: lastUser,
+        match_count: 5,
       });
       hits = (t ?? []) as any[];
     }
@@ -99,7 +121,9 @@ export const streamEstrategia = createServerFn({ method: "POST" })
     yield { sources };
 
     const ctxBlock = hits.length
-      ? hits.map((h, i) => `[${i + 1}] ${h.heading ?? ""}\n${h.content}\n(Fonte: ${h.source_title})`).join("\n\n")
+      ? hits
+          .map((h, i) => `[${i + 1}] ${h.heading ?? ""}\n${h.content}\n(Fonte: ${h.source_title})`)
+          .join("\n\n")
       : "Nenhum trecho recuperado.";
 
     // 2) Generation — streaming
@@ -118,7 +142,8 @@ export const streamEstrategia = createServerFn({ method: "POST" })
     });
 
     if (!upstream.ok || !upstream.body) {
-      if (upstream.status === 429) throw new Error("Limite de requisições da IA. Tente em alguns instantes.");
+      if (upstream.status === 429)
+        throw new Error("Limite de requisições da IA. Tente em alguns instantes.");
       if (upstream.status === 402) throw new Error("Créditos da IA esgotados.");
       throw new Error(`Falha na IA (${upstream.status}).`);
     }
@@ -140,8 +165,13 @@ export const streamEstrategia = createServerFn({ method: "POST" })
           try {
             const json = JSON.parse(payload);
             const delta = json?.choices?.[0]?.delta?.content;
-            if (delta) { assembled += delta; yield { delta }; }
-          } catch { /* skip partial */ }
+            if (delta) {
+              assembled += delta;
+              yield { delta };
+            }
+          } catch {
+            /* skip partial */
+          }
         }
       }
     } finally {
@@ -151,54 +181,83 @@ export const streamEstrategia = createServerFn({ method: "POST" })
     // Persist for history
     try {
       const { data: prof } = await supabaseAdmin
-        .from("profiles").select("organization_id").eq("id", context.userId).maybeSingle();
+        .from("profiles")
+        .select("organization_id")
+        .eq("id", context.userId)
+        .maybeSingle();
       if (prof?.organization_id) {
         await supabaseAdmin.from("estrategia_messages").insert([
-          { user_id: context.userId, organization_id: prof.organization_id, role: "user", content: lastUser, sources: [] },
-          { user_id: context.userId, organization_id: prof.organization_id, role: "assistant", content: assembled, sources: sources as any },
+          {
+            user_id: context.userId,
+            organization_id: prof.organization_id,
+            role: "user",
+            content: lastUser,
+            sources: [],
+          },
+          {
+            user_id: context.userId,
+            organization_id: prof.organization_id,
+            role: "assistant",
+            content: assembled,
+            sources: sources as any,
+          },
         ]);
       }
-    } catch { /* non-fatal */ }
+    } catch {
+      /* non-fatal */
+    }
   });
 
 // --- Contextual RAG (non-streaming, used by the floating drawer) ---
 export const askContextual = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
-    z.object({
-      question: z.string().min(2).max(2000),
-      route: z.string().max(120).optional(),
-      context: z.string().max(2000).optional(),
-    }).parse(input),
+    z
+      .object({
+        question: z.string().min(2).max(2000),
+        route: z.string().max(120).optional(),
+        context: z.string().max(2000).optional(),
+      })
+      .parse(input),
   )
   .handler(async ({ data, context }) => {
     const apiKey = process.env.LOVABLE_API_KEY;
     if (!apiKey) throw new Error("LOVABLE_API_KEY ausente.");
 
     // RAG retrieval (semantic → text fallback)
-    let hits: Array<{ heading: string | null; content: string; source_title: string; source_url: string }> = [];
+    let hits: Array<{
+      heading: string | null;
+      content: string;
+      source_title: string;
+      source_url: string;
+    }> = [];
     const queryVec = await embed(data.question, apiKey);
     if (queryVec) {
       const { data: m } = await supabaseAdmin.rpc("match_kb_chunks", {
-        query_embedding: queryVec as any, match_count: 4,
+        query_embedding: queryVec as any,
+        match_count: 4,
       });
       hits = (m ?? []) as any[];
     }
     if (hits.length === 0) {
       const { data: t } = await supabaseAdmin.rpc("search_kb_chunks_text", {
-        q: data.question, match_count: 4,
+        q: data.question,
+        match_count: 4,
       });
       hits = (t ?? []) as any[];
     }
 
     const sources = hits.map((h, i) => ({ n: i + 1, title: h.source_title, url: h.source_url }));
     const ctxBlock = hits.length
-      ? hits.map((h, i) => `[${i + 1}] ${h.heading ?? ""}\n${h.content}\n(Fonte: ${h.source_title})`).join("\n\n")
+      ? hits
+          .map((h, i) => `[${i + 1}] ${h.heading ?? ""}\n${h.content}\n(Fonte: ${h.source_title})`)
+          .join("\n\n")
       : "Nenhum trecho recuperado.";
 
-    const routeCtx = data.route || data.context
-      ? `CONTEXTO DE TELA: o gestor está em "${data.route ?? "app"}". ${data.context ?? ""}`.trim()
-      : "";
+    const routeCtx =
+      data.route || data.context
+        ? `CONTEXTO DE TELA: o gestor está em "${data.route ?? "app"}". ${data.context ?? ""}`.trim()
+        : "";
 
     const r = await fetch(`${GATEWAY}/chat/completions`, {
       method: "POST",
@@ -225,14 +284,31 @@ export const askContextual = createServerFn({ method: "POST" })
     // Persist for history (non-fatal)
     try {
       const { data: prof } = await supabaseAdmin
-        .from("profiles").select("organization_id").eq("id", context.userId).maybeSingle();
+        .from("profiles")
+        .select("organization_id")
+        .eq("id", context.userId)
+        .maybeSingle();
       if (prof?.organization_id) {
         await supabaseAdmin.from("estrategia_messages").insert([
-          { user_id: context.userId, organization_id: prof.organization_id, role: "user", content: data.question, sources: [] },
-          { user_id: context.userId, organization_id: prof.organization_id, role: "assistant", content: answer, sources: sources as any },
+          {
+            user_id: context.userId,
+            organization_id: prof.organization_id,
+            role: "user",
+            content: data.question,
+            sources: [],
+          },
+          {
+            user_id: context.userId,
+            organization_id: prof.organization_id,
+            role: "assistant",
+            content: answer,
+            sources: sources as any,
+          },
         ]);
       }
-    } catch { /* non-fatal */ }
+    } catch {
+      /* non-fatal */
+    }
 
     return { answer, sources };
   });

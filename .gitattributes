@@ -1,0 +1,13 @@
+# Normaliza finais de linha para LF em todo o repositório.
+# Alinha com o Prettier (endOfLine padrão = "lf") e torna o lint determinístico
+# entre Windows/macOS/Linux e no CI. Ref.: PRODUCTION_READINESS.md (tests/CI).
+* text=auto eol=lf
+
+# Binários — nunca normalizar
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary

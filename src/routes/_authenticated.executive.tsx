@@ -20,7 +20,13 @@ type Score = {
   n_responses: number;
   computed_at: string;
 };
-type Cycle = { id: string; name: string; status: string; closes_at: string | null; opens_at: string | null };
+type Cycle = {
+  id: string;
+  name: string;
+  status: string;
+  closes_at: string | null;
+  opens_at: string | null;
+};
 type Unit = { id: string; name: string; headcount: number };
 
 // COPSOQ-PT benchmarks (mean score 0-100): green ≤33, yellow 34-66, red ≥67
@@ -123,7 +129,9 @@ function ExecutivePage() {
       dimension: dim,
       points: cycles.map((c) => {
         const ss = (scoresByCycle.get(c.id) ?? []).filter((s) => s.dimension === dim);
-        const mean = ss.length ? ss.reduce((a, s) => a + Number(s.mean_score), 0) / ss.length : null;
+        const mean = ss.length
+          ? ss.reduce((a, s) => a + Number(s.mean_score), 0) / ss.length
+          : null;
         return { cycle: c.name, value: mean };
       }),
     }));
@@ -133,7 +141,9 @@ function ExecutivePage() {
     <div className="px-6 py-10 sm:px-10">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">Inteligência executiva</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">
+            Inteligência executiva
+          </p>
           <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight text-foreground">
             Dashboard NR-1 · 180°
           </h1>
@@ -160,20 +170,42 @@ function ExecutivePage() {
 
       {/* KPIs */}
       <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Risco médio (PxS)" value={kpis.avgRisk.toFixed(1)} hint="0–25 · meta < 9" tone={kpis.avgRisk >= 13 ? "red" : kpis.avgRisk >= 9 ? "amber" : "green"} />
-        <Kpi label="Score COPSOQ médio" value={kpis.avgMean.toFixed(0)} hint="0–100 · verde < 33" tone={kpis.avgMean >= BENCH.red ? "red" : kpis.avgMean >= BENCH.green ? "amber" : "green"} />
-        <Kpi label="Dimensões críticas" value={String(kpis.critical)} hint={`de ${kpis.n} avaliadas`} tone={kpis.critical > 0 ? "red" : "green"} />
-        <Kpi label="Respondentes (cobertura)" value={kpis.coverage.toLocaleString("pt-BR")} hint="k-anonimato ≥ 5" tone="primary" />
+        <Kpi
+          label="Risco médio (PxS)"
+          value={kpis.avgRisk.toFixed(1)}
+          hint="0–25 · meta < 9"
+          tone={kpis.avgRisk >= 13 ? "red" : kpis.avgRisk >= 9 ? "amber" : "green"}
+        />
+        <Kpi
+          label="Score COPSOQ médio"
+          value={kpis.avgMean.toFixed(0)}
+          hint="0–100 · verde < 33"
+          tone={kpis.avgMean >= BENCH.red ? "red" : kpis.avgMean >= BENCH.green ? "amber" : "green"}
+        />
+        <Kpi
+          label="Dimensões críticas"
+          value={String(kpis.critical)}
+          hint={`de ${kpis.n} avaliadas`}
+          tone={kpis.critical > 0 ? "red" : "green"}
+        />
+        <Kpi
+          label="Respondentes (cobertura)"
+          value={kpis.coverage.toLocaleString("pt-BR")}
+          hint="k-anonimato ≥ 5"
+          tone="primary"
+        />
       </section>
 
       {/* Heatmap */}
       <section className="mt-10 rounded-2xl border border-border bg-card p-6 shadow-soft">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-lg font-semibold text-foreground">Heatmap setor/unidade × dimensão</h2>
+            <h2 className="font-display text-lg font-semibold text-foreground">
+              Heatmap setor/unidade × dimensão
+            </h2>
             <p className="text-xs text-muted-foreground">
-              Cor = score médio COPSOQ (0–100). Clique em uma <strong>célula</strong> para drill-down completo
-              ou em uma <strong>dimensão</strong> para foco temporal.
+              Cor = score médio COPSOQ (0–100). Clique em uma <strong>célula</strong> para
+              drill-down completo ou em uma <strong>dimensão</strong> para foco temporal.
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -253,7 +285,10 @@ function ExecutivePage() {
                 {drillDimension && (
                   <>
                     {" "}
-                    Foco: <span className="font-semibold text-primary">{prettyDim(drillDimension)}</span>{" "}
+                    Foco:{" "}
+                    <span className="font-semibold text-primary">
+                      {prettyDim(drillDimension)}
+                    </span>{" "}
                     <button onClick={() => setDrillDimension(null)} className="underline">
                       limpar
                     </button>
@@ -305,8 +340,12 @@ function Kpi({
   return (
     <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-soft">
       <div className="absolute inset-x-0 top-0 h-1" style={{ background: color }} />
-      <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{label}</p>
-      <p className="mt-2 font-display text-3xl font-semibold tracking-tight text-foreground">{value}</p>
+      <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+        {label}
+      </p>
+      <p className="mt-2 font-display text-3xl font-semibold tracking-tight text-foreground">
+        {value}
+      </p>
       <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
     </div>
   );
@@ -377,7 +416,8 @@ function Swatch({ c, l }: { c: string; l: string }) {
 function EmptyHeatmap() {
   return (
     <div className="mt-6 rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-      Nenhum score calculado neste ciclo. Execute o motor de risco em <span className="font-semibold">Matriz de risco</span>.
+      Nenhum score calculado neste ciclo. Execute o motor de risco em{" "}
+      <span className="font-semibold">Matriz de risco</span>.
     </div>
   );
 }
@@ -419,7 +459,14 @@ function TimeSeriesChart({
           {/* Y grid */}
           {[0, 33, 66, 100].map((g) => (
             <g key={g}>
-              <line x1={PAD.l} x2={W - PAD.r} y1={y(g)} y2={y(g)} stroke="var(--border)" strokeDasharray="3 3" />
+              <line
+                x1={PAD.l}
+                x2={W - PAD.r}
+                y1={y(g)}
+                y2={y(g)}
+                stroke="var(--border)"
+                strokeDasharray="3 3"
+              />
               <text x={4} y={y(g) + 3} fontSize={10} fill="var(--muted-foreground)">
                 {g}
               </text>
@@ -505,8 +552,12 @@ function DrillPanel({
 
   return (
     <div className="rounded-2xl border border-border bg-card p-6 shadow-soft">
-      <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">{meta.family}</p>
-      <h2 className="mt-1 font-display text-lg font-semibold text-foreground">{prettyDim(dimension)}</h2>
+      <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">
+        {meta.family}
+      </p>
+      <h2 className="mt-1 font-display text-lg font-semibold text-foreground">
+        {prettyDim(dimension)}
+      </h2>
       <p className="mt-2 text-xs text-muted-foreground">{meta.interpret}</p>
       <p className="mt-1 text-[11px] italic text-muted-foreground">{meta.iso}</p>
 
@@ -520,12 +571,25 @@ function DrillPanel({
                 <span className="font-medium text-foreground">
                   {unit?.name ?? "Organização (geral)"}
                 </span>
-                <span className="font-display text-sm" style={{ color: v >= 67 ? "var(--destructive)" : v >= 34 ? "var(--brand-orange)" : "var(--brand-green)" }}>
+                <span
+                  className="font-display text-sm"
+                  style={{
+                    color:
+                      v >= 67
+                        ? "var(--destructive)"
+                        : v >= 34
+                          ? "var(--brand-orange)"
+                          : "var(--brand-green)",
+                  }}
+                >
                   {v.toFixed(0)}
                 </span>
               </div>
               <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-secondary">
-                <div className="h-full" style={{ width: `${(v / max) * 100}%`, background: scoreColor(v) }} />
+                <div
+                  className="h-full"
+                  style={{ width: `${(v / max) * 100}%`, background: scoreColor(v) }}
+                />
               </div>
               <p className="mt-1 text-[10px] text-muted-foreground">
                 Risco {s.risk_level} · n={s.n_responses}
@@ -534,7 +598,9 @@ function DrillPanel({
           );
         })}
         {sorted.length === 0 && (
-          <li className="text-xs text-muted-foreground">Sem dados para esta dimensão neste ciclo.</li>
+          <li className="text-xs text-muted-foreground">
+            Sem dados para esta dimensão neste ciclo.
+          </li>
         )}
       </ul>
     </div>
@@ -553,7 +619,8 @@ const COPSOQ_META: Record<string, { family: string; interpret: string; iso: stri
   },
   demandas_emocionais: {
     family: "Exigências do trabalho",
-    interpret: "Trabalho que exige envolvimento emocional. Risco de exaustão e fadiga por compaixão.",
+    interpret:
+      "Trabalho que exige envolvimento emocional. Risco de exaustão e fadiga por compaixão.",
     iso: "ISO 45003 §6.1.4 — Demandas emocionais.",
   },
   influencia_no_trabalho: {
@@ -568,7 +635,8 @@ const COPSOQ_META: Record<string, { family: string; interpret: string; iso: stri
   },
   reconhecimento: {
     family: "Relações sociais e liderança",
-    interpret: "Justiça organizacional e reconhecimento. Alto = sentimento de injustiça/invisibilidade.",
+    interpret:
+      "Justiça organizacional e reconhecimento. Alto = sentimento de injustiça/invisibilidade.",
     iso: "ISO 45003 §6.3.4 — Reconhecimento.",
   },
   insegurança_no_trabalho: {
@@ -630,9 +698,11 @@ function CellModal({
     iso: "ISO 45003 — gestão de riscos psicossociais.",
   };
   const band =
-    v >= 67 ? { label: "Crítico (vermelho)", tone: "var(--destructive)" }
-    : v >= 34 ? { label: "Atenção (amarelo)", tone: "var(--brand-orange)" }
-    : { label: "Saudável (verde)", tone: "var(--brand-green)" };
+    v >= 67
+      ? { label: "Crítico (vermelho)", tone: "var(--destructive)" }
+      : v >= 34
+        ? { label: "Atenção (amarelo)", tone: "var(--brand-orange)" }
+        : { label: "Saudável (verde)", tone: "var(--brand-green)" };
   const action =
     cell.risk_level >= 13
       ? "Ação corretiva urgente — registrar no Plano de Ação com prazo ≤ 30 dias e controle de eliminação/substituição (ISO 45003 hierarquia)."
@@ -656,7 +726,9 @@ function CellModal({
         >
           <X className="h-4 w-4" />
         </button>
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">{meta.family}</p>
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">
+          {meta.family}
+        </p>
         <h3 className="mt-1 font-display text-xl font-semibold text-foreground">
           {prettyDim(cell.dimension)}
         </h3>
@@ -667,12 +739,20 @@ function CellModal({
         <div className="mt-5 grid grid-cols-3 gap-3">
           <Stat label="Score" value={v.toFixed(0)} hint="0–100" tone={band.tone} />
           <Stat label="Risco PxS" value={String(cell.risk_level)} hint="1–25" tone={band.tone} />
-          <Stat label="Respondentes" value={String(cell.n_responses)} hint="k ≥ 5" tone="var(--primary)" />
+          <Stat
+            label="Respondentes"
+            value={String(cell.n_responses)}
+            hint="k ≥ 5"
+            tone="var(--primary)"
+          />
         </div>
 
         <div
           className="mt-4 rounded-xl border p-3 text-xs"
-          style={{ borderColor: band.tone, background: `color-mix(in oklab, ${band.tone} 10%, transparent)` }}
+          style={{
+            borderColor: band.tone,
+            background: `color-mix(in oklab, ${band.tone} 10%, transparent)`,
+          }}
         >
           <p className="flex items-center gap-1.5 font-semibold" style={{ color: band.tone }}>
             <AlertTriangle className="h-3.5 w-3.5" /> Faixa: {band.label}
@@ -708,11 +788,25 @@ function CellModal({
   );
 }
 
-function Stat({ label, value, hint, tone }: { label: string; value: string; hint: string; tone: string }) {
+function Stat({
+  label,
+  value,
+  hint,
+  tone,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+  tone: string;
+}) {
   return (
     <div className="rounded-xl border border-border bg-background p-3">
-      <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{label}</p>
-      <p className="mt-1 font-display text-2xl font-semibold" style={{ color: tone }}>{value}</p>
+      <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+        {label}
+      </p>
+      <p className="mt-1 font-display text-2xl font-semibold" style={{ color: tone }}>
+        {value}
+      </p>
       <p className="text-[10px] text-muted-foreground">{hint}</p>
     </div>
   );

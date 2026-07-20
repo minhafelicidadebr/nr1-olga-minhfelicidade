@@ -10,42 +10,96 @@ type Turn = { role: "user" | "assistant"; content: string; sources?: Source[] };
 // Quick-actions per route — ready-to-send prompts
 const QUICK: Record<string, { label: string; prompt: string }[]> = {
   "/dashboard": [
-    { label: "Explicar minha maturidade NR-1", prompt: "Explique o índice de maturidade NR-1 desta organização eixo a eixo (GRO, Participação, Ergonomia, Plano de ação, Monitoramento, Evidência) e diga o que priorizar nos próximos 30 dias." },
-    { label: "Explique meus KPIs", prompt: "Explique de forma executiva o que meus KPIs NR-1 revelam agora e o que priorizar." },
-    { label: "Próxima ação obrigatória", prompt: "Qual é a próxima ação obrigatória NR-1 que o gestor precisa tomar esta semana?" },
+    {
+      label: "Explicar minha maturidade NR-1",
+      prompt:
+        "Explique o índice de maturidade NR-1 desta organização eixo a eixo (GRO, Participação, Ergonomia, Plano de ação, Monitoramento, Evidência) e diga o que priorizar nos próximos 30 dias.",
+    },
+    {
+      label: "Explique meus KPIs",
+      prompt: "Explique de forma executiva o que meus KPIs NR-1 revelam agora e o que priorizar.",
+    },
+    {
+      label: "Próxima ação obrigatória",
+      prompt: "Qual é a próxima ação obrigatória NR-1 que o gestor precisa tomar esta semana?",
+    },
   ],
   "/executive": [
-    { label: "Explicar heatmap ao board", prompt: "Explique o heatmap COPSOQ para um conselho executivo em 5 linhas, sem jargão." },
-    { label: "Dimensões críticas", prompt: "Quais dimensões estão em vermelho e o que a literatura NR-1/ISO 45003 recomenda?" },
+    {
+      label: "Explicar heatmap ao board",
+      prompt: "Explique o heatmap COPSOQ para um conselho executivo em 5 linhas, sem jargão.",
+    },
+    {
+      label: "Dimensões críticas",
+      prompt: "Quais dimensões estão em vermelho e o que a literatura NR-1/ISO 45003 recomenda?",
+    },
   ],
   "/actions": [
-    { label: "3 ações para reduzir risco", prompt: "Sugira 3 ações corretivas na hierarquia de controles (ISO 45003) para as dimensões mais críticas." },
+    {
+      label: "3 ações para reduzir risco",
+      prompt:
+        "Sugira 3 ações corretivas na hierarquia de controles (ISO 45003) para as dimensões mais críticas.",
+    },
     { label: "Priorizar SLA", prompt: "Como priorizar ações atrasadas mantendo aderência à NR-1?" },
   ],
   "/controls": [
-    { label: "Sugerir 3 controles faltantes", prompt: "Com base no meu catálogo atual de controles adotados, sugira 3 controles de maior evidência de eficácia que ainda faltam, agrupados por eixo (Governança, Comunicação, Saúde, Liderança, Desenvolvimento, Organização)." },
-    { label: "Controles mais eficazes", prompt: "Quais controles têm maior evidência de eficácia para riscos psicossociais segundo ISO 45003 e MTE 2026?" },
-    { label: "Hierarquia de controle", prompt: "Como classifico meus controles adotados na hierarquia eliminar > substituir > engenharia > administrativos > EPI aplicada a riscos psicossociais?" },
+    {
+      label: "Sugerir 3 controles faltantes",
+      prompt:
+        "Com base no meu catálogo atual de controles adotados, sugira 3 controles de maior evidência de eficácia que ainda faltam, agrupados por eixo (Governança, Comunicação, Saúde, Liderança, Desenvolvimento, Organização).",
+    },
+    {
+      label: "Controles mais eficazes",
+      prompt:
+        "Quais controles têm maior evidência de eficácia para riscos psicossociais segundo ISO 45003 e MTE 2026?",
+    },
+    {
+      label: "Hierarquia de controle",
+      prompt:
+        "Como classifico meus controles adotados na hierarquia eliminar > substituir > engenharia > administrativos > EPI aplicada a riscos psicossociais?",
+    },
   ],
   "/cycles": [
-    { label: "Quando reabrir ciclo?", prompt: "Segundo a NR-1 e o Guia MTE 2026, com que frequência devo reabrir o ciclo COPSOQ?" },
-    { label: "Ciclo parado > 7 dias", prompt: "Tenho avaliações paradas há mais de 7 dias sem resposta. Qual roteiro de reativação recomendado pela NR-1 sem enviesar a coleta?" },
+    {
+      label: "Quando reabrir ciclo?",
+      prompt: "Segundo a NR-1 e o Guia MTE 2026, com que frequência devo reabrir o ciclo COPSOQ?",
+    },
+    {
+      label: "Ciclo parado > 7 dias",
+      prompt:
+        "Tenho avaliações paradas há mais de 7 dias sem resposta. Qual roteiro de reativação recomendado pela NR-1 sem enviesar a coleta?",
+    },
   ],
   "/risk": [
-    { label: "Interpretar matriz PxS", prompt: "Interprete a matriz de risco Probabilidade × Severidade no contexto psicossocial NR-1." },
+    {
+      label: "Interpretar matriz PxS",
+      prompt:
+        "Interprete a matriz de risco Probabilidade × Severidade no contexto psicossocial NR-1.",
+    },
   ],
   "/documents": [
-    { label: "O que exigir no DRPS", prompt: "Quais evidências mínimas o DRPS precisa conter para auditoria NR-1?" },
+    {
+      label: "O que exigir no DRPS",
+      prompt: "Quais evidências mínimas o DRPS precisa conter para auditoria NR-1?",
+    },
   ],
   "/company": [
-    { label: "Cadastrar unidades", prompt: "Como devo recortar unidades para preservar k-anonimato ≥ 5 na coleta?" },
+    {
+      label: "Cadastrar unidades",
+      prompt: "Como devo recortar unidades para preservar k-anonimato ≥ 5 na coleta?",
+    },
   ],
 };
 
-
 const DEFAULT_QUICK = [
-  { label: "O que é NR-1 psicossocial?", prompt: "Resuma a NR-1 psicossocial e as obrigações do empregador em 2026." },
-  { label: "Passo a passo COPSOQ", prompt: "Como conduzir um ciclo COPSOQ II completo e auditável?" },
+  {
+    label: "O que é NR-1 psicossocial?",
+    prompt: "Resuma a NR-1 psicossocial e as obrigações do empregador em 2026.",
+  },
+  {
+    label: "Passo a passo COPSOQ",
+    prompt: "Como conduzir um ciclo COPSOQ II completo e auditável?",
+  },
 ];
 
 function routeLabel(path: string): string {
@@ -137,7 +191,9 @@ export function EstrategIADrawer() {
       >
         <Sparkles className="h-4 w-4" aria-hidden />
         <span className="hidden sm:inline">EstratégIA</span>
-        <kbd className="hidden rounded bg-black/20 px-1.5 py-0.5 text-[10px] font-mono sm:inline">⌘K</kbd>
+        <kbd className="hidden rounded bg-black/20 px-1.5 py-0.5 text-[10px] font-mono sm:inline">
+          ⌘K
+        </kbd>
       </button>
 
       {open && (
@@ -157,9 +213,12 @@ export function EstrategIADrawer() {
                 <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-primary">
                   <Sparkles className="h-3 w-3" aria-hidden /> Copiloto RAG · NR-1
                 </p>
-                <h2 className="mt-1 font-display text-lg font-semibold text-foreground">Sra. EstratégIA</h2>
+                <h2 className="mt-1 font-display text-lg font-semibold text-foreground">
+                  Sra. EstratégIA
+                </h2>
                 <p className="text-xs text-muted-foreground">
-                  Contexto atual: <span className="font-medium text-foreground">{routeLabel(path)}</span>
+                  Contexto atual:{" "}
+                  <span className="font-medium text-foreground">{routeLabel(path)}</span>
                 </p>
               </div>
               <button
@@ -175,7 +234,8 @@ export function EstrategIADrawer() {
               {turns.length === 0 && (
                 <div className="space-y-3">
                   <p className="text-sm text-muted-foreground">
-                    Pergunte qualquer coisa sobre NR-1, COPSOQ ou ISO 45003. As respostas usam apenas o corpus normativo indexado.
+                    Pergunte qualquer coisa sobre NR-1, COPSOQ ou ISO 45003. As respostas usam
+                    apenas o corpus normativo indexado.
                   </p>
                   <div>
                     <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
@@ -236,7 +296,10 @@ export function EstrategIADrawer() {
                   </li>
                 )}
                 {err && (
-                  <li className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive" role="alert">
+                  <li
+                    className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive"
+                    role="alert"
+                  >
                     {err}
                   </li>
                 )}
@@ -272,7 +335,11 @@ export function EstrategIADrawer() {
                   className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-primary text-primary-foreground shadow-soft transition hover:opacity-95 disabled:opacity-40 focus-ring"
                   aria-label="Enviar"
                 >
-                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                  {busy ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4" />
+                  )}
                 </button>
               </div>
               <p className="mt-1.5 px-1 text-[10px] text-muted-foreground">

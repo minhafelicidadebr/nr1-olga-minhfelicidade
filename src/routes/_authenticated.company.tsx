@@ -6,12 +6,28 @@ import { Copy, Share2, Building2, Users, X, Check, Plus, Save, Sparkles } from "
 
 // Setores tradicionais comuns em empresas brasileiras — clique para adicionar.
 const SECTOR_PRESETS = [
-  "Administrativo", "Comercial / Vendas", "Marketing", "Recursos Humanos",
-  "Financeiro", "Contabilidade", "Jurídico", "Compras / Suprimentos",
-  "TI / Tecnologia", "Operações", "Produção", "Logística / Expedição",
-  "Atendimento ao Cliente", "Engenharia", "Manutenção", "Qualidade",
-  "SST / Segurança do Trabalho", "Saúde Ocupacional", "P&D / Inovação",
-  "Diretoria / Liderança", "Projetos / PMO", "Almoxarifado",
+  "Administrativo",
+  "Comercial / Vendas",
+  "Marketing",
+  "Recursos Humanos",
+  "Financeiro",
+  "Contabilidade",
+  "Jurídico",
+  "Compras / Suprimentos",
+  "TI / Tecnologia",
+  "Operações",
+  "Produção",
+  "Logística / Expedição",
+  "Atendimento ao Cliente",
+  "Engenharia",
+  "Manutenção",
+  "Qualidade",
+  "SST / Segurança do Trabalho",
+  "Saúde Ocupacional",
+  "P&D / Inovação",
+  "Diretoria / Liderança",
+  "Projetos / PMO",
+  "Almoxarifado",
 ] as const;
 
 type Search = { welcome?: string; code?: string };
@@ -36,10 +52,34 @@ type Org = {
 };
 
 const INSTRUMENTS = [
-  { id: "copsoq_short", name: "COPSOQ II — Versão Curta", q: "41 questões", t: "~8min", desc: "Triagem rápida em 26 dimensões. Ideal para diagnósticos iniciais e monitoramento contínuo." },
-  { id: "copsoq_medium", name: "COPSOQ II — Versão Média", q: "76 questões", t: "~18min", desc: "Avaliação completa em 29 dimensões. Referência internacional para saúde ocupacional." },
-  { id: "copsoq_long", name: "COPSOQ II — Versão Longa", q: "118 questões", t: "~30min", desc: "Avaliação aprofundada em 35 dimensões. Inclui stress somático, cognitivo e conflito família/trabalho." },
-  { id: "copsoq_iii_brasil", name: "COPSOQ III — Padrão Brasil", q: "51 questões", t: "~15min", desc: "Versão adaptada e validada para empresas brasileiras com 20 dimensões (Bounassar, 2024)." },
+  {
+    id: "copsoq_short",
+    name: "COPSOQ II — Versão Curta",
+    q: "41 questões",
+    t: "~8min",
+    desc: "Triagem rápida em 26 dimensões. Ideal para diagnósticos iniciais e monitoramento contínuo.",
+  },
+  {
+    id: "copsoq_medium",
+    name: "COPSOQ II — Versão Média",
+    q: "76 questões",
+    t: "~18min",
+    desc: "Avaliação completa em 29 dimensões. Referência internacional para saúde ocupacional.",
+  },
+  {
+    id: "copsoq_long",
+    name: "COPSOQ II — Versão Longa",
+    q: "118 questões",
+    t: "~30min",
+    desc: "Avaliação aprofundada em 35 dimensões. Inclui stress somático, cognitivo e conflito família/trabalho.",
+  },
+  {
+    id: "copsoq_iii_brasil",
+    name: "COPSOQ III — Padrão Brasil",
+    q: "51 questões",
+    t: "~15min",
+    desc: "Versão adaptada e validada para empresas brasileiras com 20 dimensões (Bounassar, 2024).",
+  },
 ] as const;
 
 function CompanyPage() {
@@ -102,7 +142,14 @@ function CompanyPage() {
       if (!org) return;
       const { error } = await supabase
         .from("organizations")
-        .update({ name, cnpj: cnpj || null, sector: sector || null, headcount, sectors, instrument })
+        .update({
+          name,
+          cnpj: cnpj || null,
+          sector: sector || null,
+          headcount,
+          sectors,
+          instrument,
+        })
         .eq("id", org.id);
       if (error) throw error;
     },
@@ -126,7 +173,9 @@ function CompanyPage() {
     if (!code) return;
     const url = `${window.location.origin}/signup/collaborator?code=${code}`;
     if (navigator.share) {
-      navigator.share({ title: "Código de convite Felicidade NR-1", text: code, url }).catch(() => {});
+      navigator
+        .share({ title: "Código de convite Felicidade NR-1", text: code, url })
+        .catch(() => {});
     } else {
       navigator.clipboard.writeText(url);
       setCopied(true);
@@ -143,11 +192,15 @@ function CompanyPage() {
     setNewSector("");
     // Auto-save imediato ao clicar em uma tag pré-definida — UX sem fricção.
     if (org && label) {
-      supabase.from("organizations").update({ sectors: next }).eq("id", org.id).then(() => {
-        qc.invalidateQueries({ queryKey: ["company"] });
-        setSaved(true);
-        setTimeout(() => setSaved(false), 1500);
-      });
+      supabase
+        .from("organizations")
+        .update({ sectors: next })
+        .eq("id", org.id)
+        .then(() => {
+          qc.invalidateQueries({ queryKey: ["company"] });
+          setSaved(true);
+          setTimeout(() => setSaved(false), 1500);
+        });
     }
   }
 
@@ -155,9 +208,13 @@ function CompanyPage() {
     const next = sectors.filter((x) => x !== s);
     setSectors(next);
     if (org) {
-      supabase.from("organizations").update({ sectors: next }).eq("id", org.id).then(() => {
-        qc.invalidateQueries({ queryKey: ["company"] });
-      });
+      supabase
+        .from("organizations")
+        .update({ sectors: next })
+        .eq("id", org.id)
+        .then(() => {
+          qc.invalidateQueries({ queryKey: ["company"] });
+        });
     }
   }
 
@@ -177,20 +234,27 @@ function CompanyPage() {
         <div className="mb-6 flex items-start gap-3 rounded-2xl border border-success/40 bg-success/10 p-4">
           <Check className="mt-0.5 h-5 w-5 text-success" />
           <div className="flex-1">
-            <p className="font-display font-semibold text-foreground">Bem-vindo(a) à Felicidade NR-1!</p>
+            <p className="font-display font-semibold text-foreground">
+              Bem-vindo(a) à Felicidade NR-1!
+            </p>
             <p className="mt-1 text-sm text-muted-foreground">
               Sua organização foi criada. Compartilhe o código abaixo com gestores e colaboradores
               para começarem a participar da avaliação COPSOQ.
             </p>
           </div>
-          <button onClick={() => setShowWelcome(false)} className="text-muted-foreground hover:text-foreground">
+          <button
+            onClick={() => setShowWelcome(false)}
+            className="text-muted-foreground hover:text-foreground"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
       )}
 
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">Configurar Empresa</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">
+          Configurar Empresa
+        </p>
         <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight text-foreground">
           Gerencie os dados da organização e convide colaboradores
         </h1>
@@ -200,16 +264,26 @@ function CompanyPage() {
       <section className="mt-8 rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/10 to-transparent p-6 shadow-soft">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="font-display text-base font-semibold text-foreground">🔑 Código de Convite</p>
+            <p className="font-display text-base font-semibold text-foreground">
+              🔑 Código de Convite
+            </p>
             <p className="mt-1 text-xs text-muted-foreground">
               Compartilhe com gestores e colaboradores para ingressar na plataforma
             </p>
           </div>
           <div className="flex gap-2">
-            <button onClick={copyCode} className="rounded-xl border border-border bg-card p-2 text-foreground transition hover:bg-secondary" title="Copiar">
+            <button
+              onClick={copyCode}
+              className="rounded-xl border border-border bg-card p-2 text-foreground transition hover:bg-secondary"
+              title="Copiar"
+            >
               {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
             </button>
-            <button onClick={shareCode} className="rounded-xl border border-border bg-card p-2 text-foreground transition hover:bg-secondary" title="Compartilhar">
+            <button
+              onClick={shareCode}
+              className="rounded-xl border border-border bg-card p-2 text-foreground transition hover:bg-secondary"
+              title="Compartilhar"
+            >
               <Share2 className="h-4 w-4" />
             </button>
           </div>
@@ -258,15 +332,24 @@ function CompanyPage() {
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {sectors.map((s) => (
-              <span key={s} className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-medium text-primary shadow-soft">
+              <span
+                key={s}
+                className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-medium text-primary shadow-soft"
+              >
                 <Check className="h-3 w-3" /> {s}
-                <button onClick={() => removeSector(s)} className="ml-0.5 text-primary/70 transition hover:text-destructive" title="Remover">
+                <button
+                  onClick={() => removeSector(s)}
+                  className="ml-0.5 text-primary/70 transition hover:text-destructive"
+                  title="Remover"
+                >
                   <X className="h-3 w-3" />
                 </button>
               </span>
             ))}
             {sectors.length === 0 && (
-              <span className="text-xs text-muted-foreground">Nenhum setor ativo — escolha abaixo ou cadastre um novo.</span>
+              <span className="text-xs text-muted-foreground">
+                Nenhum setor ativo — escolha abaixo ou cadastre um novo.
+              </span>
             )}
           </div>
         </div>
@@ -274,7 +357,8 @@ function CompanyPage() {
         {availablePresets.length > 0 && (
           <div className="mt-5 rounded-2xl border border-dashed border-border bg-background/60 p-4">
             <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-              <Sparkles className="h-3 w-3 text-primary" /> Sugestões — clique para adicionar instantaneamente
+              <Sparkles className="h-3 w-3 text-primary" /> Sugestões — clique para adicionar
+              instantaneamente
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {availablePresets.map((p) => (
@@ -295,7 +379,9 @@ function CompanyPage() {
           <input
             value={newSector}
             onChange={(e) => setNewSector(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addSector(newSector.trim()))}
+            onKeyDown={(e) =>
+              e.key === "Enter" && (e.preventDefault(), addSector(newSector.trim()))
+            }
             placeholder="Cadastrar setor personalizado…"
             className="flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/30"
           />
@@ -325,17 +411,25 @@ function CompanyPage() {
                   type="button"
                   onClick={() => setInstrument(opt.id)}
                   className={`w-full rounded-2xl border p-4 text-left transition ${
-                    active ? "border-primary bg-primary/5 shadow-soft" : "border-border bg-background hover:border-primary/40"
+                    active
+                      ? "border-primary bg-primary/5 shadow-soft"
+                      : "border-border bg-background hover:border-primary/40"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className={`grid h-5 w-5 place-items-center rounded-full border ${active ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>
+                      <span
+                        className={`grid h-5 w-5 place-items-center rounded-full border ${active ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}
+                      >
                         {active ? "✓" : ""}
                       </span>
-                      <p className="font-display text-sm font-semibold text-foreground">{opt.name}</p>
+                      <p className="font-display text-sm font-semibold text-foreground">
+                        {opt.name}
+                      </p>
                     </div>
-                    <span className="text-[11px] text-muted-foreground">{opt.q} · {opt.t}</span>
+                    <span className="text-[11px] text-muted-foreground">
+                      {opt.q} · {opt.t}
+                    </span>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">{opt.desc}</p>
                 </button>
@@ -347,7 +441,9 @@ function CompanyPage() {
 
       <div className="sticky bottom-4 mt-6 flex items-center justify-end gap-3 rounded-2xl border border-border bg-card/95 p-4 shadow-elegant backdrop-blur">
         {saved && <span className="text-xs text-success">✓ Salvo</span>}
-        {save.error && <span className="text-xs text-destructive">{(save.error as Error).message}</span>}
+        {save.error && (
+          <span className="text-xs text-destructive">{(save.error as Error).message}</span>
+        )}
         <button
           onClick={() => save.mutate()}
           disabled={save.isPending}
@@ -377,7 +473,9 @@ function Inp({
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{label}</span>
+      <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
+        {label}
+      </span>
       <input
         type={type}
         value={value}

@@ -6,7 +6,10 @@ export const Route = createFileRoute("/signup/")({
   head: () => ({
     meta: [
       { title: "Criar conta · Felicidade NR-1" },
-      { name: "description", content: "Escolha seu perfil para criar uma conta personalizada na plataforma NR-1." },
+      {
+        name: "description",
+        content: "Escolha seu perfil para criar uma conta personalizada na plataforma NR-1.",
+      },
     ],
   }),
   component: SignupPersona,
@@ -39,7 +42,10 @@ const personas = [
 function SignupPersona() {
   return (
     <div className="relative min-h-screen overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-60" aria-hidden />
+      <div
+        className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-60"
+        aria-hidden
+      />
       <div className="relative mx-auto grid min-h-screen max-w-7xl grid-cols-1 gap-10 px-6 py-12 lg:grid-cols-2 lg:items-center">
         <aside className="hidden lg:block">
           <img src={logoFull} alt="" className="h-14 w-auto" />
@@ -59,7 +65,10 @@ function SignupPersona() {
               { t: "NR-1 Gestão", s: "Deadline 05/2026" },
               { t: "Multi-persona", s: "SST · RH · Colab." },
             ].map((c) => (
-              <div key={c.t} className="rounded-2xl border border-border bg-card/60 p-3 text-center backdrop-blur">
+              <div
+                key={c.t}
+                className="rounded-2xl border border-border bg-card/60 p-3 text-center backdrop-blur"
+              >
                 <p className="font-display text-sm font-semibold text-foreground">{c.t}</p>
                 <p className="mt-0.5 text-[10px] text-muted-foreground">{c.s}</p>
               </div>
@@ -93,7 +102,9 @@ function SignupPersona() {
                     <p.icon className="h-5 w-5" />
                   </span>
                   <div className="flex-1">
-                    <p className="font-display text-base font-semibold text-foreground">{p.title}</p>
+                    <p className="font-display text-base font-semibold text-foreground">
+                      {p.title}
+                    </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">{p.desc}</p>
                   </div>
                   <ArrowRight className="h-5 w-5 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-primary" />

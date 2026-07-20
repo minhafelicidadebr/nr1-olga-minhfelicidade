@@ -83,7 +83,14 @@ function SignupManager() {
   return (
     <SignupShell title="Cadastro de Gestor / RH" subtitle="Gerencie o bem-estar da sua organização">
       <form onSubmit={onSubmit} className="mt-6 space-y-4">
-        <Field label="Nome completo" icon={<User className="h-4 w-4" />} required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Ex: Ana Souza" />
+        <Field
+          label="Nome completo"
+          icon={<User className="h-4 w-4" />}
+          required
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          placeholder="Ex: Ana Souza"
+        />
 
         <Field
           label="Código da empresa"
@@ -101,11 +108,16 @@ function SignupManager() {
             <Loader2 className="h-3 w-3 animate-spin" /> Verificando empresa…
           </p>
         )}
-        {lookupErr && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">{lookupErr}</p>}
+        {lookupErr && (
+          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            {lookupErr}
+          </p>
+        )}
         {org && (
           <div className="rounded-2xl border border-success/40 bg-success/10 p-3">
             <p className="flex items-center gap-1.5 text-xs font-semibold text-success">
-              <CheckCircle2 className="h-3.5 w-3.5" /> Empresa encontrada: <span className="text-foreground">{org.name}</span>
+              <CheckCircle2 className="h-3.5 w-3.5" /> Empresa encontrada:{" "}
+              <span className="text-foreground">{org.name}</span>
             </p>
 
             <p className="mt-3 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
@@ -126,7 +138,8 @@ function SignupManager() {
                           : "border-border bg-card text-foreground hover:border-primary hover:text-primary"
                       }`}
                     >
-                      {active && "✓ "}{s}
+                      {active && "✓ "}
+                      {s}
                     </button>
                   );
                 })}
@@ -147,16 +160,47 @@ function SignupManager() {
           </div>
         )}
 
-        <Field label="E-mail corporativo" type="email" icon={<Mail className="h-4 w-4" />} required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" />
-        <Field label="Senha" type="password" icon={<Lock className="h-4 w-4" />} required minLength={8} hint="Mínimo 8 caracteres" value={password} onChange={(e) => setPassword(e.target.value)} />
-        <Field label="Confirmar senha" type="password" icon={<Lock className="h-4 w-4" />} required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+        <Field
+          label="E-mail corporativo"
+          type="email"
+          icon={<Mail className="h-4 w-4" />}
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="seu@email.com"
+        />
+        <Field
+          label="Senha"
+          type="password"
+          icon={<Lock className="h-4 w-4" />}
+          required
+          minLength={8}
+          hint="Mínimo 8 caracteres"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <Field
+          label="Confirmar senha"
+          type="password"
+          icon={<Lock className="h-4 w-4" />}
+          required
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+        />
 
         <label className="flex items-start gap-2 text-xs text-muted-foreground">
-          <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-0.5" />
+          <input
+            type="checkbox"
+            checked={accept}
+            onChange={(e) => setAccept(e.target.checked)}
+            className="mt-0.5"
+          />
           <span>Li e concordo com os termos de uso e política de privacidade</span>
         </label>
 
-        {error && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
+        {error && (
+          <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
+        )}
         {info && <p className="rounded-lg bg-success/10 px-3 py-2 text-sm text-success">{info}</p>}
 
         <SubmitBtn loading={loading}>Criar conta</SubmitBtn>

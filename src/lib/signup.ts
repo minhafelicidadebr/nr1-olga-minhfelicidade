@@ -55,7 +55,11 @@ export async function createOrgForSST(opts: {
   return org;
 }
 
-export async function joinOrgByCode(code: string, persona: "manager" | "collaborator", sector?: string) {
+export async function joinOrgByCode(
+  code: string,
+  persona: "manager" | "collaborator",
+  sector?: string,
+) {
   const { data, error } = await supabase.rpc("join_org_by_invite_code", {
     _code: code,
     _persona: persona,
@@ -71,30 +75,63 @@ export async function joinOrgByCode(code: string, persona: "manager" | "collabor
 const PENDING_KEY = "felicidade_pending_provision";
 
 export type PendingProvision =
-  | { kind: "org"; name: string; cnpj?: string; sector?: string; instrument: "copsoq_short" | "copsoq_medium" | "copsoq_long" | "copsoq_iii_brasil" }
+  | {
+      kind: "org";
+      name: string;
+      cnpj?: string;
+      sector?: string;
+      instrument: "copsoq_short" | "copsoq_medium" | "copsoq_long" | "copsoq_iii_brasil";
+    }
   | { kind: "join"; code: string; persona: "manager" | "collaborator"; sector?: string };
 
 export function setPendingProvision(p: PendingProvision) {
-  try { localStorage.setItem(PENDING_KEY, JSON.stringify(p)); } catch { /* noop */ }
+  try {
+    localStorage.setItem(PENDING_KEY, JSON.stringify(p));
+  } catch {
+    /* noop */
+  }
 }
 export function readPendingProvision(): PendingProvision | null {
-  try { const raw = localStorage.getItem(PENDING_KEY); return raw ? JSON.parse(raw) as PendingProvision : null; } catch { return null; }
+  try {
+    const raw = localStorage.getItem(PENDING_KEY);
+    return raw ? (JSON.parse(raw) as PendingProvision) : null;
+  } catch {
+    return null;
+  }
 }
 export function clearPendingProvision() {
-  try { localStorage.removeItem(PENDING_KEY); } catch { /* noop */ }
+  try {
+    localStorage.removeItem(PENDING_KEY);
+  } catch {
+    /* noop */
+  }
 }
 
 export async function provisionPendingIfAny(): Promise<{ created: boolean; inviteCode?: string }> {
   const pending = readPendingProvision();
   if (!pending) return { created: false };
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) return { created: false };
-  const { data: profile } = await supabase.from("profiles").select("organization_id").eq("id", user.id).maybeSingle();
-  if (profile?.organization_id) { clearPendingProvision(); return { created: false }; }
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("organization_id")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (profile?.organization_id) {
+    clearPendingProvision();
+    return { created: false };
+  }
 
   try {
     if (pending.kind === "org") {
-      const org = await createOrgForSST({ name: pending.name, cnpj: pending.cnpj, sector: pending.sector, instrument: pending.instrument });
+      const org = await createOrgForSST({
+        name: pending.name,
+        cnpj: pending.cnpj,
+        sector: pending.sector,
+        instrument: pending.instrument,
+      });
       clearPendingProvision();
       return { created: true, inviteCode: org.invite_code ?? undefined };
     } else {
@@ -109,10 +146,13 @@ export async function provisionPendingIfAny(): Promise<{ created: boolean; invit
 
 export function translateAuthError(msg: string) {
   if (/invalid login credentials/i.test(msg)) return "Credenciais inválidas.";
-  if (/already registered|user already/i.test(msg)) return "Este e-mail já possui conta. Faça login.";
+  if (/already registered|user already/i.test(msg))
+    return "Este e-mail já possui conta. Faça login.";
   if (/weak password/i.test(msg)) return "Senha fraca. Use ao menos 8 caracteres.";
-  if (/row-level security|42501/i.test(msg)) return "Não foi possível criar a empresa por regra de segurança. Tente novamente.";
+  if (/row-level security|42501/i.test(msg))
+    return "Não foi possível criar a empresa por regra de segurança. Tente novamente.";
   if (/organization_name_required/i.test(msg)) return "Informe o nome da empresa.";
-  if (/auth_required|Sessão ausente/i.test(msg)) return "Sua sessão não foi confirmada. Faça login e tente novamente.";
+  if (/auth_required|Sessão ausente/i.test(msg))
+    return "Sua sessão não foi confirmada. Faça login e tente novamente.";
   return msg;
 }

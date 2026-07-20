@@ -13,7 +13,10 @@ export function SignupShell({
 }) {
   return (
     <div className="relative min-h-screen overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-60" aria-hidden />
+      <div
+        className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-60"
+        aria-hidden
+      />
       <div className="relative mx-auto grid min-h-screen max-w-7xl grid-cols-1 gap-10 px-6 py-12 lg:grid-cols-2 lg:items-center">
         <aside className="hidden lg:block">
           <Link to="/">
@@ -35,7 +38,10 @@ export function SignupShell({
               { t: "NR-1 Gestão", s: "Deadline 05/2026" },
               { t: "Multi-persona", s: "SST · RH · Colab." },
             ].map((c) => (
-              <div key={c.t} className="rounded-2xl border border-border bg-card/60 p-3 text-center backdrop-blur">
+              <div
+                key={c.t}
+                className="rounded-2xl border border-border bg-card/60 p-3 text-center backdrop-blur"
+              >
                 <p className="font-display text-sm font-semibold text-foreground">{c.t}</p>
                 <p className="mt-0.5 text-[10px] text-muted-foreground">{c.s}</p>
               </div>
@@ -53,7 +59,9 @@ export function SignupShell({
           <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
           {children}
           <p className="mt-6 text-center text-xs text-muted-foreground">
-            <Link to="/signup" className="hover:text-foreground">← Voltar</Link>
+            <Link to="/signup" className="hover:text-foreground">
+              ← Voltar
+            </Link>
             {" · "}
             <Link to="/login" className="font-semibold text-primary hover:underline">
               Fazer login
@@ -70,10 +78,16 @@ export function Field({
   hint,
   icon,
   ...props
-}: React.InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; icon?: React.ReactNode }) {
+}: React.InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  hint?: string;
+  icon?: React.ReactNode;
+}) {
   return (
     <label className="block">
-      <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{label}</span>
+      <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
+        {label}
+      </span>
       <div className="relative mt-1.5">
         {icon && (
           <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
