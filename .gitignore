@@ -16,6 +16,11 @@ dist-ssr
 .nitro
 *.local
 
+# Segredos / ambiente (Onda 0 — .env não deve ser versionado)
+.env
+.env.*
+!.env.example
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars

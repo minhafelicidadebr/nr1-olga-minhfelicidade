@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
+import { StageBanner } from "@/components/StageBanner";
 
 function NotFoundComponent() {
   return (
@@ -72,25 +73,24 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Instituto Felicidade Para Todos · Execução completa da NR-1 psicossocial" },
+      { title: "Instituto Felicidade Para Todos · Apoio à gestão de fatores psicossociais (NR-1)" },
       {
         name: "description",
         content:
-          "Plataforma do Instituto Felicidade Para Todos para diagnosticar, tratar e provar a conformidade da NR-1 psicossocial — COPSOQ II, IA Sra. EstratégIA, dashboards e PDFs auditáveis.",
+          "Plataforma de apoio à gestão de fatores psicossociais no trabalho. Demonstração com dados sintéticos. Não substitui avaliação, PGR ou laudo consolidado.",
       },
       { name: "author", content: "Instituto Felicidade Para Todos" },
-      { property: "og:title", content: "Instituto Felicidade Para Todos · Execução completa da NR-1 psicossocial" },
+      { property: "og:title", content: "Instituto Felicidade Para Todos · Apoio à gestão de fatores psicossociais (NR-1)" },
       {
         property: "og:description",
         content:
-          "Plataforma do Instituto Felicidade Para Todos para diagnosticar, tratar e provar a conformidade da NR-1 psicossocial — COPSOQ II, IA Sra. EstratégIA, dashboards e PDFs auditáveis.",
+          "Plataforma de apoio à gestão de fatores psicossociais no trabalho. Demonstração com dados sintéticos. Não substitui avaliação, PGR ou laudo consolidado.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Instituto Felicidade Para Todos · Execução completa da NR-1 psicossocial" },
-      { name: "description", content: "Plataforma do Instituto Felicidade Para Todos para diagnosticar, tratar e provar a conformidade da NR-1 psicossocial — COPSOQ II, IA Sra. EstratégIA, dashboards e PDFs auditáveis." },
-      { property: "og:description", content: "Plataforma do Instituto Felicidade Para Todos para diagnosticar, tratar e provar a conformidade da NR-1 psicossocial — COPSOQ II, IA Sra. EstratégIA, dashboards e PDFs auditáveis." },
-      { name: "twitter:description", content: "Plataforma do Instituto Felicidade Para Todos para diagnosticar, tratar e provar a conformidade da NR-1 psicossocial — COPSOQ II, IA Sra. EstratégIA, dashboards e PDFs auditáveis." },
+      { name: "twitter:title", content: "Instituto Felicidade Para Todos · Apoio à gestão de fatores psicossociais (NR-1)" },
+      { property: "og:description", content: "Plataforma de apoio à gestão de fatores psicossociais no trabalho. Demonstração com dados sintéticos. Não substitui avaliação, PGR ou laudo consolidado." },
+      { name: "twitter:description", content: "Plataforma de apoio à gestão de fatores psicossociais no trabalho. Demonstração com dados sintéticos. Não substitui avaliação, PGR ou laudo consolidado." },
       { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/60ce4a90-284e-48aa-ae9b-d2b3e80dc19e" },
       { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/60ce4a90-284e-48aa-ae9b-d2b3e80dc19e" },
     ],
@@ -130,6 +130,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <StageBanner />
       <Outlet />
     </QueryClientProvider>
   );

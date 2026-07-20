@@ -6,47 +6,22 @@ import logoFull from "@/assets/ifpt-logo-full.png";
 import estrategiaAvatar from "@/assets/estrategia-avatar.png";
 import { Heart, Trophy, Sparkles, Star, ExternalLink, ShieldCheck, Gift, LifeBuoy, Phone, AlertTriangle, ArrowLeft, ShieldHalf } from "lucide-react";
 import { SRQ20_ITEMS, SRQ20_CITATION, CARE_CHANNELS, type Srq20Answers } from "@/lib/srq20";
+import { DEMO_INSTRUMENT } from "@/lib/instruments/demo-instrument";
+import { getInstrumentByVersionId } from "@/lib/instruments/registry";
+import { deriveRendererModel } from "@/lib/instruments/deriveRendererModel";
+import type { InstrumentManifest } from "@/lib/instruments/types";
 
 export const Route = createFileRoute("/respond/$token")({
   head: () => ({
     meta: [
-      { title: "Avaliação NR-1 anônima · Instituto Felicidade Para Todos" },
+      { title: "Pesquisa de percepção · Instituto Felicidade Para Todos" },
       { name: "robots", content: "noindex" },
     ],
   }),
   component: RespondPage,
 });
 
-// COPSOQ II — Médio (subset operacional, escala 0–100)
-const DIMENSIONS: { key: string; label: string; help: string }[] = [
-  { key: "demandas_quantitativas", label: "Demandas quantitativas", help: "Volume e ritmo de trabalho." },
-  { key: "demandas_emocionais", label: "Demandas emocionais", help: "Carga emocional do trabalho." },
-  { key: "ritmo_de_trabalho", label: "Ritmo de trabalho", help: "Velocidade exigida." },
-  { key: "influencia_no_trabalho", label: "Influência no trabalho", help: "Autonomia sobre como/quando trabalhar." },
-  { key: "possibilidade_de_desenvolvimento", label: "Possibilidade de desenvolvimento", help: "Aprendizagem e crescimento." },
-  { key: "significado_do_trabalho", label: "Significado do trabalho", help: "Sentido percebido." },
-  { key: "previsibilidade", label: "Previsibilidade", help: "Informações sobre mudanças." },
-  { key: "reconhecimento", label: "Reconhecimento", help: "Valorização recebida." },
-  { key: "clareza_de_papel", label: "Clareza de papel", help: "Clareza sobre responsabilidades." },
-  { key: "apoio_social_colegas", label: "Apoio social de colegas", help: "Suporte da equipe." },
-  { key: "apoio_social_superiores", label: "Apoio social de superiores", help: "Suporte da liderança." },
-  { key: "qualidade_lideranca", label: "Qualidade da liderança", help: "Competência da gestão." },
-  { key: "justica_e_respeito", label: "Justiça e respeito", help: "Tratamento equitativo." },
-  { key: "confianca_vertical", label: "Confiança vertical", help: "Confiança na gestão." },
-  { key: "conflito_trabalho_familia", label: "Conflito trabalho-família", help: "Interferência na vida pessoal (invertida)." },
-  { key: "assedio_e_violencia", label: "Exposição a assédio/violência", help: "Frequência percebida (invertida)." },
-];
-
-const SCALE = [
-  { v: 0, l: "Nunca / muito ruim" },
-  { v: 25, l: "Raramente" },
-  { v: 50, l: "Às vezes" },
-  { v: 75, l: "Frequentemente" },
-  { v: 100, l: "Sempre / muito bom" },
-];
-
 type Lookup = {
-  invitation_id: string;
   cycle_id: string;
   cycle_name: string;
   instrument: string;
@@ -55,6 +30,10 @@ type Lookup = {
   organization_name: string;
   uses_remaining: number;
   expired: boolean;
+  // Onda de fechamento do bloqueador P0 "Instrumento canônico governado"
+  // (Requirement 5.1/5.4): vínculo ciclo→versão do Instrument Registry.
+  // `null` para ciclos legados/demo (comportamento atual preservado).
+  instrument_version_id: string | null;
 };
 
 function RespondPage() {
@@ -85,10 +64,33 @@ function RespondPage() {
   if (lookup.instrument === "srq20") {
     return <Srq20Flow lookup={lookup} token={token} onDone={() => setDone(true)} />;
   }
-  return <CopsoqFlow lookup={lookup} token={token} onDone={() => setDone(true)} />;
+
+  // Requirement 5.1/5.2: resolve o manifesto a partir do Cycle_Instrument_Binding.
+  // - Sem binding (ciclo legado/demo, caso hoje universal): usa DEMO_INSTRUMENT,
+  //   comportamento 100% preservado.
+  // - Binding presente e resolvido no Registry: usa o manifesto governado.
+  // - Binding presente mas quebrado (não encontrado): erro duro, SEM fallback
+  //   silencioso para DEMO_INSTRUMENT nem qualquer outro manifesto.
+  let manifest: InstrumentManifest;
+  if (lookup.instrument_version_id == null) {
+    manifest = DEMO_INSTRUMENT;
+  } else {
+    const resolved = getInstrumentByVersionId(lookup.instrument_version_id);
+    if (!resolved) {
+      return (
+        <Centered tone="error">
+          O instrumento vinculado a esta avaliação não foi encontrado. Contate o
+          administrador da organização.
+        </Centered>
+      );
+    }
+    manifest = resolved;
+  }
+
+  return <CopsoqFlow lookup={lookup} token={token} manifest={manifest} onDone={() => setDone(true)} />;
 }
 
-// 3 "formulários" COPSOQ II agrupando as 16 dimensões — narrativa da Sra. EstratégIA
+// 3 blocos agrupando as 16 dimensões-rótulo (DEMO) — narrativa da Sra. EstratégIA
 const CLUSTERS: { id: string; title: string; subtitle: string; intro: string; outro: string; dims: string[] }[] = [
   {
     id: "demandas",
@@ -131,10 +133,28 @@ function popConfetti(intense = false) {
   }
 }
 
-function CopsoqFlow({ lookup, token, onDone }: { lookup: Lookup; token: string; onDone: () => void }) {
+function CopsoqFlow({
+  lookup,
+  token,
+  manifest,
+  onDone,
+}: {
+  lookup: Lookup;
+  token: string;
+  manifest: InstrumentManifest;
+  onDone: () => void;
+}) {
+  // Requirement 5.1/5.3: dimensões, chaves invertidas e escala vêm do
+  // manifesto resolvido (via deriveRendererModel), não mais de constantes
+  // hardcoded de módulo. Para o caso hoje universal (manifest === DEMO_INSTRUMENT),
+  // produz exatamente os mesmos valores de antes — sem regressão.
+  const { dimensions: DIMENSIONS, invertedKeys: INVERTED_KEYS, scale: SCALE } = useMemo(
+    () => deriveRendererModel(manifest),
+    [manifest],
+  );
   const flatDims = useMemo(
     () => CLUSTERS.flatMap((c) => c.dims.map((k) => ({ ...DIMENSIONS.find((d) => d.key === k)!, cluster: c.id }))),
-    [],
+    [DIMENSIONS],
   );
   const total = flatDims.length;
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -203,7 +223,7 @@ function CopsoqFlow({ lookup, token, onDone }: { lookup: Lookup; token: string; 
     for (const d of DIMENSIONS) {
       const v = final[d.key];
       if (v == null) continue;
-      const inverted = d.key === "conflito_trabalho_familia" || d.key === "assedio_e_violencia";
+      const inverted = INVERTED_KEYS.has(d.key);
       normalized[d.key] = inverted ? 100 - v : v;
     }
     const { error } = await supabase.rpc("submit_response", { _token: token, _answers: normalized });
@@ -223,7 +243,7 @@ function CopsoqFlow({ lookup, token, onDone }: { lookup: Lookup; token: string; 
         <header className="flex items-center justify-between">
           <img src={logoFull} alt="Instituto Felicidade Para Todos" className="h-9 w-auto sm:h-10" />
           <span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-[11px] font-semibold text-success">
-            <ShieldHalf className="h-3 w-3" /> 100% anônimo · LGPD
+            <ShieldHalf className="h-3 w-3" /> Confidencial · resultados agregados
           </span>
         </header>
 
@@ -262,10 +282,10 @@ function CopsoqFlow({ lookup, token, onDone }: { lookup: Lookup; token: string; 
             <Bubble who="bot">
               <p className="text-sm">
                 Olá! 👋 Eu sou a <strong>Sra. EstratégIA</strong>, sua acompanhante nesta avaliação.
-                Vou conduzir você por <strong>3 partes curtas do COPSOQ II</strong> ({total} perguntas no total · ~6 min).
+                Vou conduzir você por <strong>3 partes curtas</strong> ({total} perguntas no total · ~6 min). Esta é uma demonstração com dados sintéticos.
               </p>
               <p className="mt-2 text-sm">
-                Suas respostas são <strong>totalmente anônimas</strong> e protegidas por LGPD.
+                Suas respostas são <strong>confidenciais</strong> e reportadas apenas de forma agregada (k-anonimato ≥ 5).
                 Não existe certo ou errado — eu só preciso da sua percepção honesta. Pronto(a)?
               </p>
             </Bubble>
@@ -327,11 +347,10 @@ function CopsoqFlow({ lookup, token, onDone }: { lookup: Lookup; token: string; 
                             aria-checked={active}
                             onClick={() => pick(s.v)}
                             title={`${s.l} (tecla ${i + 1})`}
-                            className={`group relative flex min-h-[88px] flex-col items-center justify-center rounded-2xl border-2 px-1 py-2 text-center transition-all hover:-translate-y-0.5 hover:shadow-elegant focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                              active
-                                ? "border-primary bg-primary/10 shadow-elegant"
-                                : "border-border bg-card hover:border-primary/40"
-                            }`}
+                            className={`group relative flex min-h-[88px] flex-col items-center justify-center rounded-2xl border-2 px-1 py-2 text-center transition-all hover:-translate-y-0.5 hover:shadow-elegant focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active
+                              ? "border-primary bg-primary/10 shadow-elegant"
+                              : "border-border bg-card hover:border-primary/40"
+                              }`}
                             style={{
                               background: active
                                 ? undefined
@@ -392,7 +411,7 @@ function CopsoqFlow({ lookup, token, onDone }: { lookup: Lookup; token: string; 
               <ArrowLeft className="h-3.5 w-3.5" /> Voltar
             </button>
             <p className="hidden flex-1 text-center text-[11px] text-muted-foreground sm:block">
-              k-anonimato ≥ 5 · sem coleta de identificadores · COPSOQ-Manual Portugal 2013
+              k-anonimato ≥ 5 · resultados agregados · DEMO SINTÉTICA
             </p>
             <span className="font-display text-xs font-semibold text-primary sm:hidden">{progress}%</span>
           </div>
@@ -469,8 +488,8 @@ function Srq20Flow({ lookup, token, onDone }: { lookup: Lookup; token: string; o
             </h1>
             <p className="mt-3 text-sm text-muted-foreground">
               São 20 perguntas curtas (Sim/Não) sobre como você tem se sentido nas <strong>últimas 4 semanas</strong>.
-              Tempo estimado: 5 minutos. Suas respostas são <strong>100% anônimas</strong> — não coletamos nome,
-              e-mail, IP ou qualquer dado identificável.
+              Tempo estimado: 5 minutos. Suas respostas são <strong>confidenciais</strong> e tratadas de forma agregada.
+              Esta é uma demonstração com dados sintéticos.
             </p>
             <div className="mt-4 rounded-2xl border border-warning/40 bg-warning/5 p-4 text-sm">
               <p className="flex items-center gap-2 font-semibold text-warning"><LifeBuoy className="h-4 w-4" /> Cuidado importante</p>
@@ -497,7 +516,7 @@ function Srq20Flow({ lookup, token, onDone }: { lookup: Lookup; token: string; o
       <div className="relative mx-auto max-w-2xl px-6 py-10">
         <header className="flex items-center justify-between">
           <img src={logoFull} alt="" className="h-10 w-auto" />
-          <span className="rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success">100% anônimo</span>
+          <span className="rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success">Confidencial · agregado</span>
         </header>
 
         <section className="mt-8 rounded-3xl border border-border bg-card p-6 shadow-elegant sm:p-8">
@@ -536,11 +555,10 @@ function Srq20Flow({ lookup, token, onDone }: { lookup: Lookup; token: string; o
                           key={opt.l}
                           type="button"
                           onClick={() => setAnswer(it.n, opt.v)}
-                          className={`rounded-xl border px-3 py-2 text-sm font-medium transition ${
-                            active
-                              ? "border-primary bg-primary/10 text-primary"
-                              : "border-border bg-card text-muted-foreground hover:border-primary/40"
-                          }`}
+                          className={`rounded-xl border px-3 py-2 text-sm font-medium transition ${active
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border bg-card text-muted-foreground hover:border-primary/40"
+                            }`}
                         >
                           {opt.l}
                         </button>
@@ -559,7 +577,7 @@ function Srq20Flow({ lookup, token, onDone }: { lookup: Lookup; token: string; o
             onClick={handleSubmit}
             className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-elegant disabled:opacity-40"
           >
-            {submitting ? "Enviando…" : progress < 100 ? "Responda todas as questões" : "Enviar resposta anônima"} →
+            {submitting ? "Enviando…" : progress < 100 ? "Responda todas as questões" : "Enviar resposta"} →
           </button>
 
           <p className="mt-4 text-center text-[10px] text-muted-foreground">{SRQ20_CITATION}</p>
@@ -584,7 +602,7 @@ function CareScreen({ onClose }: { onClose: () => void }) {
             <h2 className="mt-1 font-display text-2xl font-semibold text-foreground">Cuidar de você importa</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               Notamos que você marcou um item sensível. Há pessoas treinadas para ouvir você agora — sem julgamento, sem custo, com total sigilo.
-              Sua resposta continua <strong>anônima</strong> e nenhum dado pessoal é compartilhado com a empresa.
+              Sua resposta continua <strong>confidencial</strong> e nenhum dado pessoal é compartilhado com a empresa.
             </p>
           </div>
         </div>
@@ -684,7 +702,7 @@ function CompletionScreen() {
                 florescimento humano é o verdadeiro motor da excelência organizacional.
               </p>
               <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-success">
-                <ShieldCheck className="h-3.5 w-3.5" /> Suas respostas são 100% anônimas e protegidas por LGPD
+                <ShieldCheck className="h-3.5 w-3.5" /> Suas respostas são confidenciais e reportadas de forma agregada
               </p>
             </div>
           </div>

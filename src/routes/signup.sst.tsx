@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import {
   Building2, Mail, Lock, User, Hash, Briefcase, Info, ShieldCheck,
@@ -19,10 +19,10 @@ export const Route = createFileRoute("/signup/sst")({
 type Inst = "copsoq_short" | "copsoq_medium" | "copsoq_long" | "copsoq_iii_brasil";
 
 const INSTRUMENTS: { id: Inst; name: string; q: string; t: string; desc: string; rec?: boolean }[] = [
-  { id: "copsoq_short", name: "COPSOQ II Curto", q: "~41q", t: "~8min", desc: "Triagem rápida. Ideal para 1ª aplicação e empresas pequenas.", rec: true },
-  { id: "copsoq_medium", name: "COPSOQ II Médio", q: "~76q", t: "~18min", desc: "Diagnóstico completo. Padrão para gestão de RH/SST e PGR auditável." },
-  { id: "copsoq_long", name: "COPSOQ II Longo", q: "~119q", t: "~30min", desc: "Avaliação aprofundada. Inclui stress somático, cognitivo e família/trabalho." },
-  { id: "copsoq_iii_brasil", name: "COPSOQ III Brasil", q: "~53q", t: "~15min", desc: "Adaptado e validado para empresas brasileiras (Bounassar, 2024)." },
+  { id: "copsoq_short", name: "Curto (demo)", q: "demo", t: "~6min", desc: "Demonstração com 16 dimensões-rótulo e dados sintéticos. Instrumento validado em preparação (Onda 1).", rec: true },
+  { id: "copsoq_medium", name: "Médio (roadmap)", q: "roadmap", t: "—", desc: "Versão completa governada pelo Instrument Registry. Ainda não disponível." },
+  { id: "copsoq_long", name: "Longo (roadmap)", q: "roadmap", t: "—", desc: "Versão aprofundada governada pelo Instrument Registry. Ainda não disponível." },
+  { id: "copsoq_iii_brasil", name: "Brasil (roadmap)", q: "roadmap", t: "—", desc: "Adaptação brasileira sob validação. Ainda não disponível." },
 ];
 
 const SECTORS = [
@@ -46,7 +46,7 @@ function isValidCNPJ(v: string) {
   if (d.length !== 14 || /^(\d)\1+$/.test(d)) return false;
   const calc = (slice: number) => {
     const nums = d.slice(0, slice).split("").map(Number);
-    const factors = slice === 12 ? [5,4,3,2,9,8,7,6,5,4,3,2] : [6,5,4,3,2,9,8,7,6,5,4,3,2];
+    const factors = slice === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
     const sum = nums.reduce((a, n, i) => a + n * factors[i], 0);
     const r = sum % 11;
     return r < 2 ? 0 : 11 - r;
@@ -63,13 +63,12 @@ function Stepper({ step }: { step: number }) {
         return (
           <li key={label} className="flex flex-col items-center gap-1.5">
             <div
-              className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold transition ${
-                done
-                  ? "bg-success text-success-foreground"
-                  : active
+              className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold transition ${done
+                ? "bg-success text-success-foreground"
+                : active
                   ? "bg-gradient-primary text-primary-foreground shadow-soft"
                   : "border border-border bg-muted text-muted-foreground"
-              }`}
+                }`}
             >
               {done ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
             </div>
@@ -208,8 +207,8 @@ function SignupSST() {
         {step === 1 && (
           <div className="space-y-4 animate-in fade-in slide-in-from-right-2 duration-300">
             <div className="rounded-2xl border border-primary/20 bg-primary/5 p-3 text-xs text-foreground">
-              <Building2 className="inline h-3.5 w-3.5 text-primary" /> Dados da empresa — usados nos relatórios
-              auditáveis MTE/NR-1 e na atribuição científica.
+              <Building2 className="inline h-3.5 w-3.5 text-primary" /> Dados da empresa — usados para
+              personalizar a demonstração. Nesta etapa não há coleta de dados de trabalhadores.
             </div>
             <Field label="Razão social" icon={<Building2 className="h-4 w-4" />} required value={orgName} onChange={(e) => setOrgName(e.target.value)} placeholder="Empresa LTDA" />
             <div className="grid grid-cols-2 gap-3">
@@ -246,11 +245,10 @@ function SignupSST() {
                       key={s}
                       type="button"
                       onClick={() => toggleSector(s)}
-                      className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-                        active
-                          ? "border-primary bg-primary text-primary-foreground shadow-soft"
-                          : "border-border bg-card text-foreground hover:border-primary/40"
-                      }`}
+                      className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${active
+                        ? "border-primary bg-primary text-primary-foreground shadow-soft"
+                        : "border-border bg-card text-foreground hover:border-primary/40"
+                        }`}
                     >
                       {active && "✓ "}{s}
                     </button>
@@ -272,7 +270,7 @@ function SignupSST() {
                 Escolha do instrumento científico
               </span>
               <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
-                <Info className="h-3 w-3" /> Validado em 40+ países · Aceito pelo MTE
+                <Info className="h-3 w-3" /> Demonstração com dados sintéticos · instrumento validado em preparação
               </span>
             </div>
             <ul className="space-y-2">
@@ -283,9 +281,8 @@ function SignupSST() {
                     <button
                       type="button"
                       onClick={() => setInstrument(opt.id)}
-                      className={`w-full rounded-2xl border p-4 text-left transition ${
-                        active ? "border-primary bg-primary/5 shadow-soft" : "border-border bg-card hover:border-primary/40"
-                      }`}
+                      className={`w-full rounded-2xl border p-4 text-left transition ${active ? "border-primary bg-primary/5 shadow-soft" : "border-border bg-card hover:border-primary/40"
+                        }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
@@ -346,7 +343,7 @@ function SignupSST() {
 
             <label className="flex items-start gap-2 text-xs text-foreground">
               <input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} className="mt-0.5" />
-              <span>Aceito os <a className="text-primary hover:underline" href="#" onClick={(e) => e.preventDefault()}>termos de uso</a> e a <a className="text-primary hover:underline" href="#" onClick={(e) => e.preventDefault()}>política de privacidade</a>.</span>
+              <span>Aceito os <Link className="text-primary hover:underline" to="/terms" target="_blank">termos de uso</Link> e a <Link className="text-primary hover:underline" to="/privacy" target="_blank">política de privacidade</Link>.</span>
             </label>
             <label className="flex items-start gap-2 text-xs text-foreground">
               <input type="checkbox" checked={acceptLGPD} onChange={(e) => setAcceptLGPD(e.target.checked)} className="mt-0.5" />

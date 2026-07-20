@@ -55,9 +55,9 @@ export const generateDocument = createServerFn({ method: "POST" })
     const [{ data: risks }, { data: actions }] = await Promise.all([
       data.cycleId
         ? supabase.from("risk_scores")
-            .select("dimension, mean_score, probability, severity, risk_level, n_responses, unit_id")
-            .eq("cycle_id", data.cycleId)
-            .order("risk_level", { ascending: false })
+          .select("dimension, mean_score, probability, severity, risk_level, n_responses, unit_id")
+          .eq("cycle_id", data.cycleId)
+          .order("risk_level", { ascending: false })
         : Promise.resolve({ data: [] as any[] }),
       supabase.from("action_items")
         .select("title, dimension, control_level, status, owner_name, due_date")
@@ -145,27 +145,13 @@ export const generateDocument = createServerFn({ method: "POST" })
       .single();
     if (insErr) throw new Error(insErr.message);
 
-    // Trilha forense — hash-chained audit log
+    // Trilha forense — hash-chain calculado no banco (Onda 2, §6.6).
     try {
-      const { data: last } = await supabase
-        .from("audit_events").select("hash")
-        .eq("organization_id", orgId)
-        .order("created_at", { ascending: false }).limit(1).maybeSingle();
-      const prev_hash = last?.hash ?? null;
-      const now = new Date().toISOString();
-      const body = JSON.stringify({
-        org: orgId, actor: userId, event_type: "document.generated",
-        entity: "documents", entity_id: row?.id ?? null,
-        payload: { kind: data.kind, version, sha256, title }, prev_hash, ts: now,
-      });
-      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
-      const hash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
-      await supabase.from("audit_events").insert({
-        organization_id: orgId, actor_id: userId,
-        event_type: "document.generated", entity: "documents",
-        entity_id: row?.id ?? null,
-        payload: { kind: data.kind, version, sha256, title },
-        prev_hash, hash,
+      await supabase.rpc("append_audit_event", {
+        _event_type: "document.generated",
+        _entity: "documents",
+        _entity_id: row?.id ?? null,
+        _payload: { kind: data.kind, version, sha256, title } as never,
       });
     } catch { /* non-fatal */ }
 
@@ -371,24 +357,13 @@ export const generateBundle = createServerFn({ method: "POST" })
     const bundleDigest = await crypto.subtle.digest("SHA-256", zipBytes);
     const bundleSha = Array.from(new Uint8Array(bundleDigest)).map((b) => b.toString(16).padStart(2, "0")).join("");
 
-    // Audit trilha forense
+    // Audit trilha forense — hash-chain calculado no banco (Onda 2, §6.6).
     try {
-      const { data: last } = await supabase.from("audit_events").select("hash")
-        .eq("organization_id", orgId).order("created_at", { ascending: false }).limit(1).maybeSingle();
-      const prev_hash = last?.hash ?? null;
-      const now = new Date().toISOString();
-      const body = JSON.stringify({
-        org: orgId, actor: userId, event_type: "bundle.generated",
-        entity: "documents", entity_id: data.cycleId,
-        payload: { cycle: cyc.name, sha256: bundleSha, files: manifest }, prev_hash, ts: now,
-      });
-      const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
-      const hash = Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, "0")).join("");
-      await supabase.from("audit_events").insert({
-        organization_id: orgId, actor_id: userId,
-        event_type: "bundle.generated", entity: "documents", entity_id: data.cycleId,
-        payload: { cycle: cyc.name, sha256: bundleSha, files: manifest },
-        prev_hash, hash,
+      await supabase.rpc("append_audit_event", {
+        _event_type: "bundle.generated",
+        _entity: "documents",
+        _entity_id: data.cycleId,
+        _payload: { cycle: cyc.name, sha256: bundleSha, files: manifest } as never,
       });
     } catch { /* non-fatal */ }
 

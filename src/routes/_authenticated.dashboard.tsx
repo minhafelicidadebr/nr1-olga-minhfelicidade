@@ -93,14 +93,13 @@ function DashboardPage() {
     },
   });
 
+  // Aggregate RPC — `responses` nega SELECT direto por RLS (anti-correlação).
   const { data: responsesCount } = useQuery({
     queryKey: ["responses", "count", "dashboard"],
     queryFn: async () => {
-      const { count, error } = await supabase
-        .from("responses")
-        .select("id", { count: "exact", head: true });
+      const { data, error } = await supabase.rpc("dashboard_response_count");
       if (error) throw error;
-      return count ?? 0;
+      return data ?? 0;
     },
   });
 
@@ -453,11 +452,10 @@ function PendingItem({
         className="group flex items-start gap-3 rounded-xl p-2 transition hover:bg-surface-1 focus-ring"
       >
         <span
-          className={`grid h-8 w-8 shrink-0 place-items-center rounded-full font-display text-sm font-semibold transition ${
-            done
+          className={`grid h-8 w-8 shrink-0 place-items-center rounded-full font-display text-sm font-semibold transition ${done
               ? "bg-success/15 text-success"
               : "bg-primary/10 text-primary group-hover:bg-primary/20"
-          }`}
+            }`}
           aria-hidden
         >
           {done ? <CheckCircle2 className="h-4 w-4" /> : n}
@@ -747,13 +745,12 @@ function AuditTrailCard() {
         <FileSignature className="h-6 w-6 text-primary" aria-hidden />
       </div>
 
-      <div className={`mb-4 flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${
-        total === 0
+      <div className={`mb-4 flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${total === 0
           ? "border-border bg-surface-1 text-muted-foreground"
           : ok
-          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
-          : "border-rose-500/30 bg-rose-500/10 text-rose-700"
-      }`}>
+            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
+            : "border-rose-500/30 bg-rose-500/10 text-rose-700"
+        }`}>
         <div className="flex items-center gap-2">
           {ok ? <CheckCircle2 className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
           <span className="font-medium">

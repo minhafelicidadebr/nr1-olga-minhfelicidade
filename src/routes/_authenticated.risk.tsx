@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { flags } from "@/lib/flags";
 
 export const Route = createFileRoute("/_authenticated/risk")({
   component: RiskPage,
@@ -52,6 +53,15 @@ function RiskPage() {
 
   const compute = useMutation({
     mutationFn: async () => {
+      // Onda 0 — motor de risco desabilitado (fail-closed). A fórmula automática
+      // (WIDTH_BUCKET como probabilidade + severidade por substring) foi bloqueada
+      // até a reconstrução do Risk Governance Engine. Ref.: PLANO §4.1 item 2 e §7.1.
+      if (!flags.riskEngine) {
+        throw new Error(
+          "Motor de classificação de risco desabilitado nesta etapa (DEMO SINTÉTICA). " +
+          "A classificação exige revisão humana contextual — ver PRODUCTION_READINESS.md.",
+        );
+      }
       const { data, error } = await supabase.rpc("compute_cycle_risk", { _cycle_id: selectedCycle });
       if (error) throw error;
       return data;

@@ -22,6 +22,11 @@ export interface BuildInput {
   version: number;
   generatedBy?: string | null;
   demo?: boolean;
+  // Onda 3 (§7.5) — governança do documento.
+  docStatus?: "rascunho" | "revisado" | "aprovado";
+  responsible?: string | null;
+  criteriaVersion?: string | null;
+  limitations?: string | null;
 }
 
 const PRIMARY = rgb(0.18, 0.32, 0.85);
@@ -130,7 +135,7 @@ function footer(c: Ctx, hash: string, pageNum: number, total: number) {
   c.page.drawLine({ start: { x: 40, y: 50 }, end: { x: 555, y: 50 }, thickness: 0.4, color: RULE });
   c.page.drawText(`SHA-256: ${hash}`, { x: 40, y: 38, size: 6.5, font: c.font, color: MUTED });
   c.page.drawText(`Pág. ${pageNum}/${total}`, { x: 510, y: 38, size: 7, font: c.bold, color: MUTED });
-  c.page.drawText("Documento auditável conforme NR-1 (Portaria MTE 1.419/2024) e ISO 45003:2021", { x: 40, y: 28, size: 6.5, font: c.font, color: MUTED });
+  c.page.drawText("RASCUNHO gerado por software - requer revisao e aprovacao humana. Nao substitui PGR nem laudo consolidado.", { x: 40, y: 28, size: 6.5, font: c.font, color: MUTED });
 }
 
 const RISK_LABEL = (lvl: number) =>
@@ -187,19 +192,21 @@ function drawCover(c: Ctx, input: BuildInput) {
     ry -= 14;
   }
 
-  // Compliance badges
-  const badges = ["NR-1 / MTE 1.419/2024", "ISO 45003:2021", "LGPD Art. 7/11", "SHA-256 selado"];
-  let bx = 40;
-  for (const b of badges) {
-    const w = b.length * 5 + 18;
-    c.page.drawRectangle({ x: bx, y: 290, width: w, height: 22, color: rgb(0.93, 0.95, 1), borderColor: PRIMARY, borderWidth: 0.6 });
-    c.page.drawText(b, { x: bx + 9, y: 297, size: 8, font: c.bold, color: PRIMARY });
-    bx += w + 8;
-  }
+  // Status / governança / limitações (Onda 3, §7.5) — data-driven.
+  const status = (input.docStatus ?? "rascunho").toUpperCase();
+  const responsible = input.responsible?.trim() || "não atribuído";
+  const criteria = input.criteriaVersion?.trim() || "—";
+  const limitations =
+    input.limitations?.trim() ||
+    "Documento de apoio; nao constitui prova de conformidade, laudo ou PGR.";
+  c.page.drawRectangle({ x: 40, y: 276, width: 515, height: 38, color: rgb(1, 0.97, 0.9), borderColor: rgb(0.85, 0.6, 0.1), borderWidth: 0.8 });
+  c.page.drawText(`STATUS: ${sanitize(status)}  |  Responsavel: ${sanitize(responsible)}  |  Criterios: v${sanitize(criteria)}`, { x: 52, y: 300, size: 8, font: c.bold, color: rgb(0.5, 0.35, 0.02) });
+  c.page.drawText(sanitize(limitations).slice(0, 110), { x: 52, y: 289, size: 7.5, font: c.font, color: rgb(0.5, 0.35, 0.02) });
+  c.page.drawText("Requer revisao e aprovacao humana; risco so e valido apos Contextual Risk Review aprovada.", { x: 52, y: 280, size: 7, font: c.font, color: rgb(0.5, 0.35, 0.02) });
 
   // Footer line of cover
   c.page.drawLine({ start: { x: 40, y: 90 }, end: { x: 555, y: 90 }, thickness: 0.4, color: RULE });
-  c.page.drawText("Documento auditavel - validade tecnica conforme NR-1 e ISO 45003", { x: 40, y: 74, size: 8, font: c.font, color: MUTED });
+  c.page.drawText("Gerado por software - referencias normativas citadas para contexto, sem atestar conformidade.", { x: 40, y: 74, size: 8, font: c.font, color: MUTED });
   c.page.drawText("institutofelicidade.org.br", { x: 40, y: 62, size: 8, font: c.bold, color: PRIMARY });
 }
 
@@ -217,7 +224,7 @@ export async function buildPdf(input: BuildInput): Promise<{ bytes: Uint8Array; 
   const doc = await PDFDocument.create();
   doc.setTitle(`${TITLES[input.kind]} — ${input.organization.name}`);
   doc.setAuthor("Instituto Felicidade NR-1");
-  doc.setSubject("Documento auditavel NR-1 / ISO 45003");
+  doc.setSubject("Rascunho de documento de apoio - requer revisao humana; nao substitui PGR/laudo");
   doc.setProducer("Felicidade NR-1 PDF Factory");
   doc.setCreator("pdf-lib");
 

@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { recordAuditEvent } from "@/lib/audit.functions";
+import { flags } from "@/lib/flags";
 import { SectionHeader, EmptyState, LoadingShimmer } from "@/components/ui/state";
 
 import {
@@ -90,18 +91,15 @@ function CyclesPage() {
     },
   });
 
-  // Aggregate: responses count per cycle
+  // Aggregate RPC — `responses` nega SELECT direto por RLS (anti-correlação).
   const { data: responsesByCycle } = useQuery({
     queryKey: ["responses", "by_cycle"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("responses")
-        .select("cycle_id");
+      const { data, error } = await supabase.rpc("cycle_response_counts");
       if (error) throw error;
       const map = new Map<string, number>();
-      (data ?? []).forEach((r: { cycle_id: string | null }) => {
-        if (!r.cycle_id) return;
-        map.set(r.cycle_id, (map.get(r.cycle_id) ?? 0) + 1);
+      (data ?? []).forEach((r: { cycle_id: string; n_responses: number }) => {
+        map.set(r.cycle_id, r.n_responses);
       });
       return map;
     },
@@ -342,9 +340,8 @@ function AvaliacaoCard({
 
   return (
     <article
-      className={`group rounded-2xl border p-5 shadow-soft transition hover:shadow-elegant ${
-        isArchived ? "border-dashed border-border bg-surface-1 opacity-80" : "border-border bg-card"
-      }`}
+      className={`group rounded-2xl border p-5 shadow-soft transition hover:shadow-elegant ${isArchived ? "border-dashed border-border bg-surface-1 opacity-80" : "border-border bg-card"
+        }`}
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -520,11 +517,10 @@ function FilterGroup<T extends string>({
               key={o.v}
               type="button"
               onClick={() => onChange(o.v)}
-              className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
-                active
-                  ? "border-primary bg-primary text-primary-foreground shadow-soft"
-                  : "border-border bg-card text-foreground hover:border-primary/40"
-              }`}
+              className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${active
+                ? "border-primary bg-primary text-primary-foreground shadow-soft"
+                : "border-border bg-card text-foreground hover:border-primary/40"
+                }`}
             >
               {o.l}
             </button>
@@ -549,6 +545,15 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
   const create = useMutation({
     mutationFn: async () => {
       setError(null);
+      // Onda 0 — abertura de campanhas reais desabilitada (fail-closed). A coleta de
+      // respostas de trabalhadores exige instrumento governado, anti-correlação e
+      // consentimento versionado, ainda não entregues. Ref.: PLANO §4.1 item 1 e §2.1.
+      if (!flags.realCampaigns) {
+        throw new Error(
+          "Abertura de campanhas reais desabilitada nesta etapa (DEMO SINTÉTICA). " +
+          "Use a demonstração com dados sintéticos — ver PRODUCTION_READINESS.md.",
+        );
+      }
       const { data: { user } } = await supabase.auth.getUser();
       const { data: profile } = await supabase
         .from("profiles")
@@ -629,11 +634,10 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
                 type="button"
                 key={opt.v}
                 onClick={() => setInstrument(opt.v)}
-                className={`rounded-xl border px-3 py-2 text-left text-xs font-medium transition ${
-                  instrument === opt.v
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border bg-background text-muted-foreground hover:border-primary/40"
-                }`}
+                className={`rounded-xl border px-3 py-2 text-left text-xs font-medium transition ${instrument === opt.v
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border bg-background text-muted-foreground hover:border-primary/40"
+                  }`}
               >
                 <span className="block font-display text-sm">{opt.l}</span>
                 <span className="block text-[10px] opacity-80">{opt.h}</span>

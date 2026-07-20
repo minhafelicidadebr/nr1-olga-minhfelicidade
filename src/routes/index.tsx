@@ -228,10 +228,10 @@ function Hero() {
           </h1>
 
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground text-pretty">
-            Do diagnóstico à evidência auditável: o Instituto Felicidade Para Todos entrega a
-            <strong className="text-foreground"> execução completa da NR-1 psicossocial</strong> —
-            mapeia, gere e prova conformidade com a Sra. EstratégIA, RAG verificável e dashboards
-            180% superiores.
+            Do diagnóstico ao plano de ação: o Instituto Felicidade Para Todos oferece uma
+            <strong className="text-foreground"> camada de apoio à gestão de fatores psicossociais</strong> —
+            organiza o diagnóstico, apoia o plano de ação e a documentação, com revisão humana.
+            Demonstração com dados sintéticos; não substitui avaliação, PGR ou laudo.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -239,7 +239,7 @@ function Hero() {
               href="#cta"
               className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-primary px-6 py-3 text-base font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95"
             >
-              Avaliação gratuita NR-1
+              Ver demonstração (dados sintéticos)
               <span aria-hidden>→</span>
             </a>
             <a
@@ -436,13 +436,12 @@ function CrisisPanel() {
             >
               <div className="flex items-center justify-between">
                 <span
-                  className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest ${
-                    c.badge === "REGULATÓRIO"
-                      ? "bg-destructive/10 text-destructive"
-                      : c.badge === "FONTE PRIMÁRIA"
-                        ? "bg-primary/10 text-primary"
-                        : "bg-accent text-accent-foreground"
-                  }`}
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest ${c.badge === "REGULATÓRIO"
+                    ? "bg-destructive/10 text-destructive"
+                    : c.badge === "FONTE PRIMÁRIA"
+                      ? "bg-primary/10 text-primary"
+                      : "bg-accent text-accent-foreground"
+                    }`}
                 >
                   {c.badge}
                 </span>
@@ -763,7 +762,7 @@ function Estrategia() {
           <SectionHeader
             kicker="Sra. EstratégIA"
             title="A mentora digital que cita a fonte."
-            lead="RAG verificável sobre NR-1, ISO 45003 e os manuais oficiais. Nunca alucina: toda resposta vem com fundamento normativo, limites práticos e fontes."
+            lead="Assistente de pesquisa com recuperação (RAG) sobre um corpus de referência de NR-1 e ISO 45003. Como todo modelo de linguagem, pode errar: as respostas trazem fontes para verificação humana e não substituem parecer técnico ou jurídico."
             align="left"
           />
           <ul className="mt-8 space-y-4">
@@ -828,8 +827,8 @@ function Compliance() {
       <div className="mx-auto max-w-7xl">
         <SectionHeader
           kicker="Conformidade"
-          title="Dez documentos auditáveis. Zero retrabalho."
-          lead="A fábrica de PDFs gera, versiona e assina cada artefato exigido pela NR-1 — pronto para auditor, sindicato e MTE."
+          title="Modelos de documentos para apoiar o processo."
+          lead="A plataforma gera rascunhos versionados de documentos de apoio. Cada artefato requer revisão e aprovação humana antes de qualquer uso; não constitui, por si só, prova de conformidade."
         />
         <div className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {docs.map((d, i) => (
@@ -862,8 +861,8 @@ function CTA() {
               Pronto para transformar conformidade em cultura?
             </h2>
             <p className="mt-4 max-w-xl text-base opacity-90">
-              Solicite uma avaliação gratuita NR-1 e receba o diagnóstico inicial da sua
-              organização em até 7 dias úteis.
+              Converse com nossa equipe para conhecer a demonstração com dados sintéticos e o
+              processo de implantação assistida. Sem coleta de dados de trabalhadores nesta etapa.
             </p>
           </div>
           <div className="flex flex-col gap-3">
@@ -871,7 +870,7 @@ function CTA() {
               href="mailto:contato@felicidadeparatodos.org"
               className="inline-flex items-center justify-center gap-2 rounded-full bg-background px-6 py-3 text-base font-semibold text-foreground transition hover:bg-background/90"
             >
-              Solicitar avaliação gratuita
+              Falar com a equipe
               <span aria-hidden>→</span>
             </a>
             <a
