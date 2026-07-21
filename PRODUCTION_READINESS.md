@@ -81,8 +81,11 @@ Cada item deve atingir ≥ 8/10 com verificação independente.
   **Pendente:** convite com papel pré-definido, aprovação, expiração e single-use.
 - [ ] **Termos e Política de Privacidade reais** — versionados e aprovados
       juridicamente. _Hoje: páginas preliminares em `/terms` e `/privacy`._
-- [ ] **`.env` fora do versionamento + credenciais rotacionadas** — `.gitignore`
-      atualizado; rotacionar chaves Supabase que foram commitadas.
+- [~] **`.env` fora do versionamento + credenciais rotacionadas** — removido do
+      controle de versão a partir do merge do PR #1 (`git rm --cached .env`,
+      `.gitignore` atualizado). **Pendente: rotacionar a chave anon do Supabase**,
+      que esteve versionada no histórico antigo do repositório — ação manual no
+      painel do Supabase, ainda não executada.
 - [x] **Audit log confiável** — hash calculado no banco na mesma transação com o
       `created_at` persistido, advisory lock por org, insert direto revogado,
       `append_audit_event`/`verify_audit_chain` (migration `20260718150000`).
@@ -115,6 +118,23 @@ Cada item deve atingir ≥ 8/10 com verificação independente.
 - [ ] **Billing** — checkout/webhook/gateway/state machine/dunning: NÃO implementado,
       atrás de `VITE_FLAG_BILLING` (fail-closed). Trabalho da Onda 6.
 - [ ] **Contratos** — MSA/DPA/SLA/subprocessors: pendente (jurídico).
+
+---
+
+## Triagem do scanner de segurança (Lovable, 20/07/2026)
+
+Basic Security Scan apontou 6 avisos após o merge do PR #1. Triagem:
+
+| Aviso                                                        | Diagnóstico                                                                                                                                       | Ação                                                                                    |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Survey responses cannot be read even by legitimate org members | Intencional — `responses_no_select` (`USING (false)`), anti-correlação/k-anonimato da Onda 2. Agregação só via RPC (`compute_cycle_risk`, `dashboard_response_count`, `cycle_response_counts`). | Nenhuma                                                                                    |
+| Knowledge base / control catalog readable by any authenticated user | Intencional — `kb_documents`/`kb_chunks`/`control_catalog` são conteúdo de referência normativo (NR-1, ISO 45003) e catálogo padrão de controles, não dados de organização. | Nenhuma                                                                                    |
+| No controlled update/delete policies for stored documents    | RLS ativo sem policy de UPDATE/DELETE já bloqueia por padrão (fail-closed) — não é vulnerabilidade ativa, mas a ausência de policy explícita dificulta auditoria. | Corrigido — migration `20260720100000` adiciona `documents_update_managers`/`documents_delete_managers`. |
+| Public / Signed-in users can execute SECURITY DEFINER function | Intencional — refere-se a `invitation_lookup`/`submit_response`, únicos pontos de entrada públicos do fluxo do respondente (GRANT para `anon, authenticated` necessário). | Nenhuma                                                                                    |
+| Function Search Path Mutable                                  | Real — `touch_updated_at`, `crr_compute_levels`, `crr_guard_approval` não tinham `SET search_path` fixo (risco de search path hijacking).            | Corrigido — migration `20260720100000` fixa `search_path = public` nas três.              |
+
+Scanner também reporta **58 packages · 14 known vulnerabilities** em
+dependências — não triado nesta rodada; recomenda-se `npm audit` dedicado.
 
 ---
 
