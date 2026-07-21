@@ -169,12 +169,15 @@ export const generateDocument = createServerFn({ method: "POST" })
 
     // Trilha forense — hash-chain calculado no banco (Onda 2, §6.6).
     try {
-      await (supabase.rpc as unknown as (fn: string, args: unknown) => Promise<unknown>)("append_audit_event", {
-        _event_type: "document.generated",
-        _entity: "documents",
-        _entity_id: row?.id ?? null,
-        _payload: { kind: data.kind, version, sha256, title },
-      });
+      await (supabase.rpc as unknown as (fn: string, args: unknown) => Promise<unknown>)(
+        "append_audit_event",
+        {
+          _event_type: "document.generated",
+          _entity: "documents",
+          _entity_id: row?.id ?? null,
+          _payload: { kind: data.kind, version, sha256, title },
+        },
+      );
     } catch {
       /* non-fatal */
     }
@@ -501,12 +504,15 @@ export const generateBundle = createServerFn({ method: "POST" })
 
     // Audit trilha forense — hash-chain calculado no banco (Onda 2, §6.6).
     try {
-      await (supabase.rpc as unknown as (fn: string, args: unknown) => Promise<unknown>)("append_audit_event", {
-        _event_type: "bundle.generated",
-        _entity: "documents",
-        _entity_id: data.cycleId,
-        _payload: { cycle: cyc.name, sha256: bundleSha, files: manifest },
-      });
+      await (supabase.rpc as unknown as (fn: string, args: unknown) => Promise<unknown>)(
+        "append_audit_event",
+        {
+          _event_type: "bundle.generated",
+          _entity: "documents",
+          _entity_id: data.cycleId,
+          _payload: { cycle: cyc.name, sha256: bundleSha, files: manifest },
+        },
+      );
     } catch {
       /* non-fatal */
     }
