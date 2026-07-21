@@ -61,7 +61,7 @@ function RespondPage() {
       const { data, error } = await supabase.rpc("invitation_lookup", { _token: token });
       if (error) setError("Convite inválido ou indisponível.");
       else if (!data || data.length === 0) setError("Convite não encontrado.");
-      else setLookup(data[0] as Lookup);
+      else setLookup(data[0] as unknown as Lookup);
       setLoading(false);
     })();
   }, [token]);
