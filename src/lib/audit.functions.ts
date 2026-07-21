@@ -21,7 +21,12 @@ export const recordAuditEvent = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const { data: hash, error } = await (supabase.rpc as unknown as (fn: string, args: unknown) => Promise<{ data: unknown; error: { message: string } | null }>)("append_audit_event", {
+    const { data: hash, error } = await (
+      supabase.rpc as unknown as (
+        fn: string,
+        args: unknown,
+      ) => Promise<{ data: unknown; error: { message: string } | null }>
+    )("append_audit_event", {
       _event_type: data.event_type,
       _entity: data.entity,
       _entity_id: data.entity_id ?? null,
@@ -51,7 +56,11 @@ export const verifyAuditChain = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase } = context;
-    const { data, error } = await (supabase.rpc as unknown as (fn: string) => Promise<{ data: unknown; error: { message: string } | null }>)("verify_audit_chain");
+    const { data, error } = await (
+      supabase.rpc as unknown as (
+        fn: string,
+      ) => Promise<{ data: unknown; error: { message: string } | null }>
+    )("verify_audit_chain");
     if (error) throw new Error(error.message);
     const res = (data ?? { total: 0, broken: 0, valid: 0 }) as unknown as {
       total: number;
