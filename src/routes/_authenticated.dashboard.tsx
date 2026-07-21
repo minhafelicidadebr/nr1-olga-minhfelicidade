@@ -89,9 +89,9 @@ function DashboardPage() {
   const { data: responsesCount } = useQuery({
     queryKey: ["responses", "count", "dashboard"],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("dashboard_response_count");
+      const { data, error } = await (supabase.rpc as unknown as (fn: string) => Promise<{ data: unknown; error: Error | null }>)("dashboard_response_count");
       if (error) throw error;
-      return data ?? 0;
+      return (typeof data === "number" ? data : Number(data ?? 0)) as number;
     },
   });
 
