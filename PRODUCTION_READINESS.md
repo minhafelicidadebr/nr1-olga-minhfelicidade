@@ -81,11 +81,12 @@ Cada item deve atingir ≥ 8/10 com verificação independente.
   **Pendente:** convite com papel pré-definido, aprovação, expiração e single-use.
 - [ ] **Termos e Política de Privacidade reais** — versionados e aprovados
       juridicamente. _Hoje: páginas preliminares em `/terms` e `/privacy`._
-- [~] **`.env` fora do versionamento + credenciais rotacionadas** — removido do
+- [x] **`.env` fora do versionamento + credenciais rotacionadas** — removido do
       controle de versão a partir do merge do PR #1 (`git rm --cached .env`,
-      `.gitignore` atualizado). **Pendente: rotacionar a chave anon do Supabase**,
-      que esteve versionada no histórico antigo do repositório — ação manual no
-      painel do Supabase, ainda não executada.
+      `.gitignore` atualizado). Chaves rotacionadas em 20/07/2026 via Lovable Cloud
+      (`supabase--rotate_api_keys`); app republicado com novas chaves; antigas
+      invalidadas (~1h após rotação). Histórico antigo do git ainda contém a chave
+      vazada, mas ela já não funciona.
 - [x] **Audit log confiável** — hash calculado no banco na mesma transação com o
       `created_at` persistido, advisory lock por org, insert direto revogado,
       `append_audit_event`/`verify_audit_chain` (migration `20260718150000`).
