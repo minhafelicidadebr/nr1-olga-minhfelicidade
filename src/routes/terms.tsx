@@ -15,7 +15,7 @@ function TermsPage() {
       </p>
       <h1 className="mt-2 font-display text-3xl font-semibold text-foreground">Termos de Uso</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Última atualização: 18/07/2026 · Versão 0.1 (rascunho)
+        Última atualização: 21/07/2026 · Versão 0.2 (rascunho)
       </p>
 
       <div className="mt-8 space-y-6 text-sm leading-relaxed text-foreground">
@@ -28,6 +28,7 @@ function TermsPage() {
             avaliações, laudos, PGR ou provas de conformidade com a NR-1.
           </p>
         </section>
+
         <section>
           <h2 className="font-display text-lg font-semibold">
             2. Ausência de garantia de conformidade
@@ -38,16 +39,69 @@ function TermsPage() {
             avaliação profissional.
           </p>
         </section>
+
         <section>
           <h2 className="font-display text-lg font-semibold">3. Uso permitido</h2>
+          <ul className="mt-2 list-disc pl-6 space-y-1">
+            <li>Discovery e workshops de UX</li>
+            <li>Codesign e prototipagem com dados sintéticos</li>
+            <li>Demonstrações comerciais com dados fictícios</li>
+          </ul>
           <p className="mt-2">
-            Discovery, workshops de UX, codesign e demonstrações com dados sintéticos. O uso com
-            dados reais depende da conclusão dos requisitos de prontidão descritos na documentação
-            de engenharia.
+            O uso com dados reais de trabalhadores depende da conclusão dos requisitos de prontidão
+            documentados internamente e da habilitação explícita de feature flags pelo time de
+            engenharia.
           </p>
         </section>
+
         <section>
-          <h2 className="font-display text-lg font-semibold">4. Contato</h2>
+          <h2 className="font-display text-lg font-semibold">4. Cadastro e responsabilidade</h2>
+          <p className="mt-2">
+            O usuário é responsável pela veracidade das informações fornecidas no cadastro. Cada
+            organização deve designar um administrador responsável pelo uso da plataforma dentro de
+            sua empresa.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="font-display text-lg font-semibold">5. Propriedade intelectual</h2>
+          <p className="mt-2">
+            O software, marca, design e metodologia são de propriedade do Instituto Felicidade Para
+            Todos ou de seus licenciadores. O instrumento COPSOQ II, quando disponível, é utilizado
+            sob licença do NRCWE (Dinamarca). O uso da plataforma não transfere direitos de
+            propriedade intelectual ao usuário.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="font-display text-lg font-semibold">6. Limitação de responsabilidade</h2>
+          <p className="mt-2">
+            Na máxima extensão permitida pela legislação aplicável, o Instituto não será responsável
+            por danos indiretos, incidentais, consequenciais ou punitivos decorrentes do uso ou
+            incapacidade de uso da plataforma em sua fase de demonstração.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="font-display text-lg font-semibold">7. Modificações dos termos</h2>
+          <p className="mt-2">
+            Estes termos podem ser atualizados a qualquer momento. Alterações substanciais serão
+            comunicadas com antecedência de 15 dias na plataforma. O uso continuado após a data de
+            vigência implica aceitação dos novos termos.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="font-display text-lg font-semibold">8. Foro e legislação</h2>
+          <p className="mt-2">
+            Estes termos são regidos pela legislação brasileira. Fica eleito o foro da comarca de
+            São Paulo/SP para dirimir quaisquer controvérsias, com renúncia a qualquer outro, por
+            mais privilegiado que seja.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="font-display text-lg font-semibold">9. Contato</h2>
           <p className="mt-2">
             Dúvidas sobre estes termos:{" "}
             <a
