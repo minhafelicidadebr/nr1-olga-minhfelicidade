@@ -8,21 +8,21 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       {
-        title: "Instituto Felicidade Para Todos · Execução completa da NR-1 psicossocial",
+        title: "Instituto Felicidade Para Todos · Apoio à gestão da NR-1 psicossocial",
       },
       {
         name: "description",
         content:
-          "Plataforma do Instituto Felicidade Para Todos para diagnosticar, tratar e provar a conformidade da NR-1 psicossocial — COPSOQ II, IA Sra. EstratégIA, dashboards e PDFs auditáveis.",
+          "Camada de apoio à gestão de fatores psicossociais: organiza o diagnóstico, apoia o plano de ação e a documentação, com revisão humana. Demonstração com dados sintéticos.",
       },
       {
         property: "og:title",
-        content: "Instituto Felicidade Para Todos · Execução completa da NR-1 psicossocial",
+        content: "Instituto Felicidade Para Todos · Apoio à gestão da NR-1 psicossocial",
       },
       {
         property: "og:description",
         content:
-          "Plataforma do Instituto Felicidade Para Todos para diagnosticar, tratar e provar a conformidade da NR-1 psicossocial — COPSOQ II, IA Sra. EstratégIA, dashboards e PDFs auditáveis.",
+          "Camada de apoio à gestão de fatores psicossociais: organiza o diagnóstico, apoia o plano de ação e a documentação, com revisão humana. Demonstração com dados sintéticos.",
       },
       { property: "og:image", content: heroImage },
     ],
@@ -36,6 +36,7 @@ const navLinks = [
   { href: "#calculadora", label: "Calculadora" },
   { href: "#metodologia", label: "Metodologia" },
   { href: "#estrategia", label: "Sra. EstratégIA" },
+  { href: "/pricing", label: "Planos" },
 ];
 
 const institutionalStats = [
