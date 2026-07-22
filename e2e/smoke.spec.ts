@@ -26,6 +26,12 @@ test.describe("Smoke tests — landing page", () => {
     await expect(page.getByRole("heading", { name: /política de privacidade/i })).toBeVisible();
   });
 
+  test("página de planos carrega e lista planos", async ({ page }) => {
+    await page.goto("/pricing");
+    await expect(page.getByRole("heading", { name: /planos/i })).toBeVisible();
+    await expect(page.getByText(/lista de espera/i).first()).toBeVisible();
+  });
+
   test("página de login carrega", async ({ page }) => {
     await page.goto("/login");
     await expect(
