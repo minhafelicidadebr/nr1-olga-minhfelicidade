@@ -1,5 +1,6 @@
 import { flags } from "@/lib/flags";
 import type { SubscriptionStatus } from "./entitlements";
+import { StripeBillingProvider, stripeConfigFromEnv } from "./billing-stripe";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Billing scaffolding (Onda 4/6) — provider-agnostic, FAIL-CLOSED.
@@ -108,8 +109,11 @@ export class DisabledBillingProvider implements BillingProvider {
  * aqui e só usados quando a flag estiver ligada E o segredo configurado.
  */
 export function getBillingProvider(): BillingProvider {
+  // Fail-closed: sem a flag, cobrança nunca é ativada.
   if (!flags.billing) return new DisabledBillingProvider();
-  // Placeholder: quando um gateway real for integrado, retorná-lo aqui.
-  // return new StripeBillingProvider(env.STRIPE_SECRET);
+  // Com a flag ligada, tenta o Stripe apenas se o secret estiver configurado.
+  const stripeConfig = stripeConfigFromEnv();
+  if (stripeConfig) return new StripeBillingProvider(stripeConfig);
+  // Flag ligada mas sem gateway configurado → permanece desabilitado.
   return new DisabledBillingProvider();
 }
