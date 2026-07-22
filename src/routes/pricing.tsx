@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PLANS, type Plan } from "@/lib/saas/plans";
+import { WaitlistForm } from "@/components/WaitlistForm";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -124,21 +125,12 @@ function PricingPage() {
         <h2 className="font-display text-lg font-semibold text-foreground">
           Entrar na lista de espera
         </h2>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mb-5 mt-2 text-sm text-muted-foreground">
           O self-service de assinatura será liberado após a conclusão dos requisitos de prontidão
           (instrumento licenciado, revisão científica e integração de cobrança). Deixe seu interesse
           e avisamos assim que abrir.
         </p>
-        <a
-          href={`mailto:${WAITLIST_EMAIL}?subject=${encodeURIComponent(
-            "Lista de espera — NR-1 psicossocial",
-          )}&body=${encodeURIComponent(
-            "Olá! Quero entrar na lista de espera.\n\nOrganização:\nNº de colaboradores:\nSetor:\n",
-          )}`}
-          className="mt-4 inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
-        >
-          Entrar na lista de espera
-        </a>
+        <WaitlistForm />
       </section>
 
       <div className="mt-10 flex gap-4 text-sm">
