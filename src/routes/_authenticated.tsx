@@ -1,6 +1,9 @@
 import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
+import { amIPlatformAdmin } from "@/lib/leads.functions";
 import { provisionPendingIfAny } from "@/lib/signup";
 import { EstrategIADrawer } from "@/components/estrategia/EstrategIADrawer";
 import logoFull from "@/assets/ifpt-logo-full.png";
@@ -98,6 +101,13 @@ function AuthenticatedLayout() {
 
 function Sidebar({ orgName, email }: { orgName: string; email: string }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const amAdminFn = useServerFn(amIPlatformAdmin);
+  const { data: adminCheck } = useQuery({
+    queryKey: ["platform-admin"],
+    queryFn: () => amAdminFn(),
+    staleTime: 5 * 60 * 1000,
+  });
+  const isPlatformAdmin = adminCheck?.isAdmin === true;
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-card/80 px-4 py-6 backdrop-blur lg:flex">
       <Link to="/dashboard" className="flex items-center gap-2 px-2">
@@ -140,6 +150,21 @@ function Sidebar({ orgName, email }: { orgName: string; email: string }) {
             </Link>
           );
         })}
+        {isPlatformAdmin && (
+          <Link
+            to="/leads"
+            className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
+              path.startsWith("/leads")
+                ? "bg-gradient-primary text-primary-foreground shadow-soft"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+            }`}
+          >
+            <span aria-hidden className="text-base">
+              ✉
+            </span>
+            Backoffice · Leads
+          </Link>
+        )}
       </nav>
 
       <div className="mt-auto rounded-xl border border-border bg-background p-3">
