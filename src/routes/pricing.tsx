@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PLANS, type Plan } from "@/lib/saas/plans";
 import { WaitlistForm } from "@/components/WaitlistForm";
+import { flags } from "@/lib/flags";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
