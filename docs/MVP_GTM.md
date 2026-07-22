@@ -47,6 +47,24 @@ científica — ver `docs/COPSOQ_ONBOARDING.md`.
       — migration `20260721100000_leads_capture.sql` (RLS fail-closed, RPC
       `submit_lead` com rate limit) + `src/components/WaitlistForm.tsx` na /pricing.
       Backoffice lê `leads` via service_role. mailto permanece como fallback.
-- [ ] Integrar gateway de cobrança (Onda 6) — scaffold em `src/lib/saas/billing.ts`
-- [ ] Habilitar `VITE_FLAG_BILLING` após gates
+- [x] Integrar gateway de cobrança (Onda 6) — provider Stripe em
+      `src/lib/saas/billing-stripe.ts` (checkout via API, verificação de
+      assinatura de webhook via Web Crypto, mapeamento de eventos testado).
+      `getBillingProvider()` só ativa o Stripe com `FLAG_BILLING=true` **E**
+      `STRIPE_SECRET_KEY` configurado (fail-closed). Falta: criar a rota de
+      webhook (`/api/billing/webhook`) que chama `verifyStripeWebhookSignature`
+      + `parseStripeEvent` + `processWebhook`, e a rota de checkout.
+- [ ] Habilitar `FLAG_BILLING` + configurar secrets após gates da Onda 6
+
+### Variáveis de ambiente do billing (configurar no Lovable Cloud → Secrets)
+
+| Variável | Descrição |
+| --- | --- |
+| `FLAG_BILLING` | `true` para ativar cobrança (fail-closed por padrão) |
+| `STRIPE_SECRET_KEY` | chave secreta do Stripe (`sk_live_...`) |
+| `STRIPE_WEBHOOK_SECRET` | secret do endpoint de webhook (`whsec_...`) |
+| `STRIPE_PRICE_ESSENCIAL` | price id do plano Essencial |
+| `STRIPE_PRICE_PROFISSIONAL` | price id do plano Profissional |
+| `STRIPE_PRICE_ENTERPRISE` | price id do plano Enterprise |
+| `STRIPE_SUCCESS_URL` / `STRIPE_CANCEL_URL` | URLs de retorno do checkout |
 - [ ] Instrumento COPSOQ real para desbloquear avaliação com dados reais
