@@ -43,7 +43,10 @@ científica — ver `docs/COPSOQ_ONBOARDING.md`.
 
 ## Próximos passos (quando houver créditos/decisão)
 
-- [ ] Substituir mailto por tabela `leads` no Supabase + form (captura estruturada)
+- [x] Substituir mailto por tabela `leads` no Supabase + form (captura estruturada)
+      — migration `20260721100000_leads_capture.sql` (RLS fail-closed, RPC
+      `submit_lead` com rate limit) + `src/components/WaitlistForm.tsx` na /pricing.
+      Backoffice lê `leads` via service_role. mailto permanece como fallback.
 - [ ] Integrar gateway de cobrança (Onda 6) — scaffold em `src/lib/saas/billing.ts`
 - [ ] Habilitar `VITE_FLAG_BILLING` após gates
 - [ ] Instrumento COPSOQ real para desbloquear avaliação com dados reais
