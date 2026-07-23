@@ -47,11 +47,11 @@ export const submitLead = createServerFn({ method: "POST" })
 
     const { error } = await supabasePublic.rpc("submit_lead", {
       _email: data.email,
-      _organization_name: data.organizationName || null,
-      _headcount: data.headcount ?? null,
-      _sector: data.sector || null,
-      _plan_interest: data.planInterest || null,
-      _note: null,
+      _organization_name: data.organizationName || undefined,
+      _headcount: data.headcount ?? undefined,
+      _sector: data.sector || undefined,
+      _plan_interest: data.planInterest || undefined,
+      _note: undefined,
       _source: "pricing_page",
     });
 
