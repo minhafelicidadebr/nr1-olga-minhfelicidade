@@ -1,841 +1,899 @@
-export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5";
-  };
+    PostgrestVersion: "14.5"
+  }
   public: {
     Tables: {
       action_items: {
         Row: {
-          control_level: string;
-          created_at: string;
-          cycle_id: string | null;
-          description: string | null;
-          dimension: string;
-          due_date: string | null;
-          evidence_url: string | null;
-          id: string;
-          organization_id: string;
-          owner_name: string | null;
-          status: string;
-          title: string;
-          updated_at: string;
-        };
+          control_level: string
+          created_at: string
+          cycle_id: string | null
+          description: string | null
+          dimension: string
+          due_date: string | null
+          evidence_url: string | null
+          id: string
+          organization_id: string
+          owner_name: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
         Insert: {
-          control_level: string;
-          created_at?: string;
-          cycle_id?: string | null;
-          description?: string | null;
-          dimension: string;
-          due_date?: string | null;
-          evidence_url?: string | null;
-          id?: string;
-          organization_id: string;
-          owner_name?: string | null;
-          status?: string;
-          title: string;
-          updated_at?: string;
-        };
+          control_level: string
+          created_at?: string
+          cycle_id?: string | null
+          description?: string | null
+          dimension: string
+          due_date?: string | null
+          evidence_url?: string | null
+          id?: string
+          organization_id: string
+          owner_name?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
         Update: {
-          control_level?: string;
-          created_at?: string;
-          cycle_id?: string | null;
-          description?: string | null;
-          dimension?: string;
-          due_date?: string | null;
-          evidence_url?: string | null;
-          id?: string;
-          organization_id?: string;
-          owner_name?: string | null;
-          status?: string;
-          title?: string;
-          updated_at?: string;
-        };
+          control_level?: string
+          created_at?: string
+          cycle_id?: string | null
+          description?: string | null
+          dimension?: string
+          due_date?: string | null
+          evidence_url?: string | null
+          id?: string
+          organization_id?: string
+          owner_name?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
         Relationships: [
           {
-            foreignKeyName: "action_items_cycle_id_fkey";
-            columns: ["cycle_id"];
-            isOneToOne: false;
-            referencedRelation: "cycles";
-            referencedColumns: ["id"];
+            foreignKeyName: "action_items_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "cycles"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       audit_events: {
         Row: {
-          actor_id: string | null;
-          created_at: string;
-          entity: string;
-          entity_id: string | null;
-          event_type: string;
-          hash: string;
-          id: string;
-          organization_id: string;
-          payload: Json;
-          prev_hash: string | null;
-        };
+          actor_id: string | null
+          created_at: string
+          entity: string
+          entity_id: string | null
+          event_type: string
+          hash: string
+          id: string
+          organization_id: string
+          payload: Json
+          prev_hash: string | null
+        }
         Insert: {
-          actor_id?: string | null;
-          created_at?: string;
-          entity: string;
-          entity_id?: string | null;
-          event_type: string;
-          hash: string;
-          id?: string;
-          organization_id: string;
-          payload?: Json;
-          prev_hash?: string | null;
-        };
+          actor_id?: string | null
+          created_at?: string
+          entity: string
+          entity_id?: string | null
+          event_type: string
+          hash: string
+          id?: string
+          organization_id: string
+          payload?: Json
+          prev_hash?: string | null
+        }
         Update: {
-          actor_id?: string | null;
-          created_at?: string;
-          entity?: string;
-          entity_id?: string | null;
-          event_type?: string;
-          hash?: string;
-          id?: string;
-          organization_id?: string;
-          payload?: Json;
-          prev_hash?: string | null;
-        };
+          actor_id?: string | null
+          created_at?: string
+          entity?: string
+          entity_id?: string | null
+          event_type?: string
+          hash?: string
+          id?: string
+          organization_id?: string
+          payload?: Json
+          prev_hash?: string | null
+        }
         Relationships: [
           {
-            foreignKeyName: "audit_events_organization_id_fkey";
-            columns: ["organization_id"];
-            isOneToOne: false;
-            referencedRelation: "organizations";
-            referencedColumns: ["id"];
+            foreignKeyName: "audit_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       control_catalog: {
         Row: {
-          category: string;
-          control_level: string;
-          created_at: string;
-          description: string | null;
-          dimensions: string[];
-          id: string;
-          key: string;
-          sort_order: number;
-          title: string;
-        };
+          category: string
+          control_level: string
+          created_at: string
+          description: string | null
+          dimensions: string[]
+          id: string
+          key: string
+          sort_order: number
+          title: string
+        }
         Insert: {
-          category: string;
-          control_level?: string;
-          created_at?: string;
-          description?: string | null;
-          dimensions?: string[];
-          id?: string;
-          key: string;
-          sort_order?: number;
-          title: string;
-        };
+          category: string
+          control_level?: string
+          created_at?: string
+          description?: string | null
+          dimensions?: string[]
+          id?: string
+          key: string
+          sort_order?: number
+          title: string
+        }
         Update: {
-          category?: string;
-          control_level?: string;
-          created_at?: string;
-          description?: string | null;
-          dimensions?: string[];
-          id?: string;
-          key?: string;
-          sort_order?: number;
-          title?: string;
-        };
-        Relationships: [];
-      };
+          category?: string
+          control_level?: string
+          created_at?: string
+          description?: string | null
+          dimensions?: string[]
+          id?: string
+          key?: string
+          sort_order?: number
+          title?: string
+        }
+        Relationships: []
+      }
       cycles: {
         Row: {
-          closes_at: string | null;
-          created_at: string;
-          created_by: string | null;
-          id: string;
-          instrument: Database["public"]["Enums"]["cycle_instrument"];
-          name: string;
-          opens_at: string | null;
-          organization_id: string;
-          status: Database["public"]["Enums"]["cycle_status"];
-          updated_at: string;
-        };
+          closes_at: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          instrument: Database["public"]["Enums"]["cycle_instrument"]
+          name: string
+          opens_at: string | null
+          organization_id: string
+          status: Database["public"]["Enums"]["cycle_status"]
+          updated_at: string
+        }
         Insert: {
-          closes_at?: string | null;
-          created_at?: string;
-          created_by?: string | null;
-          id?: string;
-          instrument?: Database["public"]["Enums"]["cycle_instrument"];
-          name: string;
-          opens_at?: string | null;
-          organization_id: string;
-          status?: Database["public"]["Enums"]["cycle_status"];
-          updated_at?: string;
-        };
+          closes_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          instrument?: Database["public"]["Enums"]["cycle_instrument"]
+          name: string
+          opens_at?: string | null
+          organization_id: string
+          status?: Database["public"]["Enums"]["cycle_status"]
+          updated_at?: string
+        }
         Update: {
-          closes_at?: string | null;
-          created_at?: string;
-          created_by?: string | null;
-          id?: string;
-          instrument?: Database["public"]["Enums"]["cycle_instrument"];
-          name?: string;
-          opens_at?: string | null;
-          organization_id?: string;
-          status?: Database["public"]["Enums"]["cycle_status"];
-          updated_at?: string;
-        };
+          closes_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          instrument?: Database["public"]["Enums"]["cycle_instrument"]
+          name?: string
+          opens_at?: string | null
+          organization_id?: string
+          status?: Database["public"]["Enums"]["cycle_status"]
+          updated_at?: string
+        }
         Relationships: [
           {
-            foreignKeyName: "cycles_organization_id_fkey";
-            columns: ["organization_id"];
-            isOneToOne: false;
-            referencedRelation: "organizations";
-            referencedColumns: ["id"];
+            foreignKeyName: "cycles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       documents: {
         Row: {
-          byte_size: number;
-          created_at: string;
-          cycle_id: string | null;
-          generated_by: string | null;
-          id: string;
-          kind: Database["public"]["Enums"]["document_kind"];
-          metadata: Json;
-          organization_id: string;
-          sha256: string;
-          storage_path: string;
-          title: string;
-          version: number;
-        };
+          byte_size: number
+          created_at: string
+          cycle_id: string | null
+          generated_by: string | null
+          id: string
+          kind: Database["public"]["Enums"]["document_kind"]
+          metadata: Json
+          organization_id: string
+          sha256: string
+          storage_path: string
+          title: string
+          version: number
+        }
         Insert: {
-          byte_size?: number;
-          created_at?: string;
-          cycle_id?: string | null;
-          generated_by?: string | null;
-          id?: string;
-          kind: Database["public"]["Enums"]["document_kind"];
-          metadata?: Json;
-          organization_id: string;
-          sha256: string;
-          storage_path: string;
-          title: string;
-          version?: number;
-        };
+          byte_size?: number
+          created_at?: string
+          cycle_id?: string | null
+          generated_by?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["document_kind"]
+          metadata?: Json
+          organization_id: string
+          sha256: string
+          storage_path: string
+          title: string
+          version?: number
+        }
         Update: {
-          byte_size?: number;
-          created_at?: string;
-          cycle_id?: string | null;
-          generated_by?: string | null;
-          id?: string;
-          kind?: Database["public"]["Enums"]["document_kind"];
-          metadata?: Json;
-          organization_id?: string;
-          sha256?: string;
-          storage_path?: string;
-          title?: string;
-          version?: number;
-        };
-        Relationships: [];
-      };
+          byte_size?: number
+          created_at?: string
+          cycle_id?: string | null
+          generated_by?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["document_kind"]
+          metadata?: Json
+          organization_id?: string
+          sha256?: string
+          storage_path?: string
+          title?: string
+          version?: number
+        }
+        Relationships: []
+      }
       estrategia_messages: {
         Row: {
-          content: string;
-          created_at: string;
-          id: string;
-          organization_id: string;
-          role: string;
-          sources: Json;
-          thread_id: string;
-          user_id: string;
-        };
+          content: string
+          created_at: string
+          id: string
+          organization_id: string
+          role: string
+          sources: Json
+          thread_id: string
+          user_id: string
+        }
         Insert: {
-          content: string;
-          created_at?: string;
-          id?: string;
-          organization_id: string;
-          role: string;
-          sources?: Json;
-          thread_id?: string;
-          user_id: string;
-        };
+          content: string
+          created_at?: string
+          id?: string
+          organization_id: string
+          role: string
+          sources?: Json
+          thread_id?: string
+          user_id: string
+        }
         Update: {
-          content?: string;
-          created_at?: string;
-          id?: string;
-          organization_id?: string;
-          role?: string;
-          sources?: Json;
-          thread_id?: string;
-          user_id?: string;
-        };
-        Relationships: [];
-      };
+          content?: string
+          created_at?: string
+          id?: string
+          organization_id?: string
+          role?: string
+          sources?: Json
+          thread_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       invitations: {
         Row: {
-          created_at: string;
-          created_by: string | null;
-          cycle_id: string;
-          expires_at: string | null;
-          id: string;
-          max_uses: number;
-          organization_id: string;
-          token: string;
-          unit_id: string | null;
-          uses: number;
-        };
+          created_at: string
+          created_by: string | null
+          cycle_id: string
+          expires_at: string | null
+          id: string
+          max_uses: number
+          organization_id: string
+          token: string
+          unit_id: string | null
+          uses: number
+        }
         Insert: {
-          created_at?: string;
-          created_by?: string | null;
-          cycle_id: string;
-          expires_at?: string | null;
-          id?: string;
-          max_uses?: number;
-          organization_id: string;
-          token?: string;
-          unit_id?: string | null;
-          uses?: number;
-        };
+          created_at?: string
+          created_by?: string | null
+          cycle_id: string
+          expires_at?: string | null
+          id?: string
+          max_uses?: number
+          organization_id: string
+          token?: string
+          unit_id?: string | null
+          uses?: number
+        }
         Update: {
-          created_at?: string;
-          created_by?: string | null;
-          cycle_id?: string;
-          expires_at?: string | null;
-          id?: string;
-          max_uses?: number;
-          organization_id?: string;
-          token?: string;
-          unit_id?: string | null;
-          uses?: number;
-        };
+          created_at?: string
+          created_by?: string | null
+          cycle_id?: string
+          expires_at?: string | null
+          id?: string
+          max_uses?: number
+          organization_id?: string
+          token?: string
+          unit_id?: string | null
+          uses?: number
+        }
         Relationships: [
           {
-            foreignKeyName: "invitations_cycle_id_fkey";
-            columns: ["cycle_id"];
-            isOneToOne: false;
-            referencedRelation: "cycles";
-            referencedColumns: ["id"];
+            foreignKeyName: "invitations_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "cycles"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "invitations_unit_id_fkey";
-            columns: ["unit_id"];
-            isOneToOne: false;
-            referencedRelation: "units";
-            referencedColumns: ["id"];
+            foreignKeyName: "invitations_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       kb_chunks: {
         Row: {
-          content: string;
-          created_at: string;
-          document_id: string;
-          embedding: string | null;
-          heading: string | null;
-          id: string;
-          ord: number;
-          tokens: number;
-          tsv: unknown;
-        };
+          content: string
+          created_at: string
+          document_id: string
+          embedding: string | null
+          heading: string | null
+          id: string
+          ord: number
+          tokens: number
+          tsv: unknown
+        }
         Insert: {
-          content: string;
-          created_at?: string;
-          document_id: string;
-          embedding?: string | null;
-          heading?: string | null;
-          id?: string;
-          ord: number;
-          tokens?: number;
-          tsv?: unknown;
-        };
+          content: string
+          created_at?: string
+          document_id: string
+          embedding?: string | null
+          heading?: string | null
+          id?: string
+          ord: number
+          tokens?: number
+          tsv?: unknown
+        }
         Update: {
-          content?: string;
-          created_at?: string;
-          document_id?: string;
-          embedding?: string | null;
-          heading?: string | null;
-          id?: string;
-          ord?: number;
-          tokens?: number;
-          tsv?: unknown;
-        };
+          content?: string
+          created_at?: string
+          document_id?: string
+          embedding?: string | null
+          heading?: string | null
+          id?: string
+          ord?: number
+          tokens?: number
+          tsv?: unknown
+        }
         Relationships: [
           {
-            foreignKeyName: "kb_chunks_document_id_fkey";
-            columns: ["document_id"];
-            isOneToOne: false;
-            referencedRelation: "kb_documents";
-            referencedColumns: ["id"];
+            foreignKeyName: "kb_chunks_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "kb_documents"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       kb_documents: {
         Row: {
-          created_at: string;
-          id: string;
-          source_key: string;
-          title: string;
-          url: string;
-          version: string | null;
-        };
+          created_at: string
+          id: string
+          source_key: string
+          title: string
+          url: string
+          version: string | null
+        }
         Insert: {
-          created_at?: string;
-          id?: string;
-          source_key: string;
-          title: string;
-          url: string;
-          version?: string | null;
-        };
+          created_at?: string
+          id?: string
+          source_key: string
+          title: string
+          url: string
+          version?: string | null
+        }
         Update: {
-          created_at?: string;
-          id?: string;
-          source_key?: string;
-          title?: string;
-          url?: string;
-          version?: string | null;
-        };
-        Relationships: [];
-      };
+          created_at?: string
+          id?: string
+          source_key?: string
+          title?: string
+          url?: string
+          version?: string | null
+        }
+        Relationships: []
+      }
+      leads: {
+        Row: {
+          created_at: string
+          email: string
+          headcount: number | null
+          id: string
+          note: string | null
+          organization_name: string | null
+          plan_interest: string | null
+          sector: string | null
+          source: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          headcount?: number | null
+          id?: string
+          note?: string | null
+          organization_name?: string | null
+          plan_interest?: string | null
+          sector?: string | null
+          source?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          headcount?: number | null
+          id?: string
+          note?: string | null
+          organization_name?: string | null
+          plan_interest?: string | null
+          sector?: string | null
+          source?: string
+        }
+        Relationships: []
+      }
       org_controls: {
         Row: {
-          adopted_at: string;
-          control_key: string | null;
-          created_by: string | null;
-          custom_dimensions: string[];
-          custom_label: string | null;
-          id: string;
-          notes: string | null;
-          organization_id: string;
-        };
+          adopted_at: string
+          control_key: string | null
+          created_by: string | null
+          custom_dimensions: string[]
+          custom_label: string | null
+          id: string
+          notes: string | null
+          organization_id: string
+        }
         Insert: {
-          adopted_at?: string;
-          control_key?: string | null;
-          created_by?: string | null;
-          custom_dimensions?: string[];
-          custom_label?: string | null;
-          id?: string;
-          notes?: string | null;
-          organization_id: string;
-        };
+          adopted_at?: string
+          control_key?: string | null
+          created_by?: string | null
+          custom_dimensions?: string[]
+          custom_label?: string | null
+          id?: string
+          notes?: string | null
+          organization_id: string
+        }
         Update: {
-          adopted_at?: string;
-          control_key?: string | null;
-          created_by?: string | null;
-          custom_dimensions?: string[];
-          custom_label?: string | null;
-          id?: string;
-          notes?: string | null;
-          organization_id?: string;
-        };
-        Relationships: [];
-      };
+          adopted_at?: string
+          control_key?: string | null
+          created_by?: string | null
+          custom_dimensions?: string[]
+          custom_label?: string | null
+          id?: string
+          notes?: string | null
+          organization_id?: string
+        }
+        Relationships: []
+      }
       organizations: {
         Row: {
-          cnpj: string | null;
-          created_at: string;
-          headcount: number;
-          id: string;
-          instrument: Database["public"]["Enums"]["cycle_instrument"];
-          invite_code: string | null;
-          name: string;
-          plan: string;
-          sector: string | null;
-          sectors: string[];
-          updated_at: string;
-        };
+          cnpj: string | null
+          created_at: string
+          headcount: number
+          id: string
+          instrument: Database["public"]["Enums"]["cycle_instrument"]
+          invite_code: string | null
+          name: string
+          plan: string
+          sector: string | null
+          sectors: string[]
+          updated_at: string
+        }
         Insert: {
-          cnpj?: string | null;
-          created_at?: string;
-          headcount?: number;
-          id?: string;
-          instrument?: Database["public"]["Enums"]["cycle_instrument"];
-          invite_code?: string | null;
-          name: string;
-          plan?: string;
-          sector?: string | null;
-          sectors?: string[];
-          updated_at?: string;
-        };
+          cnpj?: string | null
+          created_at?: string
+          headcount?: number
+          id?: string
+          instrument?: Database["public"]["Enums"]["cycle_instrument"]
+          invite_code?: string | null
+          name: string
+          plan?: string
+          sector?: string | null
+          sectors?: string[]
+          updated_at?: string
+        }
         Update: {
-          cnpj?: string | null;
-          created_at?: string;
-          headcount?: number;
-          id?: string;
-          instrument?: Database["public"]["Enums"]["cycle_instrument"];
-          invite_code?: string | null;
-          name?: string;
-          plan?: string;
-          sector?: string | null;
-          sectors?: string[];
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
+          cnpj?: string | null
+          created_at?: string
+          headcount?: number
+          id?: string
+          instrument?: Database["public"]["Enums"]["cycle_instrument"]
+          invite_code?: string | null
+          name?: string
+          plan?: string
+          sector?: string | null
+          sectors?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
-          created_at: string;
-          full_name: string | null;
-          id: string;
-          locale: string;
-          organization_id: string | null;
-          persona: string | null;
-          sector: string | null;
-          updated_at: string;
-        };
+          created_at: string
+          full_name: string | null
+          id: string
+          locale: string
+          organization_id: string | null
+          persona: string | null
+          sector: string | null
+          updated_at: string
+        }
         Insert: {
-          created_at?: string;
-          full_name?: string | null;
-          id: string;
-          locale?: string;
-          organization_id?: string | null;
-          persona?: string | null;
-          sector?: string | null;
-          updated_at?: string;
-        };
+          created_at?: string
+          full_name?: string | null
+          id: string
+          locale?: string
+          organization_id?: string | null
+          persona?: string | null
+          sector?: string | null
+          updated_at?: string
+        }
         Update: {
-          created_at?: string;
-          full_name?: string | null;
-          id?: string;
-          locale?: string;
-          organization_id?: string | null;
-          persona?: string | null;
-          sector?: string | null;
-          updated_at?: string;
-        };
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          locale?: string
+          organization_id?: string | null
+          persona?: string | null
+          sector?: string | null
+          updated_at?: string
+        }
         Relationships: [
           {
-            foreignKeyName: "profiles_organization_id_fkey";
-            columns: ["organization_id"];
-            isOneToOne: false;
-            referencedRelation: "organizations";
-            referencedColumns: ["id"];
+            foreignKeyName: "profiles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       responses: {
         Row: {
-          answers: Json;
-          cycle_id: string;
-          id: string;
-          invitation_id: string | null;
-          submitted_at: string;
-          unit_id: string | null;
-        };
+          answers: Json
+          cycle_id: string
+          id: string
+          invitation_id: string | null
+          submitted_at: string
+          unit_id: string | null
+        }
         Insert: {
-          answers: Json;
-          cycle_id: string;
-          id?: string;
-          invitation_id?: string | null;
-          submitted_at?: string;
-          unit_id?: string | null;
-        };
+          answers: Json
+          cycle_id: string
+          id?: string
+          invitation_id?: string | null
+          submitted_at?: string
+          unit_id?: string | null
+        }
         Update: {
-          answers?: Json;
-          cycle_id?: string;
-          id?: string;
-          invitation_id?: string | null;
-          submitted_at?: string;
-          unit_id?: string | null;
-        };
+          answers?: Json
+          cycle_id?: string
+          id?: string
+          invitation_id?: string | null
+          submitted_at?: string
+          unit_id?: string | null
+        }
         Relationships: [
           {
-            foreignKeyName: "responses_cycle_id_fkey";
-            columns: ["cycle_id"];
-            isOneToOne: false;
-            referencedRelation: "cycles";
-            referencedColumns: ["id"];
+            foreignKeyName: "responses_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "cycles"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "responses_invitation_id_fkey";
-            columns: ["invitation_id"];
-            isOneToOne: false;
-            referencedRelation: "invitations";
-            referencedColumns: ["id"];
+            foreignKeyName: "responses_invitation_id_fkey"
+            columns: ["invitation_id"]
+            isOneToOne: false
+            referencedRelation: "invitations"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "responses_unit_id_fkey";
-            columns: ["unit_id"];
-            isOneToOne: false;
-            referencedRelation: "units";
-            referencedColumns: ["id"];
+            foreignKeyName: "responses_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       risk_scores: {
         Row: {
-          computed_at: string;
-          cycle_id: string;
-          dimension: string;
-          id: string;
-          mean_score: number;
-          n_responses: number;
-          organization_id: string;
-          probability: number;
-          risk_level: number;
-          severity: number;
-          unit_id: string | null;
-        };
+          computed_at: string
+          cycle_id: string
+          dimension: string
+          id: string
+          mean_score: number
+          n_responses: number
+          organization_id: string
+          probability: number
+          risk_level: number
+          severity: number
+          unit_id: string | null
+        }
         Insert: {
-          computed_at?: string;
-          cycle_id: string;
-          dimension: string;
-          id?: string;
-          mean_score: number;
-          n_responses: number;
-          organization_id: string;
-          probability: number;
-          risk_level: number;
-          severity: number;
-          unit_id?: string | null;
-        };
+          computed_at?: string
+          cycle_id: string
+          dimension: string
+          id?: string
+          mean_score: number
+          n_responses: number
+          organization_id: string
+          probability: number
+          risk_level: number
+          severity: number
+          unit_id?: string | null
+        }
         Update: {
-          computed_at?: string;
-          cycle_id?: string;
-          dimension?: string;
-          id?: string;
-          mean_score?: number;
-          n_responses?: number;
-          organization_id?: string;
-          probability?: number;
-          risk_level?: number;
-          severity?: number;
-          unit_id?: string | null;
-        };
+          computed_at?: string
+          cycle_id?: string
+          dimension?: string
+          id?: string
+          mean_score?: number
+          n_responses?: number
+          organization_id?: string
+          probability?: number
+          risk_level?: number
+          severity?: number
+          unit_id?: string | null
+        }
         Relationships: [
           {
-            foreignKeyName: "risk_scores_cycle_id_fkey";
-            columns: ["cycle_id"];
-            isOneToOne: false;
-            referencedRelation: "cycles";
-            referencedColumns: ["id"];
+            foreignKeyName: "risk_scores_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "cycles"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "risk_scores_unit_id_fkey";
-            columns: ["unit_id"];
-            isOneToOne: false;
-            referencedRelation: "units";
-            referencedColumns: ["id"];
+            foreignKeyName: "risk_scores_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       sector_benchmarks: {
         Row: {
-          axis_key: string;
-          id: string;
-          mean_score: number;
-          p25: number;
-          p75: number;
-          sample_size: number;
-          sector: string;
-          updated_at: string;
-        };
+          axis_key: string
+          id: string
+          mean_score: number
+          p25: number
+          p75: number
+          sample_size: number
+          sector: string
+          updated_at: string
+        }
         Insert: {
-          axis_key: string;
-          id?: string;
-          mean_score: number;
-          p25: number;
-          p75: number;
-          sample_size?: number;
-          sector: string;
-          updated_at?: string;
-        };
+          axis_key: string
+          id?: string
+          mean_score: number
+          p25: number
+          p75: number
+          sample_size?: number
+          sector: string
+          updated_at?: string
+        }
         Update: {
-          axis_key?: string;
-          id?: string;
-          mean_score?: number;
-          p25?: number;
-          p75?: number;
-          sample_size?: number;
-          sector?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
+          axis_key?: string
+          id?: string
+          mean_score?: number
+          p25?: number
+          p75?: number
+          sample_size?: number
+          sector?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       units: {
         Row: {
-          created_at: string;
-          headcount: number;
-          id: string;
-          metadata: Json;
-          name: string;
-          organization_id: string;
-        };
+          created_at: string
+          headcount: number
+          id: string
+          metadata: Json
+          name: string
+          organization_id: string
+        }
         Insert: {
-          created_at?: string;
-          headcount?: number;
-          id?: string;
-          metadata?: Json;
-          name: string;
-          organization_id: string;
-        };
+          created_at?: string
+          headcount?: number
+          id?: string
+          metadata?: Json
+          name: string
+          organization_id: string
+        }
         Update: {
-          created_at?: string;
-          headcount?: number;
-          id?: string;
-          metadata?: Json;
-          name?: string;
-          organization_id?: string;
-        };
+          created_at?: string
+          headcount?: number
+          id?: string
+          metadata?: Json
+          name?: string
+          organization_id?: string
+        }
         Relationships: [
           {
-            foreignKeyName: "units_organization_id_fkey";
-            columns: ["organization_id"];
-            isOneToOne: false;
-            referencedRelation: "organizations";
-            referencedColumns: ["id"];
+            foreignKeyName: "units_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       user_roles: {
         Row: {
-          created_at: string;
-          id: string;
-          organization_id: string;
-          role: Database["public"]["Enums"]["app_role"];
-          user_id: string;
-        };
+          created_at: string
+          id: string
+          organization_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
         Insert: {
-          created_at?: string;
-          id?: string;
-          organization_id: string;
-          role: Database["public"]["Enums"]["app_role"];
-          user_id: string;
-        };
+          created_at?: string
+          id?: string
+          organization_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
         Update: {
-          created_at?: string;
-          id?: string;
-          organization_id?: string;
-          role?: Database["public"]["Enums"]["app_role"];
-          user_id?: string;
-        };
+          created_at?: string
+          id?: string
+          organization_id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
         Relationships: [
           {
-            foreignKeyName: "user_roles_organization_id_fkey";
-            columns: ["organization_id"];
-            isOneToOne: false;
-            referencedRelation: "organizations";
-            referencedColumns: ["id"];
+            foreignKeyName: "user_roles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
           },
-        ];
-      };
-    };
+        ]
+      }
+    }
     Views: {
-      [_ in never]: never;
-    };
+      [_ in never]: never
+    }
     Functions: {
       compute_control_divergences: {
-        Args: { _org?: string };
+        Args: { _org?: string }
         Returns: {
-          category: string;
-          control_label: string;
-          cycle_id: string;
-          cycle_name: string;
-          dimension: string;
-          mean_score: number;
-          risk_level: number;
-          severity_msg: string;
-        }[];
-      };
-      compute_cycle_risk: { Args: { _cycle_id: string }; Returns: number };
+          category: string
+          control_label: string
+          cycle_id: string
+          cycle_name: string
+          dimension: string
+          mean_score: number
+          risk_level: number
+          severity_msg: string
+        }[]
+      }
+      compute_cycle_risk: { Args: { _cycle_id: string }; Returns: number }
       create_sst_organization: {
         Args: {
-          _cnpj?: string;
-          _instrument?: Database["public"]["Enums"]["cycle_instrument"];
-          _name: string;
-          _sector?: string;
-        };
+          _cnpj?: string
+          _instrument?: Database["public"]["Enums"]["cycle_instrument"]
+          _name: string
+          _sector?: string
+        }
         Returns: {
-          id: string;
-          invite_code: string;
-        }[];
-      };
-      current_org: { Args: never; Returns: string };
+          id: string
+          invite_code: string
+        }[]
+      }
+      current_org: { Args: never; Returns: string }
       find_org_by_invite_code: {
-        Args: { _code: string };
+        Args: { _code: string }
         Returns: {
-          id: string;
-          name: string;
-          sectors: string[];
-        }[];
-      };
+          id: string
+          name: string
+          sectors: string[]
+        }[]
+      }
       has_any_role: {
         Args: {
-          _org_id: string;
-          _roles: Database["public"]["Enums"]["app_role"][];
-          _user_id: string;
-        };
-        Returns: boolean;
-      };
+          _org_id: string
+          _roles: Database["public"]["Enums"]["app_role"][]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       has_role: {
         Args: {
-          _org_id: string;
-          _role: Database["public"]["Enums"]["app_role"];
-          _user_id: string;
-        };
-        Returns: boolean;
-      };
+          _org_id: string
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       invitation_lookup: {
-        Args: { _token: string };
+        Args: { _token: string }
         Returns: {
-          cycle_id: string;
-          cycle_name: string;
-          expired: boolean;
-          instrument: Database["public"]["Enums"]["cycle_instrument"];
-          invitation_id: string;
-          organization_name: string;
-          unit_id: string;
-          unit_name: string;
-          uses_remaining: number;
-        }[];
-      };
+          cycle_id: string
+          cycle_name: string
+          expired: boolean
+          instrument: Database["public"]["Enums"]["cycle_instrument"]
+          invitation_id: string
+          organization_name: string
+          unit_id: string
+          unit_name: string
+          uses_remaining: number
+        }[]
+      }
       join_org_by_invite_code: {
-        Args: { _code: string; _persona: string; _sector: string };
-        Returns: string;
-      };
-      kb_chunks_pending_embeddings: { Args: never; Returns: number };
+        Args: { _code: string; _persona: string; _sector: string }
+        Returns: string
+      }
+      kb_chunks_pending_embeddings: { Args: never; Returns: number }
       match_kb_chunks: {
-        Args: { match_count?: number; query_embedding: string };
+        Args: { match_count?: number; query_embedding: string }
         Returns: {
-          chunk_id: string;
-          content: string;
-          document_id: string;
-          heading: string;
-          similarity: number;
-          source_title: string;
-          source_url: string;
-        }[];
-      };
+          chunk_id: string
+          content: string
+          document_id: string
+          heading: string
+          similarity: number
+          source_title: string
+          source_url: string
+        }[]
+      }
       next_document_version: {
         Args: {
-          _cycle: string;
-          _kind: Database["public"]["Enums"]["document_kind"];
-          _org: string;
-        };
-        Returns: number;
-      };
+          _cycle: string
+          _kind: Database["public"]["Enums"]["document_kind"]
+          _org: string
+        }
+        Returns: number
+      }
       search_kb_chunks_text: {
-        Args: { match_count?: number; q: string };
+        Args: { match_count?: number; q: string }
         Returns: {
-          chunk_id: string;
-          content: string;
-          document_id: string;
-          heading: string;
-          similarity: number;
-          source_title: string;
-          source_url: string;
-        }[];
-      };
+          chunk_id: string
+          content: string
+          document_id: string
+          heading: string
+          similarity: number
+          source_title: string
+          source_url: string
+        }[]
+      }
+      submit_lead: {
+        Args: {
+          _email: string
+          _headcount?: number
+          _note?: string
+          _organization_name?: string
+          _plan_interest?: string
+          _sector?: string
+          _source?: string
+        }
+        Returns: string
+      }
       submit_response: {
-        Args: { _answers: Json; _token: string };
-        Returns: string;
-      };
-    };
+        Args: { _answers: Json; _token: string }
+        Returns: string
+      }
+    }
     Enums: {
-      app_role: "owner" | "admin" | "dpo" | "manager" | "viewer" | "respondent";
+      app_role: "owner" | "admin" | "dpo" | "manager" | "viewer" | "respondent"
       cycle_instrument:
-        "copsoq_short" | "copsoq_medium" | "copsoq_long" | "copsoq_iii_brasil" | "srq20";
-      cycle_status: "draft" | "open" | "closed" | "archived";
+        | "copsoq_short"
+        | "copsoq_medium"
+        | "copsoq_long"
+        | "copsoq_iii_brasil"
+        | "srq20"
+      cycle_status: "draft" | "open" | "closed" | "archived"
       document_kind:
         | "drps"
         | "plano_acao"
@@ -846,124 +904,130 @@ export type Database = {
         | "comunicado_trab"
         | "pgr_metodologia"
         | "ata_cipa"
-        | "controles_implantados";
-    };
+        | "controles_implantados"
+    }
     CompositeTypes: {
-      [_ in never]: never;
-    };
-  };
-};
+      [_ in never]: never
+    }
+  }
+}
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
-      Row: infer R;
+      Row: infer R
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R;
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
       }
       ? R
       : never
-    : never;
+    : never
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I;
+      Insert: infer I
     }
     ? I
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I;
+        Insert: infer I
       }
       ? I
       : never
-    : never;
+    : never
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U;
+      Update: infer U
     }
     ? U
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U;
+        Update: infer U
       }
       ? U
       : never
-    : never;
+    : never
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never;
+    : never
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
+    : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-    : never;
+    : never
 
 export const Constants = {
   public: {
@@ -991,4 +1055,4 @@ export const Constants = {
       ],
     },
   },
-} as const;
+} as const
