@@ -77,8 +77,12 @@ Cada item deve atingir ≥ 8/10 com verificação independente.
       múltiplas versões reais no Registry (Onda 1).
 - [x] **Rate limit / anti-stuffing** — janela deslizante por token (30/min) +
       advisory lock em `submit_response`.
-- [~] **RBAC por convite** — self-assignment de manager eliminado no banco (Onda 0).
-  **Pendente:** convite com papel pré-definido, aprovação, expiração e single-use.
+- [x] **RBAC por convite** — self-assignment de manager eliminado no banco (Onda 0).
+      Migration `20260721120000_membership_invites_rbac.sql` entrega convites
+      nominais com: papel pré-definido, expiração (1-30d, default 7), single-use,
+      aprovação (só owner/admin cria). RPCs: `create_membership_invite`,
+      `accept_membership_invite`, `list_membership_invites`. Rota `/accept-invite`
+      + server functions em `src/lib/membership.functions.ts`.
 - [ ] **Termos e Política de Privacidade reais** — versionados e aprovados
       juridicamente. _Hoje: páginas preliminares em `/terms` e `/privacy`._
 - [x] **`.env` fora do versionamento + credenciais rotacionadas** — removido do
@@ -98,10 +102,10 @@ Cada item deve atingir ≥ 8/10 com verificação independente.
       (rascunho/revisado/aprovado), responsável, versão de critérios e limitações
       (`pdf-builder.server.ts`). Vinculado à governança de risco.
 - [ ] **Provenance de benchmark** — remover seeds "preliminares" sem registry.
-- [x] **Testes + CI** — 60 testes unitários; typecheck/build verdes; workflow CI
-      (`.github/workflows/ci.yml`) roda typecheck+lint+test+build. `npm run pilot-gate`
-      verifica prontidão. **Pendente:** lint 100% limpo (line-endings normalizados
-      via `.gitattributes`) e E2E.
+- [x] **Testes + CI** — 138 testes unitários; typecheck/build verdes; workflow CI
+      (`.github/workflows/ci.yml`) roda typecheck+lint+test+build no Node 24.
+      Playwright E2E configurado (`e2e/smoke.spec.ts`, 7 smoke tests).
+      `npm run pilot-gate` verifica prontidão. Lint: 0 erros, 35 warnings aceitos.
 - [x] **Claims corrigidos** — removidos "execução completa", "prova conformidade",
       "nunca alucina", "100% anônimo", "aceito pelo MTE" e badges de validade.
       Guarda anti-regressão parcial via banner + status de documento.
