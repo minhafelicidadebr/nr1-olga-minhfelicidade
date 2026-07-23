@@ -40,7 +40,14 @@ priorizado de ação — sem coletar dados de trabalhadores.
 
 ## Investimento
 
-[A definir — referência: R$ 15.000-40.000 dependendo do porte]
+| Porte | Valor |
+|---|---|
+| Até 200 colaboradores | R$ 9.900 |
+| 200–1.000 colaboradores | R$ 19.900 |
+| Acima de 1.000 colaboradores | R$ 34.900 |
+
+Condições: pagamento em até 3x sem juros via Pix ou boleto.
+Proposta válida por 15 dias.
 
 ## Claims permitidos sobre este serviço
 
