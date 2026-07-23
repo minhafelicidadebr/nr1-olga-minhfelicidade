@@ -37,6 +37,7 @@ const navLinks = [
   { href: "#metodologia", label: "Metodologia" },
   { href: "#estrategia", label: "Sra. EstratégIA" },
   { href: "/pricing", label: "Planos" },
+  { href: "/services", label: "Serviços" },
 ];
 
 const institutionalStats = [
