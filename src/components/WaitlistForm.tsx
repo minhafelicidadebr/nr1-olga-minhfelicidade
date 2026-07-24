@@ -1,11 +1,9 @@
 import { useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
-import { submitLead } from "@/lib/leads-public.functions";
+import { supabase } from "@/integrations/supabase/client";
 
 const FALLBACK_EMAIL = "contato@felicidadeparatodos.org";
 
 export function WaitlistForm({ planInterest }: { planInterest?: string }) {
-  const sendLead = useServerFn(submitLead);
   const [email, setEmail] = useState("");
   const [org, setOrg] = useState("");
   const [headcount, setHeadcount] = useState("");
@@ -17,20 +15,29 @@ export function WaitlistForm({ planInterest }: { planInterest?: string }) {
     e.preventDefault();
     setStatus("sending");
     setErrorMsg(null);
-    try {
-      await sendLead({
-        data: {
-          email: email.trim(),
-          organizationName: org.trim() || undefined,
-          headcount: headcount ? Number.parseInt(headcount, 10) : undefined,
-          sector: sector.trim() || undefined,
-          planInterest: planInterest?.trim() || undefined,
-        },
-      });
-      setStatus("ok");
-    } catch (err) {
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setStatus("error");
-      const raw = err instanceof Error ? err.message : "erro_desconhecido";
+      setErrorMsg("Verifique os dados informados (e-mail válido é obrigatório).");
+      return;
+    }
+
+    const headcountNum = headcount ? Number.parseInt(headcount, 10) : null;
+
+    const { error } = await supabase.rpc("submit_lead", {
+      _email: trimmedEmail,
+      _organization_name: org.trim() || undefined,
+      _headcount: Number.isFinite(headcountNum as number) ? (headcountNum as number) : undefined,
+      _sector: sector.trim() || undefined,
+      _plan_interest: planInterest?.trim() || undefined,
+      _note: undefined,
+      _source: "pricing_page",
+    });
+
+    if (error) {
+      setStatus("error");
+      const raw = error.message || "";
       setErrorMsg(
         raw.includes("rate_limited")
           ? "Recebemos muitos pedidos agora. Tente novamente em alguns minutos."
@@ -38,7 +45,10 @@ export function WaitlistForm({ planInterest }: { planInterest?: string }) {
             ? "Verifique os dados informados (e-mail válido é obrigatório)."
             : "Não foi possível registrar agora. Você pode nos escrever por e-mail.",
       );
+      return;
     }
+
+    setStatus("ok");
   }
 
   if (status === "ok") {
