@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
 
 const FALLBACK_EMAIL = "contato@felicidadeparatodos.org";
 
@@ -23,18 +22,37 @@ export function WaitlistForm({ planInterest }: { planInterest?: string }) {
       return;
     }
 
-    const { error } = await supabase.rpc("submit_lead", {
-      _email: trimmedEmail,
-      _organization_name: org || null,
-      _headcount: headcount ? parseInt(headcount) : null,
-      _sector: sector || null,
-      _plan_interest: null,
-      _source: "pricing_page",
-    } as any);
+    try {
+      const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+      const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-    if (error) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_lead`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+        },
+        body: JSON.stringify({
+          _email: trimmedEmail,
+          _organization_name: org || null,
+          _headcount: headcount ? Number(headcount) : null,
+          _sector: sector || null,
+          _plan_interest: null,
+          _note: null,
+          _source: "pricing_page",
+        }),
+      });
+
+      if (!res.ok) {
+        const err = await res.text();
+        throw new Error(err);
+      }
+
+      setStatus("ok");
+    } catch (e: any) {
       setStatus("error");
-      const raw = error.message || "";
+      const raw = e?.message || "";
       setErrorMsg(
         raw.includes("rate_limited")
           ? "Recebemos muitos pedidos agora. Tente novamente em alguns minutos."
@@ -42,10 +60,7 @@ export function WaitlistForm({ planInterest }: { planInterest?: string }) {
             ? "Verifique os dados informados (e-mail válido é obrigatório)."
             : "Não foi possível registrar agora. Você pode nos escrever por e-mail.",
       );
-      return;
     }
-
-    setStatus("ok");
   }
 
   if (status === "ok") {
