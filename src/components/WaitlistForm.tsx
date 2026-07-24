@@ -30,7 +30,7 @@ export function WaitlistForm({ planInterest }: { planInterest?: string }) {
       _sector: sector || null,
       _plan_interest: null,
       _source: "pricing_page",
-    });
+    } as any);
 
     if (error) {
       setStatus("error");
