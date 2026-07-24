@@ -23,17 +23,14 @@ export function WaitlistForm({ planInterest }: { planInterest?: string }) {
       return;
     }
 
-    const headcountNum = headcount ? Number.parseInt(headcount, 10) : null;
-
     const { error } = await supabase.rpc("submit_lead", {
       _email: trimmedEmail,
-      _organization_name: org.trim() || undefined,
-      _headcount: Number.isFinite(headcountNum as number) ? (headcountNum as number) : undefined,
-      _sector: sector.trim() || undefined,
-      _plan_interest: planInterest?.trim() || undefined,
-      _note: undefined,
+      _organization_name: org || null,
+      _headcount: headcount ? parseInt(headcount) : null,
+      _sector: sector || null,
+      _plan_interest: null,
       _source: "pricing_page",
-    });
+    } as any);
 
     if (error) {
       setStatus("error");
