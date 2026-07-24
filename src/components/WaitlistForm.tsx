@@ -45,9 +45,11 @@ export function WaitlistForm({ planInterest }: { planInterest?: string }) {
       });
 
       if (!res.ok) {
-        const err = await res.text();
-        throw new Error(err);
+        const errBody = await res.text();
+        console.error("submit_lead error:", res.status, errBody);
+        throw new Error(errBody);
       }
+
 
       setStatus("ok");
     } catch (e: any) {
