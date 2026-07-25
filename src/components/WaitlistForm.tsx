@@ -1,6 +1,8 @@
 import { useState } from "react";
 
 const FALLBACK_EMAIL = "contato@felicidadeparatodos.org";
+const BACKEND_URL = import.meta.env.VITE_SUPABASE_URL;
+const BACKEND_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 export function WaitlistForm({ planInterest }: { planInterest?: string }) {
   const [email, setEmail] = useState("");
@@ -13,14 +15,8 @@ export function WaitlistForm({ planInterest }: { planInterest?: string }) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
-    const url = import.meta.env.VITE_SUPABASE_URL;
-    const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-    console.log("SUPABASE URL:", url);
-    console.log("SUPABASE KEY exists:", !!key);
-
     setStatus("sending");
     setErrorMsg(null);
-
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
@@ -29,16 +25,19 @@ export function WaitlistForm({ planInterest }: { planInterest?: string }) {
       return;
     }
 
-    try {
-      const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-      const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+    if (!BACKEND_URL || !BACKEND_KEY) {
+      setStatus("error");
+      setErrorMsg("Não foi possível conectar ao cadastro agora. Você pode nos escrever por e-mail.");
+      return;
+    }
 
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_lead`, {
+    try {
+      const res = await fetch(`${BACKEND_URL}/rest/v1/rpc/submit_lead`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`,
+          apikey: BACKEND_KEY,
+          Authorization: `Bearer ${BACKEND_KEY}`,
         },
         body: JSON.stringify({
           _email: trimmedEmail,
@@ -56,7 +55,6 @@ export function WaitlistForm({ planInterest }: { planInterest?: string }) {
         console.error("submit_lead error:", res.status, errBody);
         throw new Error(errBody);
       }
-
 
       setStatus("ok");
     } catch (e: any) {
