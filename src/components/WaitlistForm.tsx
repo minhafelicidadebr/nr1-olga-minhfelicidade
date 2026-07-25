@@ -27,7 +27,9 @@ export function WaitlistForm({ planInterest }: { planInterest?: string }) {
 
     if (!BACKEND_URL || !BACKEND_KEY) {
       setStatus("error");
-      setErrorMsg("Não foi possível conectar ao cadastro agora. Você pode nos escrever por e-mail.");
+      setErrorMsg(
+        "Não foi possível conectar ao cadastro agora. Você pode nos escrever por e-mail.",
+      );
       return;
     }
 

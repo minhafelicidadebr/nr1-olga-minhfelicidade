@@ -2,18 +2,18 @@
 
 ## O que pode ser vendido e quando
 
-| Serviço | Pode promover agora? | Dados reais? | Condições |
-|---|---|---|---|
-| Diagnóstico Executivo de Prontidão | ✅ Sim | Não | contrato, escopo, claims prudentes |
-| Sprint de Governança e Implantação | ✅ Sim | Não | dados sintéticos/documentais |
-| Buyer Trust & Procurement Pack | ✅ Sim | Não | revisão jurídica e de segurança |
-| Workshop de Arquitetura NR-1 | ✅ Sim | Não | sem diagnóstico real |
-| Design Partner Sintético | ✅ Sim | Não | ambiente demo e contrato de codesign |
-| Preparação de Piloto | ✅ Sim | Não | sem campanha real |
-| Treinamento de Administradores | ✅ Sim | Não | ambiente staging/demo |
-| Piloto Controlado | ⏳ Não ainda | Sim | release check verde e gates G0-G5 |
-| SaaS Assistido | ⏳ Não ainda | Sim | piloto + billing live + CS |
-| Self-service amplo | ⛔ Não | Sim | escala, SLOs, incidentes comprovados |
+| Serviço                            | Pode promover agora? | Dados reais? | Condições                            |
+| ---------------------------------- | -------------------- | ------------ | ------------------------------------ |
+| Diagnóstico Executivo de Prontidão | ✅ Sim               | Não          | contrato, escopo, claims prudentes   |
+| Sprint de Governança e Implantação | ✅ Sim               | Não          | dados sintéticos/documentais         |
+| Buyer Trust & Procurement Pack     | ✅ Sim               | Não          | revisão jurídica e de segurança      |
+| Workshop de Arquitetura NR-1       | ✅ Sim               | Não          | sem diagnóstico real                 |
+| Design Partner Sintético           | ✅ Sim               | Não          | ambiente demo e contrato de codesign |
+| Preparação de Piloto               | ✅ Sim               | Não          | sem campanha real                    |
+| Treinamento de Administradores     | ✅ Sim               | Não          | ambiente staging/demo                |
+| Piloto Controlado                  | ⏳ Não ainda         | Sim          | release check verde e gates G0-G5    |
+| SaaS Assistido                     | ⏳ Não ainda         | Sim          | piloto + billing live + CS           |
+| Self-service amplo                 | ⛔ Não               | Sim          | escala, SLOs, incidentes comprovados |
 
 ---
 
@@ -53,6 +53,7 @@
 ## Claims
 
 ### Permitidos agora
+
 - "plataforma em pré-lançamento operacional controlado"
 - "ambiente demonstrativo com dados sintéticos"
 - "apoia a estruturação da gestão"
@@ -61,6 +62,7 @@
 - "pilotos condicionados a gates"
 
 ### Proibidos agora
+
 - "conformidade garantida"
 - "PGR automático"
 - "laudo automático"

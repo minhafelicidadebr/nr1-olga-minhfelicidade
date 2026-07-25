@@ -4,11 +4,11 @@
 
 Avaliados 3 caminhos para começar a promover o SaaS:
 
-| Caminho | Bloqueio | Veredito |
-| --- | --- | --- |
-| Billing real (Stripe) | Conta de gateway + secrets + decisão comercial | Adiado (Onda 6) |
-| **Marketing + captação de leads** | Nenhum | **Escolhido — MVP promovível hoje** |
-| Demo self-service polida | — | Complementar |
+| Caminho                           | Bloqueio                                       | Veredito                            |
+| --------------------------------- | ---------------------------------------------- | ----------------------------------- |
+| Billing real (Stripe)             | Conta de gateway + secrets + decisão comercial | Adiado (Onda 6)                     |
+| **Marketing + captação de leads** | Nenhum                                         | **Escolhido — MVP promovível hoje** |
+| Demo self-service polida          | —                                              | Complementar                        |
 
 Racional: só o caminho de marketing/captação é executável sem bloqueio externo e
 sem créditos. Permite anunciar a proposta, medir demanda e validar planos ANTES
@@ -52,19 +52,19 @@ científica — ver `docs/COPSOQ_ONBOARDING.md`.
       assinatura de webhook via Web Crypto, mapeamento de eventos testado).
       `getBillingProvider()` só ativa o Stripe com `FLAG_BILLING=true` **E**
       `STRIPE_SECRET_KEY` configurado (fail-closed). Falta: criar a rota de
-      webhook (`/api/billing/webhook`) que chama `verifyStripeWebhookSignature`
-      + `parseStripeEvent` + `processWebhook`, e a rota de checkout.
+      webhook (`/api/billing/webhook`) que chama `verifyStripeWebhookSignature` + `parseStripeEvent` + `processWebhook`, e a rota de checkout.
 - [ ] Habilitar `FLAG_BILLING` + configurar secrets após gates da Onda 6
 
 ### Variáveis de ambiente do billing (configurar no Lovable Cloud → Secrets)
 
-| Variável | Descrição |
-| --- | --- |
-| `FLAG_BILLING` | `true` para ativar cobrança (fail-closed por padrão) |
-| `STRIPE_SECRET_KEY` | chave secreta do Stripe (`sk_live_...`) |
-| `STRIPE_WEBHOOK_SECRET` | secret do endpoint de webhook (`whsec_...`) |
-| `STRIPE_PRICE_ESSENCIAL` | price id do plano Essencial |
-| `STRIPE_PRICE_PROFISSIONAL` | price id do plano Profissional |
-| `STRIPE_PRICE_ENTERPRISE` | price id do plano Enterprise |
-| `STRIPE_SUCCESS_URL` / `STRIPE_CANCEL_URL` | URLs de retorno do checkout |
+| Variável                                   | Descrição                                            |
+| ------------------------------------------ | ---------------------------------------------------- |
+| `FLAG_BILLING`                             | `true` para ativar cobrança (fail-closed por padrão) |
+| `STRIPE_SECRET_KEY`                        | chave secreta do Stripe (`sk_live_...`)              |
+| `STRIPE_WEBHOOK_SECRET`                    | secret do endpoint de webhook (`whsec_...`)          |
+| `STRIPE_PRICE_ESSENCIAL`                   | price id do plano Essencial                          |
+| `STRIPE_PRICE_PROFISSIONAL`                | price id do plano Profissional                       |
+| `STRIPE_PRICE_ENTERPRISE`                  | price id do plano Enterprise                         |
+| `STRIPE_SUCCESS_URL` / `STRIPE_CANCEL_URL` | URLs de retorno do checkout                          |
+
 - [ ] Instrumento COPSOQ real para desbloquear avaliação com dados reais

@@ -1,6 +1,7 @@
 # PROPOSTA COMERCIAL
 
 ## Diagnóstico Executivo de Prontidão NR-1
+
 ### Preparado para: ISG
 
 ---
@@ -14,12 +15,12 @@
 
 ## 1. Cliente
 
-| | |
-|---|---|
-| **Empresa** | ISG |
-| **Setor** | Tecnologia |
-| **Colaboradores** | ~120 |
-| **Interlocutor** | Carlos Jacobino |
+|                         |                      |
+| ----------------------- | -------------------- |
+| **Empresa**             | ISG                  |
+| **Setor**               | Tecnologia           |
+| **Colaboradores**       | ~120                 |
+| **Interlocutor**        | Carlos Jacobino      |
 | **Interesse declarado** | Inovação Tecnológica |
 
 ---
@@ -45,14 +46,14 @@ executável de ação — sem coletar dados de trabalhadores nesta fase.
 
 ## 4. Escopo e entregáveis
 
-| # | Entregável | Descrição |
-|---|---|---|
-| 1 | Mapa de maturidade NR-1 | 6 eixos: GRO, participação, ergonomia, plano de ação, monitoramento, evidência |
-| 2 | Análise de gaps | Comparativo vs. ISO 45003 e Guia MTE 2026 |
-| 3 | Mapa de stakeholders | Owners, DPO, SST, jurídico, gestores identificados |
-| 4 | Riscos de implantação | Técnicos, operacionais e regulatórios para o contexto tech |
-| 5 | Plano 30/60/90 dias | Marcos, responsáveis e dependências |
-| 6 | Workshop executivo | Apresentação de resultados + Q&A (até 2h) |
+| #   | Entregável              | Descrição                                                                      |
+| --- | ----------------------- | ------------------------------------------------------------------------------ |
+| 1   | Mapa de maturidade NR-1 | 6 eixos: GRO, participação, ergonomia, plano de ação, monitoramento, evidência |
+| 2   | Análise de gaps         | Comparativo vs. ISO 45003 e Guia MTE 2026                                      |
+| 3   | Mapa de stakeholders    | Owners, DPO, SST, jurídico, gestores identificados                             |
+| 4   | Riscos de implantação   | Técnicos, operacionais e regulatórios para o contexto tech                     |
+| 5   | Plano 30/60/90 dias     | Marcos, responsáveis e dependências                                            |
+| 6   | Workshop executivo      | Apresentação de resultados + Q&A (até 2h)                                      |
 
 ---
 
@@ -78,12 +79,12 @@ executável de ação — sem coletar dados de trabalhadores nesta fase.
 
 ## 7. Cronograma
 
-| Semana | Atividade |
-|---|---|
-| 1 | Kickoff + coleta documental |
-| 2 | Entrevistas com liderança |
-| 3 | Análise e produção dos entregáveis |
-| 4 | Workshop executivo + handoff |
+| Semana | Atividade                          |
+| ------ | ---------------------------------- |
+| 1      | Kickoff + coleta documental        |
+| 2      | Entrevistas com liderança          |
+| 3      | Análise e produção dos entregáveis |
+| 4      | Workshop executivo + handoff       |
 
 **Duração total:** 4 semanas
 
@@ -91,10 +92,10 @@ executável de ação — sem coletar dados de trabalhadores nesta fase.
 
 ## 8. Investimento
 
-| Item | Valor |
-|---|---|
-| Diagnóstico Executivo de Prontidão (até 200 colab.) | **R$ 9.900** |
-| Condições | Até 3x sem juros (Pix ou boleto) |
+| Item                                                | Valor                            |
+| --------------------------------------------------- | -------------------------------- |
+| Diagnóstico Executivo de Prontidão (até 200 colab.) | **R$ 9.900**                     |
+| Condições                                           | Até 3x sem juros (Pix ou boleto) |
 
 ---
 
@@ -114,12 +115,14 @@ Após o diagnóstico, a ISG pode avançar para:
 ## 10. Responsabilidades
 
 ### Instituto Felicidade Para Todos
+
 - Conduzir entrevistas e análise
 - Produzir entregáveis nos prazos
 - Manter confidencialidade (NDA se requerido)
 - Claims prudentes (sem overclaim)
 
 ### ISG
+
 - Designar interlocutor executivo
 - Compartilhar documentação básica (organograma, políticas RH)
 - Disponibilidade de 2h/semana para entrevistas
@@ -130,12 +133,14 @@ Após o diagnóstico, a ISG pode avançar para:
 ## 11. Claims sobre este serviço
 
 ### Permitidos
+
 - "Apoia a estruturação da gestão de riscos psicossociais"
 - "Mapeia maturidade e gaps em relação à NR-1"
 - "Entrega roteiro de ação priorizado"
 - "Plataforma em pré-lançamento operacional controlado"
 
 ### Não afirmamos
+
 - Conformidade garantida
 - Substituição de avaliação profissional
 - Produção de laudo ou PGR
@@ -152,5 +157,5 @@ ajustes. O contrato formal será enviado após alinhamento de escopo.
 
 ---
 
-*Instituto Felicidade Para Todos — Plataforma PulsoLab NR-1*
-*"Promover hoje o que já é verdadeiro."*
+_Instituto Felicidade Para Todos — Plataforma PulsoLab NR-1_
+_"Promover hoje o que já é verdadeiro."_

@@ -128,14 +128,14 @@ Provar que a operação pode falhar e se recuperar.
 
 ## Ordem de prazo estimada
 
-| Fase | Prazo típico | Depende de |
-|---|---|---|
-| 1 — Instrumento | 4-12 semanas | Licença externa (gargalo) |
-| 2 — Privacidade | 2-4 semanas | Advogado + DPO |
-| 3 — Staging | 1 semana | Engenharia |
-| 4 — Continuidade | 1 semana | Engenharia |
-| 5 — Release | 2-3 dias | Todas anteriores |
-| 6 — Virar chave | 1 dia | Fase 5 verde |
+| Fase             | Prazo típico | Depende de                |
+| ---------------- | ------------ | ------------------------- |
+| 1 — Instrumento  | 4-12 semanas | Licença externa (gargalo) |
+| 2 — Privacidade  | 2-4 semanas  | Advogado + DPO            |
+| 3 — Staging      | 1 semana     | Engenharia                |
+| 4 — Continuidade | 1 semana     | Engenharia                |
+| 5 — Release      | 2-3 dias     | Todas anteriores          |
+| 6 — Virar chave  | 1 dia        | Fase 5 verde              |
 
 **Gargalo crítico:** Fase 1 (licença COPSOQ). Comece por ela HOJE, em paralelo
 com a venda dos serviços da Pista A que não precisam de dados reais.
@@ -145,6 +145,7 @@ com a venda dos serviços da Pista A que não precisam de dados reais.
 ## O que NÃO precisa esperar
 
 Enquanto as fases correm, você pode (e deve) vender agora:
+
 - Diagnóstico de Prontidão (R$ 9.900)
 - Sprint de Governança (R$ 19.900)
 - Design Partner Sintético (R$ 14.900)

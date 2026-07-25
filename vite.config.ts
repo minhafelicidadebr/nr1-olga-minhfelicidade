@@ -6,7 +6,10 @@
 // You can pass additional config via defineConfig({ vite: { ... } }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
-const PUBLIC_BACKEND_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "https://taoxjkinvloceuoqewci.supabase.co";
+const PUBLIC_BACKEND_URL =
+  process.env.VITE_SUPABASE_URL ||
+  process.env.SUPABASE_URL ||
+  "https://taoxjkinvloceuoqewci.supabase.co";
 const PUBLIC_BACKEND_KEY =
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
   process.env.SUPABASE_PUBLISHABLE_KEY ||

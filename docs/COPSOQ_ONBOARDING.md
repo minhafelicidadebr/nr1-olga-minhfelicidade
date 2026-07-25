@@ -19,6 +19,7 @@ Criar arquivo `src/lib/instruments/copsoq2-real.ts` seguindo o schema em
 `src/lib/instruments/types.ts` (tipo `InstrumentManifest`).
 
 Campos obrigatórios:
+
 - `id`: `"copsoq2_br_v1"` (ou similar)
 - `version`: semver
 - `status`: iniciar como `"draft"`
@@ -31,7 +32,7 @@ Campos obrigatórios:
 ### Etapa 2: Submeter para revisão
 
 ```typescript
-import { assertLicenseEvidence, assertNotDemoContent } from './copsoqGovernance';
+import { assertLicenseEvidence, assertNotDemoContent } from "./copsoqGovernance";
 
 // O sistema exige:
 // 1. assertLicenseEvidence(manifest) — licença válida
@@ -42,6 +43,7 @@ import { assertLicenseEvidence, assertNotDemoContent } from './copsoqGovernance'
 ### Etapa 3: Revisão científica
 
 Cada revisor:
+
 1. Recebe o manifesto digital + instrumento original licenciado
 2. Verifica correspondência item-a-item (texto, escala, polaridade)
 3. Verifica scoring (reversão, aggregação, interpretação)
@@ -50,6 +52,7 @@ Cada revisor:
 ### Etapa 4: Ativação
 
 Após 2 aprovações:
+
 - `status` transiciona para `"production_approved"` via `assertStatusTransitionAllowed`
 - Versões anteriores são aposentadas (`retirePreviousApprovedVersions`)
 - Ciclos reais podem ser criados vinculando `instrument_version_id`

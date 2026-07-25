@@ -75,8 +75,8 @@ Serviços que NÃO dependem de dados reais de trabalhadores:
 ## Sequência comercial
 
 1. Discovery → 2. Diagnóstico → 3. Sprint de Governança → 4. Design Partner →
-5. Preparação de Piloto → 6. Conselho de Release → 7. Piloto Controlado →
-8. SaaS Assistido → 9. Contrato anual → 10. Expansão
+2. Preparação de Piloto → 6. Conselho de Release → 7. Piloto Controlado →
+3. SaaS Assistido → 9. Contrato anual → 10. Expansão
 
 ---
 
@@ -97,22 +97,22 @@ Serviços que NÃO dependem de dados reais de trabalhadores:
 
 ## Referências implementadas no código
 
-| Artefato | Status |
-| --- | --- |
-| Feature flags fail-closed | ✅ `src/lib/flags.ts` |
-| Billing state machine + Stripe | ✅ `src/lib/saas/billing*.ts` |
-| Entitlements fail-closed | ✅ `src/lib/saas/entitlements.ts` |
-| RBAC por convite | ✅ migration `20260721120000` |
-| Platform admin (backoffice) | ✅ migration `20260721110000` |
-| Captação de leads | ✅ migration `20260721100000` |
-| Webhook endpoint | ✅ `src/api/billing-webhook.ts` |
-| Checkout server fn | ✅ `src/lib/saas/billing.functions.ts` |
-| Claims corrigidos (SEO/landing) | ✅ `src/routes/index.tsx` |
-| Termos/Privacidade v0.2 | ✅ `/terms`, `/privacy` |
-| COPSOQ Onboarding guide | ✅ `docs/COPSOQ_ONBOARDING.md` |
-| Pilot gate script | ✅ `scripts/pilot-gate.mjs` |
-| Runbook | ✅ `docs/RUNBOOK.md` |
-| CI (typecheck+lint+test+build) | ✅ `.github/workflows/ci.yml` |
-| E2E setup (Playwright) | ✅ `playwright.config.ts` |
-| Release check script | 🆕 `scripts/release-check.mjs` (este PR) |
-| Gates checklist executável | 🆕 `docs/GATES_CHECKLIST.md` (este PR) |
+| Artefato                        | Status                                   |
+| ------------------------------- | ---------------------------------------- |
+| Feature flags fail-closed       | ✅ `src/lib/flags.ts`                    |
+| Billing state machine + Stripe  | ✅ `src/lib/saas/billing*.ts`            |
+| Entitlements fail-closed        | ✅ `src/lib/saas/entitlements.ts`        |
+| RBAC por convite                | ✅ migration `20260721120000`            |
+| Platform admin (backoffice)     | ✅ migration `20260721110000`            |
+| Captação de leads               | ✅ migration `20260721100000`            |
+| Webhook endpoint                | ✅ `src/api/billing-webhook.ts`          |
+| Checkout server fn              | ✅ `src/lib/saas/billing.functions.ts`   |
+| Claims corrigidos (SEO/landing) | ✅ `src/routes/index.tsx`                |
+| Termos/Privacidade v0.2         | ✅ `/terms`, `/privacy`                  |
+| COPSOQ Onboarding guide         | ✅ `docs/COPSOQ_ONBOARDING.md`           |
+| Pilot gate script               | ✅ `scripts/pilot-gate.mjs`              |
+| Runbook                         | ✅ `docs/RUNBOOK.md`                     |
+| CI (typecheck+lint+test+build)  | ✅ `.github/workflows/ci.yml`            |
+| E2E setup (Playwright)          | ✅ `playwright.config.ts`                |
+| Release check script            | 🆕 `scripts/release-check.mjs` (este PR) |
+| Gates checklist executável      | 🆕 `docs/GATES_CHECKLIST.md` (este PR)   |

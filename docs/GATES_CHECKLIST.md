@@ -152,15 +152,19 @@ Gate verde = pode avançar; gate vermelho = bloqueado (fail-closed).
 ## Critérios de GO/NO-GO
 
 ### GO — Serviços de prontidão (Pista A)
+
 Sem dados reais + contrato claro + claims prudentes + owner + entrega definida.
 
 ### GO — Piloto controlado
+
 Release check verde + todos os gates G0–G5 verdes.
 
 ### GO — SaaS Assistido
+
 Piloto bem-sucedido + G6 verde + billing live.
 
 ### NO-GO (qualquer um bloqueia)
+
 Owner ausente | restore não testado | contrato incompleto | instrumento não
 aprovado | RLS sem prova | overclaim | dados reais em demo | release check
 vermelho.

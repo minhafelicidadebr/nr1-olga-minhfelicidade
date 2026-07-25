@@ -33,10 +33,10 @@ comunicação e readiness gate — usando dados sintéticos e documentais.
 
 ## Investimento
 
-| Porte | Valor |
-|---|---|
-| Até 200 colaboradores | R$ 19.900 |
-| 200–1.000 colaboradores | R$ 39.900 |
+| Porte                        | Valor     |
+| ---------------------------- | --------- |
+| Até 200 colaboradores        | R$ 19.900 |
+| 200–1.000 colaboradores      | R$ 39.900 |
 | Acima de 1.000 colaboradores | R$ 59.900 |
 
 Condições: pagamento em até 3x sem juros via Pix ou boleto.
