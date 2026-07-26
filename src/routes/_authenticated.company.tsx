@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Copy, Share2, Building2, Users, X, Check, Plus, Save, Sparkles } from "lucide-react";
+import { Copy, Share2, Building2, Users, X, Check, Plus, Save, Sparkles, Trash2, MapPin } from "lucide-react";
 
 // Setores tradicionais comuns em empresas brasileiras — clique para adicionar.
 const SECTOR_PRESETS = [
@@ -175,7 +175,7 @@ function CompanyPage() {
     if (navigator.share) {
       navigator
         .share({ title: "Código de convite Felicidade NR-1", text: code, url })
-        .catch(() => {});
+        .catch(() => { });
     } else {
       navigator.clipboard.writeText(url);
       setCopied(true);
@@ -395,6 +395,9 @@ function CompanyPage() {
         </div>
       </section>
 
+      {/* Units (recortes) */}
+      <UnitsSection orgId={org?.id ?? null} />
+
       {/* Instrument selection */}
       <section className="mt-6 rounded-3xl border border-border bg-card p-6 shadow-soft">
         <h2 className="font-display font-semibold text-foreground">Questionário Aplicado</h2>
@@ -410,11 +413,10 @@ function CompanyPage() {
                 <button
                   type="button"
                   onClick={() => setInstrument(opt.id)}
-                  className={`w-full rounded-2xl border p-4 text-left transition ${
-                    active
-                      ? "border-primary bg-primary/5 shadow-soft"
-                      : "border-border bg-background hover:border-primary/40"
-                  }`}
+                  className={`w-full rounded-2xl border p-4 text-left transition ${active
+                    ? "border-primary bg-primary/5 shadow-soft"
+                    : "border-border bg-background hover:border-primary/40"
+                    }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -485,5 +487,163 @@ function Inp({
       />
       {hint && <span className="mt-1 block text-[11px] text-muted-foreground">{hint}</span>}
     </label>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  UnitsSection — CRUD de unidades (recortes) para coleta e heatmap          */
+/* -------------------------------------------------------------------------- */
+
+type UnitRow = { id: string; name: string; headcount: number; created_at: string };
+
+function UnitsSection({ orgId }: { orgId: string | null }) {
+  const qc = useQueryClient();
+  const [newName, setNewName] = useState("");
+  const [newHc, setNewHc] = useState<number>(10);
+
+  const { data: units, isLoading } = useQuery({
+    queryKey: ["units", orgId],
+    enabled: !!orgId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("units")
+        .select("id, name, headcount, created_at")
+        .eq("organization_id", orgId!)
+        .order("name");
+      if (error) throw error;
+      return (data ?? []) as UnitRow[];
+    },
+  });
+
+  const addUnit = useMutation({
+    mutationFn: async () => {
+      if (!orgId || !newName.trim()) return;
+      const { error } = await supabase.from("units").insert({
+        organization_id: orgId,
+        name: newName.trim(),
+        headcount: newHc,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setNewName("");
+      setNewHc(10);
+      qc.invalidateQueries({ queryKey: ["units"] });
+    },
+  });
+
+  const removeUnit = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("units").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["units"] }),
+  });
+
+  const totalHc = (units ?? []).reduce((s, u) => s + u.headcount, 0);
+
+  if (!orgId) return null;
+
+  return (
+    <section className="mt-6 rounded-3xl border border-border bg-card p-6 shadow-soft">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <MapPin className="h-4 w-4 text-primary" />
+          <h2 className="font-display font-semibold text-foreground">
+            Unidades (Recortes)
+          </h2>
+        </div>
+        <span className="text-xs text-muted-foreground">
+          {units?.length ?? 0} unidade(s) · {totalHc.toLocaleString("pt-BR")} colaboradores
+        </span>
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Cada unidade é um recorte para o heatmap e a análise por grupo. O k-anonimato (≥ 5 respondentes)
+        é preservado automaticamente por recorte.
+      </p>
+
+      {/* List */}
+      {isLoading ? (
+        <div className="mt-4 space-y-2">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-12 animate-pulse rounded-xl border border-border bg-background" />
+          ))}
+        </div>
+      ) : (units ?? []).length === 0 ? (
+        <div className="mt-4 rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+          Nenhuma unidade cadastrada. Adicione abaixo para segmentar a coleta por grupo.
+        </div>
+      ) : (
+        <ul className="mt-4 divide-y divide-border rounded-2xl border border-border bg-background">
+          {(units ?? []).map((u) => (
+            <li key={u.id} className="flex items-center justify-between gap-3 px-4 py-3">
+              <div className="min-w-0">
+                <p className="font-display text-sm font-semibold text-foreground">{u.name}</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {u.headcount.toLocaleString("pt-BR")} colaboradores
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirm(`Remover unidade "${u.name}"? Dados de risco vinculados serão mantidos, mas sem rótulo de unidade.`)) {
+                    removeUnit.mutate(u.id);
+                  }
+                }}
+                className="rounded-full border border-border p-1.5 text-muted-foreground transition hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+                aria-label="Remover"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* Add form */}
+      <div className="mt-4 flex flex-wrap items-end gap-2">
+        <label className="flex-1 min-w-[200px]">
+          <span className="text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
+            Nome da unidade
+          </span>
+          <input
+            type="text"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") { e.preventDefault(); addUnit.mutate(); }
+            }}
+            placeholder="Ex.: Matriz São Paulo, Filial Campinas…"
+            className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/30"
+          />
+        </label>
+        <label className="w-32">
+          <span className="text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
+            Headcount
+          </span>
+          <input
+            type="number"
+            min={1}
+            value={String(newHc)}
+            onChange={(e) => setNewHc(Number(e.target.value) || 1)}
+            className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/30"
+          />
+        </label>
+        <button
+          type="button"
+          onClick={() => addUnit.mutate()}
+          disabled={!newName.trim() || addUnit.isPending}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-soft transition hover:opacity-95 disabled:opacity-50"
+        >
+          <Plus className="h-4 w-4" />
+          {addUnit.isPending ? "Adicionando…" : "Adicionar"}
+        </button>
+      </div>
+      {addUnit.isError && (
+        <p className="mt-2 text-xs text-destructive">
+          {(addUnit.error as Error).message}
+        </p>
+      )}
+    </section>
   );
 }

@@ -16,6 +16,7 @@ export const Route = createFileRoute("/_authenticated")({
 
 const navItems = [
   { to: "/dashboard", label: "Visão geral", icon: "◆" },
+  { to: "/cockpit", label: "Cockpit NR-1", icon: "⬡" },
   { to: "/executive", label: "Executivo 180°", icon: "❖" },
   { to: "/company", label: "Empresa", icon: "▣" },
   { to: "/cycles", label: "Ciclos COPSOQ", icon: "◐" },
@@ -137,11 +138,10 @@ function Sidebar({ orgName, email }: { orgName: string; email: string }) {
             <Link
               key={item.to}
               to={item.to}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
-                active
+              className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${active
                   ? "bg-gradient-primary text-primary-foreground shadow-soft"
                   : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-              }`}
+                }`}
             >
               <span aria-hidden className="text-base">
                 {item.icon}
@@ -153,11 +153,10 @@ function Sidebar({ orgName, email }: { orgName: string; email: string }) {
         {isPlatformAdmin && (
           <Link
             to="/leads"
-            className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
-              path.startsWith("/leads")
+            className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${path.startsWith("/leads")
                 ? "bg-gradient-primary text-primary-foreground shadow-soft"
                 : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-            }`}
+              }`}
           >
             <span aria-hidden className="text-base">
               ✉
