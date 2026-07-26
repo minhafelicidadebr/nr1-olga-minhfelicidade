@@ -103,6 +103,21 @@ function ExecutivePage() {
     return { avgMean, avgRisk, critical, n, coverage };
   }, [currentScores]);
 
+  // Previous cycle KPIs for delta comparison
+  const prevKpis = useMemo(() => {
+    const cycleIdx = cycles.findIndex((c) => c.id === cycleId);
+    if (cycleIdx <= 0) return null;
+    const prevCycleId = cycles[cycleIdx - 1].id;
+    const prevScores = scoresByCycle.get(prevCycleId) ?? [];
+    const n = prevScores.length;
+    if (n === 0) return null;
+    const avgMean = prevScores.reduce((a, s) => a + Number(s.mean_score), 0) / n;
+    const avgRisk = prevScores.reduce((a, s) => a + s.risk_level, 0) / n;
+    const critical = prevScores.filter((s) => s.risk_level >= 13).length;
+    const coverage = prevScores.reduce((a, s) => a + s.n_responses, 0);
+    return { avgMean, avgRisk, critical, n, coverage };
+  }, [cycles, cycleId, scoresByCycle]);
+
   // Heatmap data: unit × dimension → mean_score (latest in cycle)
   const heatmap = useMemo(() => {
     const cellMap = new Map<string, Score>();
@@ -165,6 +180,12 @@ function ExecutivePage() {
               </option>
             ))}
           </select>
+          <Link
+            to="/cockpit"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-2 text-xs font-semibold text-foreground transition hover:border-primary/40 hover:bg-surface-1"
+          >
+            ← Cockpit
+          </Link>
         </div>
       </header>
 
@@ -175,24 +196,44 @@ function ExecutivePage() {
           value={kpis.avgRisk.toFixed(1)}
           hint="0–25 · meta < 9"
           tone={kpis.avgRisk >= 13 ? "red" : kpis.avgRisk >= 9 ? "amber" : "green"}
+          delta={prevKpis ? {
+            value: kpis.avgRisk - prevKpis.avgRisk,
+            label: `${Math.abs(kpis.avgRisk - prevKpis.avgRisk).toFixed(1)} vs anterior`,
+            inverted: true,
+          } : null}
         />
         <Kpi
           label="Score COPSOQ médio"
           value={kpis.avgMean.toFixed(0)}
           hint="0–100 · verde < 33"
           tone={kpis.avgMean >= BENCH.red ? "red" : kpis.avgMean >= BENCH.green ? "amber" : "green"}
+          delta={prevKpis ? {
+            value: kpis.avgMean - prevKpis.avgMean,
+            label: `${Math.abs(kpis.avgMean - prevKpis.avgMean).toFixed(0)} vs anterior`,
+            inverted: true,
+          } : null}
         />
         <Kpi
           label="Dimensões críticas"
           value={String(kpis.critical)}
           hint={`de ${kpis.n} avaliadas`}
           tone={kpis.critical > 0 ? "red" : "green"}
+          delta={prevKpis ? {
+            value: kpis.critical - prevKpis.critical,
+            label: `${Math.abs(kpis.critical - prevKpis.critical)} vs anterior`,
+            inverted: true,
+          } : null}
         />
         <Kpi
           label="Respondentes (cobertura)"
           value={kpis.coverage.toLocaleString("pt-BR")}
           hint="k-anonimato ≥ 5"
           tone="primary"
+          delta={prevKpis ? {
+            value: kpis.coverage - prevKpis.coverage,
+            label: `${Math.abs(kpis.coverage - prevKpis.coverage)} vs anterior`,
+            inverted: false,
+          } : null}
         />
       </section>
 
@@ -236,9 +277,8 @@ function ExecutivePage() {
                     <th key={d} className="px-1 py-1 align-bottom">
                       <button
                         onClick={() => setDrillDimension(drillDimension === d ? null : d)}
-                        className={`block w-full -rotate-45 origin-bottom-left whitespace-nowrap text-left text-[10px] font-medium transition hover:text-primary ${
-                          drillDimension === d ? "text-primary" : "text-muted-foreground"
-                        }`}
+                        className={`block w-full -rotate-45 origin-bottom-left whitespace-nowrap text-left text-[10px] font-medium transition hover:text-primary ${drillDimension === d ? "text-primary" : "text-muted-foreground"
+                          }`}
                       >
                         {prettyDim(d)}
                       </button>
@@ -323,11 +363,13 @@ function Kpi({
   value,
   hint,
   tone,
+  delta,
 }: {
   label: string;
   value: string;
   hint: string;
   tone: "primary" | "green" | "amber" | "red";
+  delta?: { value: number; label: string; inverted?: boolean } | null;
 }) {
   const color =
     tone === "red"
@@ -337,6 +379,26 @@ function Kpi({
         : tone === "green"
           ? "var(--brand-green)"
           : "var(--primary)";
+  // For inverted metrics (like risk), improvement = going down
+  const deltaIsGood = delta
+    ? delta.inverted
+      ? delta.value < 0
+      : delta.value > 0
+    : false;
+  const deltaColor = delta
+    ? deltaIsGood
+      ? "text-emerald-600"
+      : delta.value === 0
+        ? "text-muted-foreground"
+        : "text-rose-600"
+    : "";
+  const deltaArrow = delta
+    ? delta.value > 0
+      ? "↑"
+      : delta.value < 0
+        ? "↓"
+        : "→"
+    : "";
   return (
     <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-soft">
       <div className="absolute inset-x-0 top-0 h-1" style={{ background: color }} />
@@ -346,7 +408,14 @@ function Kpi({
       <p className="mt-2 font-display text-3xl font-semibold tracking-tight text-foreground">
         {value}
       </p>
-      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+      <div className="mt-1 flex items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">{hint}</p>
+        {delta && delta.value !== 0 && (
+          <span className={`text-xs font-semibold ${deltaColor}`}>
+            {deltaArrow} {delta.label}
+          </span>
+        )}
+      </div>
     </div>
   );
 }
@@ -377,9 +446,8 @@ function HeatCell({
     <button
       type="button"
       onClick={onClick}
-      className={`grid h-10 w-14 cursor-pointer place-items-center rounded text-[10px] font-semibold transition hover:scale-105 hover:ring-2 hover:ring-primary/40 ${
-        active ? "ring-2 ring-primary ring-offset-1 ring-offset-card" : ""
-      }`}
+      className={`grid h-10 w-14 cursor-pointer place-items-center rounded text-[10px] font-semibold transition hover:scale-105 hover:ring-2 hover:ring-primary/40 ${active ? "ring-2 ring-primary ring-offset-1 ring-offset-card" : ""
+        }`}
       style={{ background: bg, color: v >= 50 ? "white" : "var(--foreground)" }}
       title={`${prettyDim(cell.dimension)} · score ${v.toFixed(0)} · risco ${cell.risk_level} · n=${cell.n_responses} · Clique para drill-down`}
     >

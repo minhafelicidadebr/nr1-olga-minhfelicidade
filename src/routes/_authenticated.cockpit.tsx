@@ -363,10 +363,10 @@ function CockpitPage() {
                         Ações recomendadas com base nos dados do cockpit.
                     </p>
                     <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <QuickAction to="/executive" label="Executivo 180°" hint="Heatmap detalhado + evolução temporal" />
                         <QuickAction to="/actions" label="Plano de ação" hint="Cadastrar controles por dimensão" />
                         <QuickAction to="/controls" label="Controles NR-1" hint="Marcar controles implantados" />
                         <QuickAction to="/documents" label="Documentos" hint="Gerar DRPS, PGR e relatórios" />
-                        <QuickAction to="/estrategia" label="Sra. EstratégIA" hint="Pedir sugestões de controle" />
                     </div>
                 </section>
             )}
