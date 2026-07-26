@@ -1,5 +1,7 @@
 import { InstrumentManifestSchema, type InstrumentManifest } from "./types";
 import { DEMO_INSTRUMENT } from "./demo-instrument";
+import { COPSOQ2_CURTO_PT } from "./copsoq2-curto-pt";
+import { COPSOQ2_MEDIO_PT } from "./copsoq2-medio-pt";
 import { flags } from "@/lib/flags";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -9,7 +11,7 @@ import { flags } from "@/lib/flags";
 // instrumento real for licenciado). Todo manifesto é validado pelo schema.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const MANIFESTS: InstrumentManifest[] = [DEMO_INSTRUMENT];
+const MANIFESTS: InstrumentManifest[] = [DEMO_INSTRUMENT, COPSOQ2_CURTO_PT, COPSOQ2_MEDIO_PT];
 
 /** Valida um manifesto contra o schema; lança em caso de inconsistência. */
 export function validateManifest(m: unknown): InstrumentManifest {
