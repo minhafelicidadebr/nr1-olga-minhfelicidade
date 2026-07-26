@@ -2,7 +2,17 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { X, Download, Target, AlertTriangle, ExternalLink } from "lucide-react";
+import {
+  X,
+  Download,
+  Target,
+  AlertTriangle,
+  ExternalLink,
+  GitCompare,
+  TrendingDown,
+  TrendingUp,
+  Minus,
+} from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/executive")({
   component: ExecutivePage,
@@ -75,6 +85,8 @@ function ExecutivePage() {
   const cycleId = activeCycle || latestCycleId;
   const [drillDimension, setDrillDimension] = useState<string | null>(null);
   const [cellDrill, setCellDrill] = useState<{ unitId: string; dimension: string } | null>(null);
+  const [compareMode, setCompareMode] = useState(false);
+  const [compareCycleId, setCompareCycleId] = useState<string>("");
 
   const dimensions = useMemo(
     () => Array.from(new Set(scores.map((s) => s.dimension))).sort(),
@@ -117,6 +129,62 @@ function ExecutivePage() {
     const coverage = prevScores.reduce((a, s) => a + s.n_responses, 0);
     return { avgMean, avgRisk, critical, n, coverage };
   }, [cycles, cycleId, scoresByCycle]);
+
+  // Side-by-side comparison: dimension-level deltas between two cycles
+  const comparison = useMemo(() => {
+    if (!compareMode || !compareCycleId || compareCycleId === cycleId) return null;
+    const scoresA = scoresByCycle.get(compareCycleId) ?? [];
+    const scoresB = scoresByCycle.get(cycleId) ?? [];
+    if (scoresA.length === 0 || scoresB.length === 0) return null;
+
+    // Average per dimension (latest per unit+dim, then mean across units)
+    function avgByDim(list: Score[]) {
+      const byDim = new Map<string, number[]>();
+      const latest = new Map<string, Score>();
+      for (const s of list) {
+        const k = `${s.unit_id ?? "_org"}::${s.dimension}`;
+        const prev = latest.get(k);
+        if (!prev || s.computed_at > prev.computed_at) latest.set(k, s);
+      }
+      for (const s of latest.values()) {
+        const arr = byDim.get(s.dimension) ?? [];
+        arr.push(Number(s.mean_score));
+        byDim.set(s.dimension, arr);
+      }
+      const out = new Map<string, number>();
+      for (const [d, vals] of byDim) {
+        out.set(d, vals.reduce((a, v) => a + v, 0) / vals.length);
+      }
+      return out;
+    }
+
+    const mapA = avgByDim(scoresA);
+    const mapB = avgByDim(scoresB);
+    const allDims = [...new Set([...mapA.keys(), ...mapB.keys()])].sort();
+
+    const rows = allDims
+      .map((d) => {
+        const a = mapA.get(d);
+        const b = mapB.get(d);
+        if (a == null || b == null) return null;
+        return { dimension: d, before: a, after: b, delta: b - a };
+      })
+      .filter(
+        (r): r is { dimension: string; before: number; after: number; delta: number } => r !== null,
+      );
+
+    // Sort by biggest deterioration first (positive delta = score went up = worse for COPSOQ risk scale)
+    rows.sort((x, y) => y.delta - x.delta);
+
+    const improved = rows.filter((r) => r.delta < -1).length;
+    const worsened = rows.filter((r) => r.delta > 1).length;
+    const stable = rows.length - improved - worsened;
+
+    const cycleAName = cycles.find((c) => c.id === compareCycleId)?.name ?? "Ciclo A";
+    const cycleBName = cycles.find((c) => c.id === cycleId)?.name ?? "Ciclo B";
+
+    return { rows, improved, worsened, stable, cycleAName, cycleBName };
+  }, [compareMode, compareCycleId, cycleId, scoresByCycle, cycles]);
 
   // Heatmap data: unit × dimension → mean_score (latest in cycle)
   const heatmap = useMemo(() => {
@@ -180,6 +248,27 @@ function ExecutivePage() {
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            onClick={() => {
+              setCompareMode((v) => !v);
+              // Pre-select previous cycle when enabling
+              if (!compareMode) {
+                const idx = cycles.findIndex((c) => c.id === cycleId);
+                if (idx > 0) setCompareCycleId(cycles[idx - 1].id);
+              }
+            }}
+            disabled={cycles.length < 2}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition disabled:opacity-40 ${
+              compareMode
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border text-foreground hover:border-primary/40 hover:bg-surface-1"
+            }`}
+            title={cycles.length < 2 ? "Precisa de 2+ ciclos" : "Comparar dois ciclos"}
+          >
+            <GitCompare className="h-3.5 w-3.5" />
+            Comparar
+          </button>
           <Link
             to="/cockpit"
             className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-2 text-xs font-semibold text-foreground transition hover:border-primary/40 hover:bg-surface-1"
@@ -196,46 +285,224 @@ function ExecutivePage() {
           value={kpis.avgRisk.toFixed(1)}
           hint="0–25 · meta < 9"
           tone={kpis.avgRisk >= 13 ? "red" : kpis.avgRisk >= 9 ? "amber" : "green"}
-          delta={prevKpis ? {
-            value: kpis.avgRisk - prevKpis.avgRisk,
-            label: `${Math.abs(kpis.avgRisk - prevKpis.avgRisk).toFixed(1)} vs anterior`,
-            inverted: true,
-          } : null}
+          delta={
+            prevKpis
+              ? {
+                  value: kpis.avgRisk - prevKpis.avgRisk,
+                  label: `${Math.abs(kpis.avgRisk - prevKpis.avgRisk).toFixed(1)} vs anterior`,
+                  inverted: true,
+                }
+              : null
+          }
         />
         <Kpi
           label="Score COPSOQ médio"
           value={kpis.avgMean.toFixed(0)}
           hint="0–100 · verde < 33"
           tone={kpis.avgMean >= BENCH.red ? "red" : kpis.avgMean >= BENCH.green ? "amber" : "green"}
-          delta={prevKpis ? {
-            value: kpis.avgMean - prevKpis.avgMean,
-            label: `${Math.abs(kpis.avgMean - prevKpis.avgMean).toFixed(0)} vs anterior`,
-            inverted: true,
-          } : null}
+          delta={
+            prevKpis
+              ? {
+                  value: kpis.avgMean - prevKpis.avgMean,
+                  label: `${Math.abs(kpis.avgMean - prevKpis.avgMean).toFixed(0)} vs anterior`,
+                  inverted: true,
+                }
+              : null
+          }
         />
         <Kpi
           label="Dimensões críticas"
           value={String(kpis.critical)}
           hint={`de ${kpis.n} avaliadas`}
           tone={kpis.critical > 0 ? "red" : "green"}
-          delta={prevKpis ? {
-            value: kpis.critical - prevKpis.critical,
-            label: `${Math.abs(kpis.critical - prevKpis.critical)} vs anterior`,
-            inverted: true,
-          } : null}
+          delta={
+            prevKpis
+              ? {
+                  value: kpis.critical - prevKpis.critical,
+                  label: `${Math.abs(kpis.critical - prevKpis.critical)} vs anterior`,
+                  inverted: true,
+                }
+              : null
+          }
         />
         <Kpi
           label="Respondentes (cobertura)"
           value={kpis.coverage.toLocaleString("pt-BR")}
           hint="k-anonimato ≥ 5"
           tone="primary"
-          delta={prevKpis ? {
-            value: kpis.coverage - prevKpis.coverage,
-            label: `${Math.abs(kpis.coverage - prevKpis.coverage)} vs anterior`,
-            inverted: false,
-          } : null}
+          delta={
+            prevKpis
+              ? {
+                  value: kpis.coverage - prevKpis.coverage,
+                  label: `${Math.abs(kpis.coverage - prevKpis.coverage)} vs anterior`,
+                  inverted: false,
+                }
+              : null
+          }
         />
       </section>
+
+      {/* Cycle comparison A vs B */}
+      {compareMode && (
+        <section className="mt-8 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/5 to-card p-6 shadow-soft">
+          <header className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg font-semibold text-foreground">
+                Comparação entre ciclos
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Evolução do score COPSOQ por dimensão. Score menor = situação mais favorável.
+              </p>
+            </div>
+            <label className="flex items-center gap-2 text-xs">
+              <span className="font-semibold uppercase tracking-widest text-muted-foreground">
+                Comparar com
+              </span>
+              <select
+                value={compareCycleId}
+                onChange={(e) => setCompareCycleId(e.target.value)}
+                className="rounded-xl border border-border bg-background px-3 py-2 text-sm"
+              >
+                <option value="">Selecione o ciclo base</option>
+                {cycles
+                  .filter((c) => c.id !== cycleId)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          </header>
+
+          {!comparison ? (
+            <p className="mt-5 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+              Selecione um ciclo base com dados de risco para comparar.
+            </p>
+          ) : (
+            <>
+              {/* Summary chips */}
+              <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3">
+                  <div className="flex items-center gap-2">
+                    <TrendingDown className="h-4 w-4 text-emerald-600" />
+                    <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700">
+                      Melhoraram
+                    </p>
+                  </div>
+                  <p className="mt-1 font-display text-2xl font-bold text-foreground">
+                    {comparison.improved}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">dimensões com queda &gt; 1pt</p>
+                </div>
+                <div className="rounded-xl border border-border bg-surface-1 p-3">
+                  <div className="flex items-center gap-2">
+                    <Minus className="h-4 w-4 text-muted-foreground" />
+                    <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                      Estáveis
+                    </p>
+                  </div>
+                  <p className="mt-1 font-display text-2xl font-bold text-foreground">
+                    {comparison.stable}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">variação ≤ 1pt</p>
+                </div>
+                <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-3">
+                  <div className="flex items-center gap-2">
+                    <TrendingUp className="h-4 w-4 text-rose-600" />
+                    <p className="text-xs font-semibold uppercase tracking-widest text-rose-700">
+                      Pioraram
+                    </p>
+                  </div>
+                  <p className="mt-1 font-display text-2xl font-bold text-foreground">
+                    {comparison.worsened}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">dimensões com alta &gt; 1pt</p>
+                </div>
+              </div>
+
+              {/* Comparison table */}
+              <div className="mt-5 overflow-x-auto rounded-xl border border-border bg-card">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted-foreground">
+                      <th className="px-4 py-3 font-semibold">Dimensão</th>
+                      <th className="px-4 py-3 text-center font-semibold">
+                        {comparison.cycleAName}
+                      </th>
+                      <th className="px-4 py-3 text-center font-semibold">
+                        {comparison.cycleBName}
+                      </th>
+                      <th className="px-4 py-3 text-center font-semibold">Δ</th>
+                      <th className="px-4 py-3 font-semibold">Tendência</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {comparison.rows.map((r) => {
+                      const isBetter = r.delta < -1;
+                      const isWorse = r.delta > 1;
+                      return (
+                        <tr key={r.dimension} className="transition hover:bg-surface-1">
+                          <td className="px-4 py-2.5 font-medium text-foreground">
+                            {prettyDim(r.dimension)}
+                          </td>
+                          <td className="px-4 py-2.5 text-center font-display text-muted-foreground">
+                            {r.before.toFixed(0)}
+                          </td>
+                          <td className="px-4 py-2.5 text-center font-display font-semibold text-foreground">
+                            {r.after.toFixed(0)}
+                          </td>
+                          <td
+                            className={`px-4 py-2.5 text-center font-display font-semibold ${
+                              isBetter
+                                ? "text-emerald-600"
+                                : isWorse
+                                  ? "text-rose-600"
+                                  : "text-muted-foreground"
+                            }`}
+                          >
+                            {r.delta > 0 ? "+" : ""}
+                            {r.delta.toFixed(1)}
+                          </td>
+                          <td className="px-4 py-2.5">
+                            <div className="flex items-center gap-2">
+                              <div className="h-1.5 w-24 overflow-hidden rounded-full bg-secondary">
+                                <div
+                                  className={`h-full ${isBetter ? "bg-emerald-500" : isWorse ? "bg-rose-500" : "bg-muted-foreground"}`}
+                                  style={{ width: `${Math.min(100, Math.abs(r.delta) * 4)}%` }}
+                                />
+                              </div>
+                              <span
+                                className={`text-[11px] font-semibold ${
+                                  isBetter
+                                    ? "text-emerald-600"
+                                    : isWorse
+                                      ? "text-rose-600"
+                                      : "text-muted-foreground"
+                                }`}
+                              >
+                                {isBetter ? "Melhorou" : isWorse ? "Piorou" : "Estável"}
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => exportComparisonCsv(comparison)}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-[11px] font-semibold text-foreground transition hover:border-primary hover:text-primary"
+              >
+                <Download className="h-3.5 w-3.5" /> Exportar comparação (CSV)
+              </button>
+            </>
+          )}
+        </section>
+      )}
 
       {/* Heatmap */}
       <section className="mt-10 rounded-2xl border border-border bg-card p-6 shadow-soft">
@@ -277,8 +544,9 @@ function ExecutivePage() {
                     <th key={d} className="px-1 py-1 align-bottom">
                       <button
                         onClick={() => setDrillDimension(drillDimension === d ? null : d)}
-                        className={`block w-full -rotate-45 origin-bottom-left whitespace-nowrap text-left text-[10px] font-medium transition hover:text-primary ${drillDimension === d ? "text-primary" : "text-muted-foreground"
-                          }`}
+                        className={`block w-full -rotate-45 origin-bottom-left whitespace-nowrap text-left text-[10px] font-medium transition hover:text-primary ${
+                          drillDimension === d ? "text-primary" : "text-muted-foreground"
+                        }`}
                       >
                         {prettyDim(d)}
                       </button>
@@ -380,11 +648,7 @@ function Kpi({
           ? "var(--brand-green)"
           : "var(--primary)";
   // For inverted metrics (like risk), improvement = going down
-  const deltaIsGood = delta
-    ? delta.inverted
-      ? delta.value < 0
-      : delta.value > 0
-    : false;
+  const deltaIsGood = delta ? (delta.inverted ? delta.value < 0 : delta.value > 0) : false;
   const deltaColor = delta
     ? deltaIsGood
       ? "text-emerald-600"
@@ -392,13 +656,7 @@ function Kpi({
         ? "text-muted-foreground"
         : "text-rose-600"
     : "";
-  const deltaArrow = delta
-    ? delta.value > 0
-      ? "↑"
-      : delta.value < 0
-        ? "↓"
-        : "→"
-    : "";
+  const deltaArrow = delta ? (delta.value > 0 ? "↑" : delta.value < 0 ? "↓" : "→") : "";
   return (
     <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-soft">
       <div className="absolute inset-x-0 top-0 h-1" style={{ background: color }} />
@@ -446,8 +704,9 @@ function HeatCell({
     <button
       type="button"
       onClick={onClick}
-      className={`grid h-10 w-14 cursor-pointer place-items-center rounded text-[10px] font-semibold transition hover:scale-105 hover:ring-2 hover:ring-primary/40 ${active ? "ring-2 ring-primary ring-offset-1 ring-offset-card" : ""
-        }`}
+      className={`grid h-10 w-14 cursor-pointer place-items-center rounded text-[10px] font-semibold transition hover:scale-105 hover:ring-2 hover:ring-primary/40 ${
+        active ? "ring-2 ring-primary ring-offset-1 ring-offset-card" : ""
+      }`}
       style={{ background: bg, color: v >= 50 ? "white" : "var(--foreground)" }}
       title={`${prettyDim(cell.dimension)} · score ${v.toFixed(0)} · risco ${cell.risk_level} · n=${cell.n_responses} · Clique para drill-down`}
     >
@@ -723,6 +982,38 @@ const COPSOQ_META: Record<string, { family: string; interpret: string; iso: stri
     iso: "ISO 45003 §6.5 — Comportamentos ofensivos / NR-1 item 1.5.3.",
   },
 };
+
+function exportComparisonCsv(cmp: {
+  rows: { dimension: string; before: number; after: number; delta: number }[];
+  cycleAName: string;
+  cycleBName: string;
+}) {
+  const header = [
+    "Dimensão",
+    JSON.stringify(cmp.cycleAName),
+    JSON.stringify(cmp.cycleBName),
+    "Delta",
+    "Tendência",
+  ].join(",");
+  const lines = cmp.rows.map((r) => {
+    const trend = r.delta < -1 ? "Melhorou" : r.delta > 1 ? "Piorou" : "Estável";
+    return [
+      JSON.stringify(prettyDim(r.dimension)),
+      r.before.toFixed(1),
+      r.after.toFixed(1),
+      r.delta.toFixed(1),
+      trend,
+    ].join(",");
+  });
+  const csv = [header, ...lines].join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `comparacao-ciclos-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 function exportCsv(scores: Score[], rows: { id: string; name: string }[], dims: string[]) {
   const header = ["Setor/Unidade", ...dims.map(prettyDim)].join(",");
