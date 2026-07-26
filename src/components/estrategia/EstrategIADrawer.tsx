@@ -89,6 +89,28 @@ const QUICK: Record<string, { label: string; prompt: string }[]> = {
       prompt: "Como devo recortar unidades para preservar k-anonimato ≥ 5 na coleta?",
     },
   ],
+  "/cockpit": [
+    {
+      label: "Interpretar meu cockpit",
+      prompt:
+        "Com base nos dados do Cockpit NR-1 (mapa de calor, inventário de riscos, distribuição por faixa), explique minha situação geral e o que priorizar nos próximos 15 dias.",
+    },
+    {
+      label: "Dimensões críticas sem ação",
+      prompt:
+        "Quais dimensões estão com risco Substancial ou Intolerável e ainda não têm ação no plano? Sugira 3 ações corretivas na hierarquia de controles ISO 45003.",
+    },
+    {
+      label: "Comparar com benchmark",
+      prompt:
+        "Como meus scores por dimensão se comparam com a média do setor (ISO 45003 / dados nacionais COPSOQ)? Onde estou abaixo da referência?",
+    },
+    {
+      label: "Preparar para auditoria",
+      prompt:
+        "Olhando o cockpit, quais evidências NR-1 já estão documentadas e o que falta para passar numa eventual auditoria do MTE?",
+    },
+  ],
 };
 
 const DEFAULT_QUICK = [
