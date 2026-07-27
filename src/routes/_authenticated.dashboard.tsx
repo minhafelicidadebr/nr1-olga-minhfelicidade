@@ -352,6 +352,30 @@ function DashboardPage() {
 
         {/* Pendências do gestor */}
         <Card title="Pendências do gestor" subtitle="Ação direta recomendada">
+          {(() => {
+            const steps = [
+              (units?.length ?? 0) > 0,
+              (cycles?.length ?? 0) > 0,
+              activeCycles > 0,
+              (actions?.length ?? 0) > 0,
+              (docsCount ?? 0) > 0,
+              (orgControlsCount ?? 0) > 0,
+              closedCycles > 0,
+            ];
+            const done = steps.filter(Boolean).length;
+            const pct = Math.round((done / steps.length) * 100);
+            return (
+              <div className="mb-4 rounded-xl bg-surface-1 p-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-foreground">{done}/{steps.length} completas</span>
+                  <span className={`font-display font-bold ${pct >= 80 ? "text-success" : pct >= 50 ? "text-primary" : "text-warning"}`}>{pct}%</span>
+                </div>
+                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-secondary">
+                  <div className={`h-full transition-all ${pct >= 80 ? "bg-success" : pct >= 50 ? "bg-primary" : "bg-warning"}`} style={{ width: `${pct}%` }} />
+                </div>
+              </div>
+            );
+          })()}
           <ol className="space-y-3">
             <PendingItem
               n={1}
@@ -383,10 +407,24 @@ function DashboardPage() {
             />
             <PendingItem
               n={5}
-              done={false}
+              done={(docsCount ?? 0) > 0}
               title="Gerar PDFs auditáveis"
               desc="DRPS, PGR-NR1 e plano."
               to="/documents"
+            />
+            <PendingItem
+              n={6}
+              done={(orgControlsCount ?? 0) > 0}
+              title="Registrar controles implantados"
+              desc="ISO 45003 — hierarquia de controle."
+              to="/controls"
+            />
+            <PendingItem
+              n={7}
+              done={closedCycles > 0}
+              title="Fechar ciclo e ver Cockpit"
+              desc="Painel de risco consolidado."
+              to="/cockpit"
             />
           </ol>
         </Card>
@@ -469,11 +507,10 @@ function PendingItem({
         className="group flex items-start gap-3 rounded-xl p-2 transition hover:bg-surface-1 focus-ring"
       >
         <span
-          className={`grid h-8 w-8 shrink-0 place-items-center rounded-full font-display text-sm font-semibold transition ${
-            done
+          className={`grid h-8 w-8 shrink-0 place-items-center rounded-full font-display text-sm font-semibold transition ${done
               ? "bg-success/15 text-success"
               : "bg-primary/10 text-primary group-hover:bg-primary/20"
-          }`}
+            }`}
           aria-hidden
         >
           {done ? <CheckCircle2 className="h-4 w-4" /> : n}
@@ -836,13 +873,12 @@ function AuditTrailCard() {
       </div>
 
       <div
-        className={`mb-4 flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${
-          total === 0
+        className={`mb-4 flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${total === 0
             ? "border-border bg-surface-1 text-muted-foreground"
             : ok
               ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
               : "border-rose-500/30 bg-rose-500/10 text-rose-700"
-        }`}
+          }`}
       >
         <div className="flex items-center gap-2">
           {ok ? <CheckCircle2 className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
