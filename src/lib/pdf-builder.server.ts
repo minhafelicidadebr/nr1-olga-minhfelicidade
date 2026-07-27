@@ -10,7 +10,8 @@ export type DocKind =
   | "comunicado_trab"
   | "pgr_metodologia"
   | "ata_cipa"
-  | "controles_implantados";
+  | "controles_implantados"
+  | "evolucao";
 
 export interface BuildInput {
   kind: DocKind;
@@ -39,6 +40,23 @@ export interface BuildInput {
     due_date?: string | null;
   }>;
   controls?: Array<{ label: string; category: string; dimensions: string[] }>;
+  /** Onda 12 — dados de evolução (ciclo anterior → atual) */
+  evolution?: {
+    cycleAName: string;
+    cycleBName: string;
+    rows: Array<{
+      dimension: string;
+      before: number;
+      after: number;
+      delta: number;
+    }>;
+    summary: {
+      improved: number;
+      stable: number;
+      worsened: number;
+      avgDelta: number;
+    };
+  } | null;
   version: number;
   generatedBy?: string | null;
   demo?: boolean;
@@ -66,6 +84,7 @@ const TITLES: Record<DocKind, string> = {
   pgr_metodologia: "Texto-Modelo para PGR — Metodologia & Representatividade",
   ata_cipa: "ATA de Reunião CIPA(A) — Riscos Psicossociais",
   controles_implantados: "Inventário de Controles Implantados — Riscos Psicossociais",
+  evolucao: "Relatório de Evolução — Comparativo entre Ciclos",
 };
 
 interface Ctx {
@@ -676,6 +695,157 @@ export async function buildPdf(input: BuildInput): Promise<{ bytes: Uint8Array; 
       c,
       "Os achados desta análise alimentam automaticamente o Plano de Ação NR-1 e o RA-NR1, mantendo rastreabilidade ciclo a ciclo.",
     );
+  }
+
+  if (input.kind === "evolucao") {
+    h2(c, "1. Resumo executivo");
+    if (input.evolution) {
+      const evo = input.evolution;
+      p(
+        c,
+        `Comparacao entre "${evo.cycleAName}" (base) e "${evo.cycleBName}" (atual), abrangendo ${evo.rows.length} dimensoes psicossociais avaliadas pelo COPSOQ II.`,
+      );
+      c.y -= 6;
+
+      // Premium KPI boxes (3 columns)
+      need(c, 58);
+      const boxW = 160;
+      const boxH = 48;
+      const gap = 17;
+      const startX = 40;
+      const boxY = c.y - boxH;
+
+      // Box 1 — Improved
+      c.page.drawRectangle({ x: startX, y: boxY, width: boxW, height: boxH, color: rgb(0.92, 0.99, 0.95), borderColor: rgb(0.2, 0.75, 0.4), borderWidth: 0.8 });
+      c.page.drawText("MELHORARAM", { x: startX + 10, y: boxY + boxH - 14, size: 7, font: c.bold, color: rgb(0.1, 0.55, 0.25) });
+      c.page.drawText(String(evo.summary.improved), { x: startX + 10, y: boxY + 8, size: 22, font: c.bold, color: rgb(0.1, 0.55, 0.25) });
+      c.page.drawText("dimensoes", { x: startX + 50, y: boxY + 12, size: 8, font: c.font, color: rgb(0.1, 0.55, 0.25) });
+
+      // Box 2 — Stable
+      const x2 = startX + boxW + gap;
+      c.page.drawRectangle({ x: x2, y: boxY, width: boxW, height: boxH, color: SOFT, borderColor: RULE, borderWidth: 0.8 });
+      c.page.drawText("ESTAVEIS", { x: x2 + 10, y: boxY + boxH - 14, size: 7, font: c.bold, color: MUTED });
+      c.page.drawText(String(evo.summary.stable), { x: x2 + 10, y: boxY + 8, size: 22, font: c.bold, color: INK });
+      c.page.drawText("dimensoes", { x: x2 + 50, y: boxY + 12, size: 8, font: c.font, color: MUTED });
+
+      // Box 3 — Worsened
+      const x3 = x2 + boxW + gap;
+      c.page.drawRectangle({ x: x3, y: boxY, width: boxW, height: boxH, color: rgb(1, 0.94, 0.94), borderColor: rgb(0.85, 0.2, 0.2), borderWidth: 0.8 });
+      c.page.drawText("PIORARAM", { x: x3 + 10, y: boxY + boxH - 14, size: 7, font: c.bold, color: rgb(0.7, 0.15, 0.15) });
+      c.page.drawText(String(evo.summary.worsened), { x: x3 + 10, y: boxY + 8, size: 22, font: c.bold, color: rgb(0.7, 0.15, 0.15) });
+      c.page.drawText("dimensoes", { x: x3 + 50, y: boxY + 12, size: 8, font: c.font, color: rgb(0.7, 0.15, 0.15) });
+
+      c.y = boxY - 16;
+
+      // Overall delta
+      need(c, 20);
+      const avgSign = evo.summary.avgDelta >= 0 ? "+" : "";
+      const avgColor = evo.summary.avgDelta <= -1 ? rgb(0.1, 0.55, 0.25) : evo.summary.avgDelta >= 1 ? rgb(0.7, 0.15, 0.15) : MUTED;
+      c.page.drawText(`Variacao media global: ${avgSign}${evo.summary.avgDelta.toFixed(1)} pontos`, { x: 40, y: c.y, size: 10, font: c.bold, color: avgColor });
+      c.y -= 18;
+      p(c, "(Escala COPSOQ 0-100; valores menores indicam situacao mais favoravel)");
+
+      // Section 2: Evolution table with inline bars
+      h2(c, "2. Evolucao por dimensao");
+      p(c, `Ordenado por maior deterioracao. Colunas: score antes (${evo.cycleAName}), score depois (${evo.cycleBName}), variacao (delta).`);
+      c.y -= 4;
+
+      // Table header
+      need(c, 22);
+      c.page.drawRectangle({ x: 40, y: c.y - 4, width: 515, height: 18, color: rgb(0.94, 0.95, 1) });
+      c.page.drawRectangle({ x: 40, y: c.y + 14, width: 515, height: 2, color: PRIMARY });
+      c.page.drawText("DIMENSAO", { x: 44, y: c.y + 1, size: 7.5, font: c.bold, color: PRIMARY });
+      c.page.drawText("ANTES", { x: 260, y: c.y + 1, size: 7.5, font: c.bold, color: PRIMARY });
+      c.page.drawText("DEPOIS", { x: 310, y: c.y + 1, size: 7.5, font: c.bold, color: PRIMARY });
+      c.page.drawText("DELTA", { x: 365, y: c.y + 1, size: 7.5, font: c.bold, color: PRIMARY });
+      c.page.drawText("TENDENCIA", { x: 420, y: c.y + 1, size: 7.5, font: c.bold, color: PRIMARY });
+      c.y -= 20;
+
+      // Table rows with visual bars
+      for (const row of evo.rows) {
+        need(c, 18);
+        const rowColor = row.delta < -1 ? rgb(0.95, 1, 0.96) : row.delta > 1 ? rgb(1, 0.96, 0.96) : rgb(1, 1, 1);
+        c.page.drawRectangle({ x: 40, y: c.y - 4, width: 515, height: 16, color: rowColor });
+
+        // Dimension name (truncated to fit)
+        const dimName = sanitize(row.dimension.replace(/_/g, " ")).slice(0, 34);
+        c.page.drawText(dimName, { x: 44, y: c.y, size: 8.5, font: c.font, color: INK });
+
+        // Before score
+        c.page.drawText(row.before.toFixed(0), { x: 268, y: c.y, size: 9, font: c.font, color: MUTED });
+
+        // After score
+        c.page.drawText(row.after.toFixed(0), { x: 318, y: c.y, size: 9, font: c.bold, color: INK });
+
+        // Delta with color
+        const dSign = row.delta >= 0 ? "+" : "";
+        const dColor = row.delta < -1 ? rgb(0.1, 0.55, 0.25) : row.delta > 1 ? rgb(0.7, 0.15, 0.15) : MUTED;
+        c.page.drawText(`${dSign}${row.delta.toFixed(1)}`, { x: 368, y: c.y, size: 9, font: c.bold, color: dColor });
+
+        // Inline trend bar
+        const barX = 420;
+        const barMaxW = 100;
+        const barW = Math.min(barMaxW, Math.abs(row.delta) * 3.5);
+        const barColor = row.delta < -1 ? rgb(0.2, 0.75, 0.4) : row.delta > 1 ? rgb(0.85, 0.2, 0.2) : rgb(0.7, 0.7, 0.7);
+        c.page.drawRectangle({ x: barX, y: c.y - 1, width: barMaxW, height: 6, color: rgb(0.93, 0.93, 0.93) });
+        if (barW > 1) {
+          c.page.drawRectangle({ x: barX, y: c.y - 1, width: barW, height: 6, color: barColor });
+        }
+
+        // Trend label
+        const trend = row.delta < -1 ? "Melhorou" : row.delta > 1 ? "Piorou" : "Estavel";
+        c.page.drawText(trend, { x: barX + barMaxW + 6, y: c.y, size: 7, font: c.font, color: dColor });
+
+        // Separator line
+        c.page.drawLine({ start: { x: 40, y: c.y - 5 }, end: { x: 555, y: c.y - 5 }, thickness: 0.25, color: RULE });
+        c.y -= 17;
+      }
+
+      // Section 3: Interpretation
+      h2(c, "3. Interpretacao e recomendacoes");
+      const worseDims = evo.rows.filter((r) => r.delta > 1);
+      const betterDims = evo.rows.filter((r) => r.delta < -1);
+
+      if (worseDims.length > 0) {
+        p(c, `ATENCAO: ${worseDims.length} dimensao(oes) apresentaram deterioracao significativa (delta > +1 ponto):`);
+        for (const d of worseDims.slice(0, 5)) {
+          p(c, `  - ${sanitize(d.dimension.replace(/_/g, " "))}: +${d.delta.toFixed(1)} pontos (de ${d.before.toFixed(0)} para ${d.after.toFixed(0)})`);
+        }
+        c.y -= 4;
+        p(c, "Recomenda-se revisao imediata dos controles nestas dimensoes, priorizando acoes na hierarquia de controles (ISO 45003 §8.1.2): eliminacao > substituicao > engenharia > administrativos.");
+      }
+
+      if (betterDims.length > 0) {
+        c.y -= 4;
+        p(c, `${betterDims.length} dimensao(oes) apresentaram melhoria significativa (delta < -1 ponto):`);
+        for (const d of betterDims.slice(0, 5)) {
+          p(c, `  - ${sanitize(d.dimension.replace(/_/g, " "))}: ${d.delta.toFixed(1)} pontos (de ${d.before.toFixed(0)} para ${d.after.toFixed(0)})`);
+        }
+        c.y -= 4;
+        p(c, "Manter e reforcar os controles que produziram estes resultados. Documentar boas praticas para replicacao em unidades com resultados inferiores.");
+      }
+
+      if (worseDims.length === 0 && betterDims.length === 0) {
+        p(c, "Todas as dimensoes apresentaram estabilidade (variacao <= 1 ponto). O cenario sugere manutencao dos controles atuais e monitoramento continuo.");
+      }
+
+      // Section 4: Methodology
+      h2(c, "4. Metodologia da comparacao");
+      p(c, "Os scores sao calculados como media dos itens respondidos por dimensao (escala 0-100, polaridade normalizada). A comparacao utiliza a media por dimensao do ciclo completo (agregando todas as unidades com n>=5).");
+      p(c, "Criterio de significancia pratica: delta > |1 ponto| entre ciclos. Este criterio nao substitui teste estatistico formal, mas oferece referencia util para decisao gerencial (ISO 45003 §9.1.2 - monitoramento e medicao).");
+
+      // Section 5: Governance
+      h2(c, "5. Governanca do documento");
+      meta(c, [
+        ["Ciclo base", evo.cycleAName],
+        ["Ciclo atual", evo.cycleBName],
+        ["Dimensoes comparadas", String(evo.rows.length)],
+        ["Gerado em", new Date().toLocaleString("pt-BR")],
+        ["Referencia", "NR-1 §1.5.4 + ISO 45003 §9.1.2 + COPSOQ II"],
+      ]);
+    } else {
+      p(c, "Dados de evolução não disponíveis. É necessário ter ao menos dois ciclos com scores calculados para gerar o relatório comparativo.");
+    }
   }
 
   if (input.demo) stampDemo(c);

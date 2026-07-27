@@ -12,6 +12,7 @@ const KindSchema = z.enum([
   "pgr_metodologia",
   "ata_cipa",
   "controles_implantados",
+  "evolucao",
 ]);
 
 export const generateDocument = createServerFn({ method: "POST" })
@@ -62,12 +63,12 @@ export const generateDocument = createServerFn({ method: "POST" })
     const [{ data: risks }, { data: actions }] = await Promise.all([
       data.cycleId
         ? supabase
-            .from("risk_scores")
-            .select(
-              "dimension, mean_score, probability, severity, risk_level, n_responses, unit_id",
-            )
-            .eq("cycle_id", data.cycleId)
-            .order("risk_level", { ascending: false })
+          .from("risk_scores")
+          .select(
+            "dimension, mean_score, probability, severity, risk_level, n_responses, unit_id",
+          )
+          .eq("cycle_id", data.cycleId)
+          .order("risk_level", { ascending: false })
         : Promise.resolve({ data: [] as any[] }),
       supabase
         .from("action_items")
@@ -106,16 +107,82 @@ export const generateDocument = createServerFn({ method: "POST" })
     });
     const version = (ver as number) ?? 1;
 
+    // Evolution data (for "evolucao" kind) — compare current cycle vs previous
+    let evolution: {
+      cycleAName: string;
+      cycleBName: string;
+      rows: { dimension: string; before: number; after: number; delta: number }[];
+      summary: { improved: number; stable: number; worsened: number; avgDelta: number };
+    } | null = null;
+
+    if (data.kind === "evolucao" && data.cycleId) {
+      // Find previous cycle
+      const { data: allCycles } = await supabase
+        .from("cycles")
+        .select("id, name")
+        .eq("organization_id", orgId)
+        .order("created_at", { ascending: true });
+      const idx = (allCycles ?? []).findIndex((c2: any) => c2.id === data.cycleId);
+      if (idx > 0) {
+        const prevCycle = (allCycles ?? [])[idx - 1] as { id: string; name: string };
+        const { data: prevRisks } = await supabase
+          .from("risk_scores")
+          .select("dimension, mean_score, unit_id")
+          .eq("cycle_id", prevCycle.id);
+
+        // Compute avg by dimension for each cycle
+        function avgByDim(list: any[]) {
+          const byDim = new Map<string, number[]>();
+          for (const s of list ?? []) {
+            const arr = byDim.get(s.dimension) ?? [];
+            arr.push(Number(s.mean_score));
+            byDim.set(s.dimension, arr);
+          }
+          const out = new Map<string, number>();
+          for (const [d, vals] of byDim) {
+            out.set(d, vals.reduce((a: number, v: number) => a + v, 0) / vals.length);
+          }
+          return out;
+        }
+
+        const mapA = avgByDim(prevRisks ?? []);
+        const mapB = avgByDim(risks ?? []);
+        const allDims = [...new Set([...mapA.keys(), ...mapB.keys()])].sort();
+
+        const rows = allDims
+          .map((d) => {
+            const a = mapA.get(d);
+            const b = mapB.get(d);
+            if (a == null || b == null) return null;
+            return { dimension: d, before: a, after: b, delta: b - a };
+          })
+          .filter((r): r is { dimension: string; before: number; after: number; delta: number } => r !== null);
+        rows.sort((x, y) => y.delta - x.delta);
+
+        const improved = rows.filter((r) => r.delta < -1).length;
+        const worsened = rows.filter((r) => r.delta > 1).length;
+        const stable = rows.length - improved - worsened;
+        const avgDelta = rows.length > 0 ? rows.reduce((a, r) => a + r.delta, 0) / rows.length : 0;
+
+        evolution = {
+          cycleAName: prevCycle.name,
+          cycleBName: cycle?.name ?? "Ciclo atual",
+          rows,
+          summary: { improved, stable, worsened, avgDelta },
+        };
+      }
+    }
+
     const { bytes, sha256 } = await buildPdf({
       kind: data.kind,
       organization: { name: org.name, cnpj: org.cnpj ?? null, sector: org.sector ?? null },
       cycle: cycle
         ? {
-            name: cycle.name,
-            instrument: cycle.instrument,
-            opens_at: cycle.opens_at,
-            closes_at: cycle.closes_at,
-          }
+          name: cycle.name,
+          instrument: cycle.instrument,
+          opens_at: cycle.opens_at,
+          closes_at: cycle.closes_at,
+        }
         : null,
       riskRows: (risks ?? []).map((r: any) => ({
         dimension: r.dimension,
@@ -128,6 +195,7 @@ export const generateDocument = createServerFn({ method: "POST" })
       })),
       actions: actions ?? [],
       controls,
+      evolution,
       version,
       generatedBy: userId,
     });
@@ -141,6 +209,7 @@ export const generateDocument = createServerFn({ method: "POST" })
       pgr_metodologia: "Texto-Modelo PGR (Metodologia)",
       ata_cipa: "ATA CIPA(A)",
       controles_implantados: "Controles Implantados",
+      evolucao: "Relatório de Evolução",
     };
     const title = `${titleMap[data.kind] ?? data.kind} v${version}`;
     const path = `${orgId}/${data.kind}/${version}-${Date.now()}.pdf`;
@@ -314,6 +383,22 @@ export const generateDocumentDemo = createServerFn({ method: "POST" })
       riskRows,
       actions,
       controls,
+      evolution: data.kind === "evolucao" ? {
+        cycleAName: "Ciclo 1 - Diagnostico Inicial (Jan 2026)",
+        cycleBName: "Ciclo 2 - Monitoramento (Jul 2026)",
+        rows: dims.map((d, i) => ({
+          dimension: d,
+          before: 35 + ((i * 11) % 40),
+          after: 28 + ((i * 7) % 55),
+          delta: (28 + ((i * 7) % 55)) - (35 + ((i * 11) % 40)),
+        })).sort((a, b) => b.delta - a.delta),
+        summary: {
+          improved: 5,
+          stable: 1,
+          worsened: 2,
+          avgDelta: -3.2,
+        },
+      } : null,
       version: 0,
       generatedBy: userId,
       demo: true,
@@ -492,8 +577,8 @@ export const generateBundle = createServerFn({ method: "POST" })
     files["MANIFEST.json"] = strToU8(manifestJson);
     files["LEIA-ME.txt"] = strToU8(
       `Pacote consolidado NR-1\nOrganizacao: ${orgInfo.name}\nCiclo: ${cycleInfo.name}\n\n` +
-        manifest.map((m) => `- ${m.file}  SHA-256: ${m.sha256}`).join("\n") +
-        `\n\nEmitido em ${new Date().toISOString()}\n`,
+      manifest.map((m) => `- ${m.file}  SHA-256: ${m.sha256}`).join("\n") +
+      `\n\nEmitido em ${new Date().toISOString()}\n`,
     );
 
     const zipBytes = zipSync(files, { level: 6 });

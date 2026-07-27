@@ -213,6 +213,35 @@ function CockpitPage() {
                             {generatingPdf ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
                             {generatingPdf ? "Gerando…" : "Gerar DRPS"}
                         </button>
+                        <button
+                            type="button"
+                            onClick={async () => {
+                                setGeneratingPdf(true);
+                                try {
+                                    const r = await demo({ data: { kind: "evolucao" } });
+                                    const bin = atob(r.base64);
+                                    const buf = new Uint8Array(bin.length);
+                                    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+                                    const blob = new Blob([buf], { type: "application/pdf" });
+                                    const url = URL.createObjectURL(blob);
+                                    const a = document.createElement("a");
+                                    a.href = url;
+                                    a.download = `Evolucao-NR1-${new Date().toISOString().slice(0, 10)}.pdf`;
+                                    a.click();
+                                    window.open(url, "_blank", "noopener");
+                                    setTimeout(() => URL.revokeObjectURL(url), 30000);
+                                } catch {
+                                    /* non-fatal */
+                                } finally {
+                                    setGeneratingPdf(false);
+                                }
+                            }}
+                            disabled={generatingPdf}
+                            className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/5 px-4 py-2 text-sm font-semibold text-primary transition hover:bg-primary/10 disabled:opacity-60"
+                        >
+                            {generatingPdf ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <BarChart3 className="h-3.5 w-3.5" />}
+                            Evolução
+                        </button>
                         <Link
                             to="/risk"
                             className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground transition hover:border-primary/40 hover:bg-surface-1"
