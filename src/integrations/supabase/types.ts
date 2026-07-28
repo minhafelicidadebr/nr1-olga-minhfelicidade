@@ -1359,6 +1359,14 @@ export type Database = {
       }
       current_entitlements: { Args: never; Returns: Json }
       current_org: { Args: never; Returns: string }
+      cycle_response_counts: {
+        Args: never
+        Returns: {
+          cycle_id: string
+          n_responses: number
+        }[]
+      }
+      dashboard_response_count: { Args: never; Returns: number }
       find_org_by_invite_code: {
         Args: { _code: string }
         Returns: {
