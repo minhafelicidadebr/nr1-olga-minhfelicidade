@@ -401,7 +401,7 @@ function NewReviewPanel({
       if (!profile?.organization_id)
         throw new Error("Sua conta não está vinculada a uma organização.");
 
-      const { data: row, error: insErr } = await supabase
+      const { data: row, error: insErr } = await (supabase as any)
         .from("contextual_risk_reviews")
         .insert({
           organization_id: profile.organization_id,
