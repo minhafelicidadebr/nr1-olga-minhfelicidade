@@ -598,6 +598,168 @@ export type Database = {
           },
         ];
       };
+      risk_criteria_versions: {
+        Row: {
+          active: boolean;
+          bands: Json;
+          created_at: string;
+          description: string;
+          id: string;
+          version: string;
+        };
+        Insert: {
+          active?: boolean;
+          bands: Json;
+          created_at?: string;
+          description?: string;
+          id?: string;
+          version: string;
+        };
+        Update: {
+          active?: boolean;
+          bands?: Json;
+          created_at?: string;
+          description?: string;
+          id?: string;
+          version?: string;
+        };
+        Relationships: [];
+      };
+      contextual_risk_reviews: {
+        Row: {
+          activity: string;
+          control_effectiveness: Database["public"]["Enums"]["control_effectiveness"];
+          created_at: string;
+          created_by: string | null;
+          criteria_version: string;
+          cycle_id: string | null;
+          decision_notes: string;
+          dimension: string;
+          existing_controls: string;
+          exposed_group: string;
+          hazard_source: string;
+          id: string;
+          initial_risk: number | null;
+          organization_id: string;
+          potential_harm: string;
+          proposed_probability: number | null;
+          proposed_severity: number | null;
+          qualitative: string;
+          residual_probability: number | null;
+          residual_risk: number | null;
+          residual_severity: number | null;
+          reviewed_at: string | null;
+          reviewer_name: string | null;
+          signal_score: number | null;
+          status: Database["public"]["Enums"]["risk_review_status"];
+          unit_id: string | null;
+          updated_at: string;
+          version: number;
+        };
+        Insert: {
+          activity?: string;
+          control_effectiveness?: Database["public"]["Enums"]["control_effectiveness"];
+          created_at?: string;
+          created_by?: string | null;
+          criteria_version?: string;
+          cycle_id?: string | null;
+          decision_notes?: string;
+          dimension: string;
+          existing_controls?: string;
+          exposed_group?: string;
+          hazard_source?: string;
+          id?: string;
+          initial_risk?: number | null;
+          organization_id: string;
+          potential_harm?: string;
+          proposed_probability?: number | null;
+          proposed_severity?: number | null;
+          qualitative?: string;
+          residual_probability?: number | null;
+          residual_risk?: number | null;
+          residual_severity?: number | null;
+          reviewed_at?: string | null;
+          reviewer_name?: string | null;
+          signal_score?: number | null;
+          status?: Database["public"]["Enums"]["risk_review_status"];
+          unit_id?: string | null;
+          updated_at?: string;
+          version?: number;
+        };
+        Update: {
+          activity?: string;
+          control_effectiveness?: Database["public"]["Enums"]["control_effectiveness"];
+          created_at?: string;
+          created_by?: string | null;
+          criteria_version?: string;
+          cycle_id?: string | null;
+          decision_notes?: string;
+          dimension?: string;
+          existing_controls?: string;
+          exposed_group?: string;
+          hazard_source?: string;
+          id?: string;
+          initial_risk?: number | null;
+          organization_id?: string;
+          potential_harm?: string;
+          proposed_probability?: number | null;
+          proposed_severity?: number | null;
+          qualitative?: string;
+          residual_probability?: number | null;
+          residual_risk?: number | null;
+          residual_severity?: number | null;
+          reviewed_at?: string | null;
+          reviewer_name?: string | null;
+          signal_score?: number | null;
+          status?: Database["public"]["Enums"]["risk_review_status"];
+          unit_id?: string | null;
+          updated_at?: string;
+          version?: number;
+        };
+        Relationships: [];
+      };
+      ergonomic_assessments: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: string;
+          linked_review_id: string | null;
+          notes: string;
+          organization_id: string;
+          responsible_name: string | null;
+          status: string;
+          trigger_reason: string;
+          unit_id: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: string;
+          linked_review_id?: string | null;
+          notes?: string;
+          organization_id: string;
+          responsible_name?: string | null;
+          status?: string;
+          trigger_reason?: string;
+          unit_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          linked_review_id?: string | null;
+          notes?: string;
+          organization_id?: string;
+          responsible_name?: string | null;
+          status?: string;
+          trigger_reason?: string;
+          unit_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       risk_scores: {
         Row: {
           computed_at: string;
@@ -896,6 +1058,8 @@ export type Database = {
       | "ata_cipa"
       | "controles_implantados"
       | "evolucao";
+      risk_review_status: "draft" | "in_review" | "approved" | "rejected";
+      control_effectiveness: "none" | "low" | "medium" | "high";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -1039,6 +1203,8 @@ export const Constants = {
         "controles_implantados",
         "evolucao",
       ],
+      risk_review_status: ["draft", "in_review", "approved", "rejected"],
+      control_effectiveness: ["none", "low", "medium", "high"],
     },
   },
 } as const;
