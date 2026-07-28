@@ -920,6 +920,36 @@ export type Database = {
         }
         Relationships: []
       }
+      plans: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          features: Json
+          limits: Json
+          monthly_price_cents: number
+          name: string
+        }
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          features?: Json
+          limits?: Json
+          monthly_price_cents?: number
+          name: string
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          features?: Json
+          limits?: Json
+          monthly_price_cents?: number
+          name?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -1117,6 +1147,96 @@ export type Database = {
         }
         Relationships: []
       }
+      subscription_events: {
+        Row: {
+          created_at: string
+          data: Json
+          event_type: string
+          id: string
+          organization_id: string
+          subscription_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          data?: Json
+          event_type: string
+          id?: string
+          organization_id: string
+          subscription_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          event_type?: string
+          id?: string
+          organization_id?: string
+          subscription_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_events_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscriptions: {
+        Row: {
+          created_at: string
+          current_period_end: string | null
+          current_period_start: string
+          id: string
+          organization_id: string
+          plan_code: string
+          status: Database["public"]["Enums"]["subscription_status"]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string
+          id?: string
+          organization_id: string
+          plan_code: string
+          status?: Database["public"]["Enums"]["subscription_status"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string
+          id?: string
+          organization_id?: string
+          plan_code?: string
+          status?: Database["public"]["Enums"]["subscription_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_plan_code_fkey"
+            columns: ["plan_code"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       units: {
         Row: {
           created_at: string
@@ -1237,6 +1357,7 @@ export type Database = {
           invite_code: string
         }[]
       }
+      current_entitlements: { Args: never; Returns: Json }
       current_org: { Args: never; Returns: string }
       find_org_by_invite_code: {
         Args: { _code: string }
@@ -1304,6 +1425,10 @@ export type Database = {
         }
         Returns: number
       }
+      provision_subscription: {
+        Args: { _org: string; _plan?: string }
+        Returns: string
+      }
       search_kb_chunks_text: {
         Args: { match_count?: number; q: string }
         Returns: {
@@ -1363,6 +1488,12 @@ export type Database = {
         | "production_approved"
         | "retired"
       risk_review_status: "draft" | "in_review" | "approved" | "rejected"
+      subscription_status:
+        | "trial"
+        | "active"
+        | "past_due"
+        | "paused"
+        | "canceled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1521,6 +1652,13 @@ export const Constants = {
         "retired",
       ],
       risk_review_status: ["draft", "in_review", "approved", "rejected"],
+      subscription_status: [
+        "trial",
+        "active",
+        "past_due",
+        "paused",
+        "canceled",
+      ],
     },
   },
 } as const
