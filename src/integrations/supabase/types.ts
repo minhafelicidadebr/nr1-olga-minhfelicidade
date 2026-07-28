@@ -501,6 +501,8 @@ export type Database = {
           id: string
           max_uses: number
           organization_id: string
+          rl_count: number
+          rl_window_start: string | null
           token: string
           unit_id: string | null
           uses: number
@@ -513,6 +515,8 @@ export type Database = {
           id?: string
           max_uses?: number
           organization_id: string
+          rl_count?: number
+          rl_window_start?: string | null
           token?: string
           unit_id?: string | null
           uses?: number
@@ -525,6 +529,8 @@ export type Database = {
           id?: string
           max_uses?: number
           organization_id?: string
+          rl_count?: number
+          rl_window_start?: string | null
           token?: string
           unit_id?: string | null
           uses?: number
@@ -774,7 +780,6 @@ export type Database = {
           answers: Json
           cycle_id: string
           id: string
-          invitation_id: string | null
           submitted_at: string
           unit_id: string | null
         }
@@ -782,7 +787,6 @@ export type Database = {
           answers: Json
           cycle_id: string
           id?: string
-          invitation_id?: string | null
           submitted_at?: string
           unit_id?: string | null
         }
@@ -790,7 +794,6 @@ export type Database = {
           answers?: Json
           cycle_id?: string
           id?: string
-          invitation_id?: string | null
           submitted_at?: string
           unit_id?: string | null
         }
@@ -800,13 +803,6 @@ export type Database = {
             columns: ["cycle_id"]
             isOneToOne: false
             referencedRelation: "cycles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "responses_invitation_id_fkey"
-            columns: ["invitation_id"]
-            isOneToOne: false
-            referencedRelation: "invitations"
             referencedColumns: ["id"]
           },
           {
@@ -1042,7 +1038,6 @@ export type Database = {
           cycle_name: string
           expired: boolean
           instrument: Database["public"]["Enums"]["cycle_instrument"]
-          invitation_id: string
           organization_name: string
           unit_id: string
           unit_name: string
