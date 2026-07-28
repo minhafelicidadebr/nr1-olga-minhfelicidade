@@ -1420,6 +1420,7 @@ export type Database = {
           cycle_name: string
           expired: boolean
           instrument: Database["public"]["Enums"]["cycle_instrument"]
+          instrument_version_id: string
           organization_name: string
           unit_id: string
           unit_name: string
