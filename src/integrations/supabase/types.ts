@@ -960,6 +960,24 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_admins: {
+        Row: {
+          created_at: string
+          note: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          note?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          note?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -1319,6 +1337,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_list_leads: {
+        Args: { _limit?: number }
+        Returns: {
+          created_at: string
+          email: string
+          headcount: number
+          id: string
+          note: string
+          organization_name: string
+          plan_interest: string
+          sector: string
+          source: string
+        }[]
+      }
+      am_i_platform_admin: { Args: never; Returns: boolean }
       append_audit_event: {
         Args: {
           _entity: string
@@ -1427,6 +1460,7 @@ export type Database = {
           uses_remaining: number
         }[]
       }
+      is_platform_admin: { Args: { _uid: string }; Returns: boolean }
       join_org_by_invite_code: {
         Args: { _code: string; _persona: string; _sector: string }
         Returns: string
