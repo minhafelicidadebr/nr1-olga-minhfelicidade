@@ -282,6 +282,7 @@ export type Database = {
           created_by: string | null
           id: string
           instrument: Database["public"]["Enums"]["cycle_instrument"]
+          instrument_version_id: string | null
           name: string
           opens_at: string | null
           organization_id: string
@@ -294,6 +295,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           instrument?: Database["public"]["Enums"]["cycle_instrument"]
+          instrument_version_id?: string | null
           name: string
           opens_at?: string | null
           organization_id: string
@@ -306,6 +308,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           instrument?: Database["public"]["Enums"]["cycle_instrument"]
+          instrument_version_id?: string | null
           name?: string
           opens_at?: string | null
           organization_id?: string
@@ -313,6 +316,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "cycles_instrument_version_id_fkey"
+            columns: ["instrument_version_id"]
+            isOneToOne: false
+            referencedRelation: "instrument_versions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "cycles_organization_id_fkey"
             columns: ["organization_id"]
@@ -1394,6 +1404,14 @@ export type Database = {
       instrument_version_approved: {
         Args: { _version_id: string }
         Returns: boolean
+      }
+      instrument_version_item_ids: {
+        Args: { _version_id: string }
+        Returns: string[]
+      }
+      instrument_version_status: {
+        Args: { _version_id: string }
+        Returns: Database["public"]["Enums"]["instrument_status"]
       }
       invitation_lookup: {
         Args: { _token: string }
