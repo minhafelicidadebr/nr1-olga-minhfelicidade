@@ -224,7 +224,7 @@ export const generateDocument = createServerFn({ method: "POST" })
       .insert({
         organization_id: orgId,
         cycle_id: data.cycleId ?? null,
-        kind: data.kind,
+        kind: data.kind as never,
         version,
         title,
         storage_path: path,
