@@ -136,7 +136,7 @@ function RiskReviewPage() {
     queryKey: ["crr", selectedCycle],
     enabled: !!selectedCycle,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("contextual_risk_reviews")
         .select("*")
         .eq("cycle_id", selectedCycle)
