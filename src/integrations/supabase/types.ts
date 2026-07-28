@@ -976,6 +976,28 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      append_audit_event: {
+        Args: {
+          _entity: string
+          _entity_id: string
+          _event_type: string
+          _payload?: Json
+        }
+        Returns: string
+      }
+      audit_hash_body: {
+        Args: {
+          _actor: string
+          _entity: string
+          _entity_id: string
+          _event_type: string
+          _org: string
+          _payload: Json
+          _prev: string
+          _ts: string
+        }
+        Returns: string
+      }
       compute_control_divergences: {
         Args: { _org?: string }
         Returns: {
@@ -1097,6 +1119,7 @@ export type Database = {
         Args: { _answers: Json; _token: string }
         Returns: string
       }
+      verify_audit_chain: { Args: never; Returns: Json }
     }
     Enums: {
       app_role: "owner" | "admin" | "dpo" | "manager" | "viewer" | "respondent"
