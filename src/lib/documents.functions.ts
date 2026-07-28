@@ -102,7 +102,7 @@ export const generateDocument = createServerFn({ method: "POST" })
     // Next version
     const { data: ver } = await supabase.rpc("next_document_version", {
       _org: orgId,
-      _kind: data.kind,
+      _kind: data.kind as never,
       _cycle: (data.cycleId ?? null) as any,
     });
     const version = (ver as number) ?? 1;
@@ -224,7 +224,7 @@ export const generateDocument = createServerFn({ method: "POST" })
       .insert({
         organization_id: orgId,
         cycle_id: data.cycleId ?? null,
-        kind: data.kind,
+        kind: data.kind as never,
         version,
         title,
         storage_path: path,
