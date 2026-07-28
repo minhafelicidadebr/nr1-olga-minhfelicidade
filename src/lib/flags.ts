@@ -11,7 +11,41 @@
 // e validado, o produto opera exclusivamente em modo DEMO SINTÉTICA.
 //
 // Ref.: PLANO-ELEVACAO-180-APP-C-SAAS-PREMIUM §4 (Onda 0) e §15 (Backlog P0).
+//
+// TESTABILIDADE (28/07/2026): as funções puras `readFlagFrom`, `productStageFrom`
+// e `isSyntheticDemoFrom` recebem a fonte de ambiente por parâmetro. Isso existe
+// porque o Vite INLINA `import.meta.env` como objeto literal em tempo de
+// transformação — cada módulo carrega sua própria cópia congelada, e nenhum
+// stub de runtime (`vi.stubEnv`, delete na chave) consegue alterar o que este
+// módulo vê. Sem injeção, o invariante fail-closed é intestável.
 // ─────────────────────────────────────────────────────────────────────────────
+
+/** Fonte de variáveis de ambiente (injetável para teste). */
+export type EnvSource = Record<string, string | undefined>;
+
+export const PRODUCT_STAGES = ["demo_sintetica", "piloto", "producao"] as const;
+export type ProductStage = (typeof PRODUCT_STAGES)[number];
+
+/** Ambiente real: `import.meta.env` (cliente Vite) + `process.env` (servidor). */
+function ambientEnv(): EnvSource {
+  const viteEnv =
+    typeof import.meta !== "undefined" &&
+    (import.meta as ImportMeta & { env?: Record<string, string> }).env
+      ? (import.meta as ImportMeta & { env?: Record<string, string> }).env
+      : undefined;
+  const processEnv = typeof process !== "undefined" && process.env ? process.env : undefined;
+  return { ...(processEnv as EnvSource | undefined), ...(viteEnv as EnvSource | undefined) };
+}
+
+/**
+ * Lê uma flag booleana de uma fonte de ambiente. Retorna `false` para qualquer
+ * valor que não seja exatamente a string "true" (fail-closed). O prefixo
+ * `VITE_` tem precedência, espelhando o que o cliente enxerga.
+ */
+export function readFlagFrom(env: EnvSource, name: string): boolean {
+  const raw = env[`VITE_${name}`] ?? env[name];
+  return raw === "true";
+}
 
 /**
  * Lê uma flag booleana do ambiente. Retorna `false` para qualquer valor que não
@@ -19,36 +53,37 @@
  * (import.meta.env com prefixo VITE_) quanto no servidor (process.env).
  */
 function readFlag(name: string): boolean {
-  // Cliente (Vite): apenas variáveis com prefixo VITE_ são expostas.
-  const viteEnv =
-    typeof import.meta !== "undefined" &&
-    (import.meta as ImportMeta & { env?: Record<string, string> }).env
-      ? (import.meta as ImportMeta & { env?: Record<string, string> }).env
-      : undefined;
-  const fromVite = viteEnv?.[`VITE_${name}`];
+  return readFlagFrom(ambientEnv(), name);
+}
 
-  // Servidor (Node / Cloudflare Worker).
-  const fromProcess = typeof process !== "undefined" && process.env ? process.env[name] : undefined;
-
-  const raw = fromVite ?? fromProcess;
-  return raw === "true";
+/** Resolve o estágio do produto a partir de uma fonte de ambiente. */
+export function productStageFrom(env: EnvSource): ProductStage {
+  const raw = env.VITE_PRODUCT_STAGE ?? env.PRODUCT_STAGE;
+  if (raw === "piloto" || raw === "producao") return raw;
+  return "demo_sintetica";
 }
 
 /**
  * Estágio declarado do produto. Controla o banner global de verdade.
  * Valores: "demo_sintetica" (padrão) | "piloto" | "producao".
  */
-export function productStage(): "demo_sintetica" | "piloto" | "producao" {
-  const viteEnv =
-    typeof import.meta !== "undefined" &&
-    (import.meta as ImportMeta & { env?: Record<string, string> }).env
-      ? (import.meta as ImportMeta & { env?: Record<string, string> }).env
-      : undefined;
-  const raw =
-    viteEnv?.VITE_PRODUCT_STAGE ??
-    (typeof process !== "undefined" && process.env ? process.env.PRODUCT_STAGE : undefined);
-  if (raw === "piloto" || raw === "producao") return raw;
-  return "demo_sintetica";
+export function productStage(): ProductStage {
+  return productStageFrom(ambientEnv());
+}
+
+/** Nomes das flags que liberam operação real (usado pelo gate de demo). */
+const REAL_OPERATION_FLAGS = [
+  "FLAG_REAL_CAMPAIGNS",
+  "FLAG_RISK_ENGINE",
+  "FLAG_OFFICIAL_DOCUMENTS",
+] as const;
+
+/** Versão injetável de `isSyntheticDemo`. */
+export function isSyntheticDemoFrom(env: EnvSource): boolean {
+  return (
+    productStageFrom(env) === "demo_sintetica" &&
+    REAL_OPERATION_FLAGS.every((f) => !readFlagFrom(env, f))
+  );
 }
 
 export const flags = {
@@ -76,10 +111,5 @@ export const flags = {
 
 /** Conveniência: estamos em modo demo sintética (nenhuma operação real liberada)? */
 export function isSyntheticDemo(): boolean {
-  return (
-    productStage() === "demo_sintetica" &&
-    !flags.realCampaigns &&
-    !flags.riskEngine &&
-    !flags.officialDocuments
-  );
+  return isSyntheticDemoFrom(ambientEnv());
 }

@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   validateManifest,
   getInstrument,
@@ -9,6 +9,7 @@ import {
   getInstrumentByVersionId,
   DEMO_INSTRUMENT_CODE,
 } from "./registry";
+import { flags } from "@/lib/flags";
 import { DEMO_INSTRUMENT } from "./demo-instrument";
 import { computeReleaseHash, canonicalize } from "./releaseHash";
 import type { InstrumentManifest } from "./types";
@@ -64,6 +65,11 @@ function buildSyntheticManifest(overrides: Partial<InstrumentManifest> = {}): In
 }
 
 describe("registry", () => {
+  // Restaura spies em `flags` (usados nos testes de gate) para não vazar entre casos.
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("valida o manifesto de demo contra o schema", () => {
     expect(() => validateManifest(DEMO_INSTRUMENT)).not.toThrow();
   });
@@ -158,6 +164,13 @@ describe("registry", () => {
   });
 
   it("assertVersionUsableForRealCampaign lança real_campaigns_disabled para manifesto production_approved com flag off (fail-closed)", () => {
+    // O gate depende de `flags.realCampaigns`, que lê `import.meta.env` — e o
+    // Vite inlina esse objeto em tempo de transformação, tornando-o imutável em
+    // runtime. Um `.env` local com VITE_FLAG_REAL_CAMPAIGNS="true" faria este
+    // caso passar batido. O spy no getter garante que estamos realmente
+    // exercitando o caminho "flag desligada", independente do ambiente.
+    vi.spyOn(flags, "realCampaigns", "get").mockReturnValue(false);
+
     const approved = buildSyntheticManifest({
       id: "test_registry_gate_approved",
       code: "test_registry_gate_approved_code",
@@ -167,6 +180,21 @@ describe("registry", () => {
     expect(() => assertVersionUsableForRealCampaign("test_registry_gate_approved")).toThrow(
       /real_campaigns_disabled/,
     );
+  });
+
+  it("assertVersionUsableForRealCampaign permite manifesto production_approved com flag on", () => {
+    // Contraparte do caso acima: com a flag ligada, o gate deixa passar e
+    // devolve o manifesto. Antes não havia cobertura do caminho autorizado.
+    vi.spyOn(flags, "realCampaigns", "get").mockReturnValue(true);
+
+    const approved = buildSyntheticManifest({
+      id: "test_registry_gate_approved_on",
+      code: "test_registry_gate_approved_on_code",
+      status: "production_approved",
+    });
+    registerInstrument(approved);
+    const resolved = assertVersionUsableForRealCampaign("test_registry_gate_approved_on");
+    expect(resolved.id).toBe("test_registry_gate_approved_on");
   });
 });
 

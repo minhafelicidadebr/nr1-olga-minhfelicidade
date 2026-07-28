@@ -114,9 +114,17 @@ Provar que a operação pode falhar e se recuperar.
   ```
 - [ ] **6.3** No banco (SQL Editor), habilitar o motor de risco:
   ```sql
-  ALTER DATABASE postgres SET app.enable_risk_engine = 'on';
+  UPDATE public.runtime_gates SET enabled = true WHERE key = 'risk_engine';
   ```
-  (ou o GUC equivalente definido na migration `20260718120000`)
+  O gate vive em `public.runtime_gates` (migration `20260728100000`). A tabela
+  tem RLS sem policy de escrita, então o flip só é possível por acesso direto ao
+  banco — nenhum cliente da API consegue ligar, mesmo sendo owner.
+  Para desligar: `UPDATE public.runtime_gates SET enabled = false WHERE key = 'risk_engine';`
+
+  > Histórico: a migration `20260718120000` implementou este gate via GUC
+  > (`ALTER DATABASE ... SET app.enable_risk_engine`). Em Postgres gerenciado
+  > isso exige superusuário e falha com `42501`, deixando o gate sem estado
+  > "ligado" alcançável. Substituído em 28/07/2026.
 - [ ] **6.4** Republicar o app
 - [ ] **6.5** Verificar que o banner mudou de "DEMO SINTÉTICA" para "PILOTO"
 - [ ] **6.6** Abrir 1 ciclo real controlado (escopo limitado, 1 unidade)

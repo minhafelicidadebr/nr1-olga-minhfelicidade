@@ -37,11 +37,19 @@ Todas as operações reais são governadas por flags fail-closed. Em incidente,
 | Recurso             | Flag                                                   | Efeito ao desligar       |
 | ------------------- | ------------------------------------------------------ | ------------------------ |
 | Campanhas reais     | `VITE_FLAG_REAL_CAMPAIGNS`                             | bloqueia abertura/coleta |
-| Motor de risco      | `VITE_FLAG_RISK_ENGINE` + GUC `app.enable_risk_engine` | bloqueia classificação   |
+| Motor de risco      | `VITE_FLAG_RISK_ENGINE` + `runtime_gates.risk_engine` | bloqueia classificação   |
 | Documentos oficiais | `VITE_FLAG_OFFICIAL_DOCUMENTS`                         | só rascunhos demo        |
 | Billing             | `VITE_FLAG_BILLING`                                    | desabilita cobrança      |
 
-No banco, `compute_cycle_risk` já é fail-closed (exige `app.enable_risk_engine = 'on'`).
+No banco, `compute_cycle_risk` já é fail-closed (exige o gate `risk_engine`
+habilitado em `public.runtime_gates`). Para conter em incidente:
+
+```sql
+UPDATE public.runtime_gates SET enabled = false WHERE key = 'risk_engine';
+```
+
+Efeito imediato, sem republicar o app — a função consulta a tabela a cada
+chamada. `updated_by`/`updated_at` registram a ação.
 
 ## Playbooks específicos
 

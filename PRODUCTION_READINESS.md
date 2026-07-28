@@ -34,8 +34,23 @@ Definidas em `src/lib/flags.ts`. Padrão de todas: **desligado**.
 | Manager self-signup | `VITE_FLAG_PUBLIC_MANAGER_SELF_SIGNUP` | auto-atribuição de manager por código    |
 | Billing             | `VITE_FLAG_BILLING`                    | cobrança SaaS                            |
 
-No banco, `compute_cycle_risk` também exige o GUC `app.enable_risk_engine = 'on'`
-(migration `20260718120000_onda0_containment_fail_closed.sql`).
+No banco, `compute_cycle_risk` também exige o gate `risk_engine` habilitado em
+`public.runtime_gates` (migration `20260728100000_runtime_gates_replace_guc.sql`):
+
+```sql
+UPDATE public.runtime_gates SET enabled = true WHERE key = 'risk_engine';
+```
+
+A tabela tem RLS **sem policy de escrita**, então nenhum cliente da API pode
+ligar o gate — o flip exige acesso direto ao banco (SQL Editor / service_role),
+que é o perfil de quem legitimamente autoriza a operação. `updated_by` e
+`updated_at` registram quem ligou e quando.
+
+> A migration `20260718120000` originalmente implementou este gate via GUC
+> (`app.enable_risk_engine`). Em Postgres gerenciado, definir parâmetro
+> customizado em nível de banco ou papel exige superusuário (PG 15+), o que
+> tornava o gate inacionável — sem estado "ligado" alcançável. Corrigido em
+> 28/07/2026.
 
 ---
 
