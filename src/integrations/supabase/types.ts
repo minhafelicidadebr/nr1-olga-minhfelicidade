@@ -855,6 +855,53 @@ export type Database = {
         }
         Relationships: []
       }
+      membership_invites: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          created_by: string
+          email: string
+          expires_at: string
+          id: string
+          organization_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          token: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by: string
+          email: string
+          expires_at?: string
+          id?: string
+          organization_id: string
+          role?: Database["public"]["Enums"]["app_role"]
+          token?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          organization_id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "membership_invites_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_controls: {
         Row: {
           adopted_at: string
@@ -1337,6 +1384,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_membership_invite: { Args: { _token: string }; Returns: undefined }
       admin_list_leads: {
         Args: { _limit?: number }
         Returns: {
@@ -1388,6 +1436,15 @@ export type Database = {
         }[]
       }
       compute_cycle_risk: { Args: { _cycle_id: string }; Returns: number }
+      create_membership_invite: {
+        Args: {
+          _email: string
+          _expires_days?: number
+          _org_id: string
+          _role?: Database["public"]["Enums"]["app_role"]
+        }
+        Returns: string
+      }
       create_sst_organization: {
         Args: {
           _cnpj?: string
@@ -1466,6 +1523,18 @@ export type Database = {
         Returns: string
       }
       kb_chunks_pending_embeddings: { Args: never; Returns: number }
+      list_membership_invites: {
+        Args: { _org_id: string }
+        Returns: {
+          accepted_at: string
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          token: string
+        }[]
+      }
       match_kb_chunks: {
         Args: { match_count?: number; query_embedding: string }
         Returns: {
