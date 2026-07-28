@@ -117,6 +117,128 @@ export type Database = {
           },
         ]
       }
+      contextual_risk_reviews: {
+        Row: {
+          activity: string
+          control_effectiveness: Database["public"]["Enums"]["control_effectiveness"]
+          created_at: string
+          created_by: string | null
+          criteria_version: string
+          cycle_id: string | null
+          decision_notes: string
+          dimension: string
+          existing_controls: string
+          exposed_group: string
+          hazard_source: string
+          id: string
+          initial_risk: number | null
+          organization_id: string
+          potential_harm: string
+          proposed_probability: number | null
+          proposed_severity: number | null
+          qualitative: string
+          residual_probability: number | null
+          residual_risk: number | null
+          residual_severity: number | null
+          reviewed_at: string | null
+          reviewer_name: string | null
+          signal_score: number | null
+          status: Database["public"]["Enums"]["risk_review_status"]
+          unit_id: string | null
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          activity?: string
+          control_effectiveness?: Database["public"]["Enums"]["control_effectiveness"]
+          created_at?: string
+          created_by?: string | null
+          criteria_version?: string
+          cycle_id?: string | null
+          decision_notes?: string
+          dimension: string
+          existing_controls?: string
+          exposed_group?: string
+          hazard_source?: string
+          id?: string
+          initial_risk?: number | null
+          organization_id: string
+          potential_harm?: string
+          proposed_probability?: number | null
+          proposed_severity?: number | null
+          qualitative?: string
+          residual_probability?: number | null
+          residual_risk?: number | null
+          residual_severity?: number | null
+          reviewed_at?: string | null
+          reviewer_name?: string | null
+          signal_score?: number | null
+          status?: Database["public"]["Enums"]["risk_review_status"]
+          unit_id?: string | null
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          activity?: string
+          control_effectiveness?: Database["public"]["Enums"]["control_effectiveness"]
+          created_at?: string
+          created_by?: string | null
+          criteria_version?: string
+          cycle_id?: string | null
+          decision_notes?: string
+          dimension?: string
+          existing_controls?: string
+          exposed_group?: string
+          hazard_source?: string
+          id?: string
+          initial_risk?: number | null
+          organization_id?: string
+          potential_harm?: string
+          proposed_probability?: number | null
+          proposed_severity?: number | null
+          qualitative?: string
+          residual_probability?: number | null
+          residual_risk?: number | null
+          residual_severity?: number | null
+          reviewed_at?: string | null
+          reviewer_name?: string | null
+          signal_score?: number | null
+          status?: Database["public"]["Enums"]["risk_review_status"]
+          unit_id?: string | null
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contextual_risk_reviews_criteria_version_fkey"
+            columns: ["criteria_version"]
+            isOneToOne: false
+            referencedRelation: "risk_criteria_versions"
+            referencedColumns: ["version"]
+          },
+          {
+            foreignKeyName: "contextual_risk_reviews_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contextual_risk_reviews_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contextual_risk_reviews_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       control_catalog: {
         Row: {
           category: string
@@ -244,6 +366,70 @@ export type Database = {
           version?: number
         }
         Relationships: []
+      }
+      ergonomic_assessments: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          linked_review_id: string | null
+          notes: string
+          organization_id: string
+          responsible_name: string | null
+          status: string
+          trigger_reason: string
+          unit_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          linked_review_id?: string | null
+          notes?: string
+          organization_id: string
+          responsible_name?: string | null
+          status?: string
+          trigger_reason?: string
+          unit_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          linked_review_id?: string | null
+          notes?: string
+          organization_id?: string
+          responsible_name?: string | null
+          status?: string
+          trigger_reason?: string
+          unit_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ergonomic_assessments_linked_review_id_fkey"
+            columns: ["linked_review_id"]
+            isOneToOne: false
+            referencedRelation: "contextual_risk_reviews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ergonomic_assessments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ergonomic_assessments_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       estrategia_messages: {
         Row: {
@@ -814,6 +1000,33 @@ export type Database = {
           },
         ]
       }
+      risk_criteria_versions: {
+        Row: {
+          active: boolean
+          bands: Json
+          created_at: string
+          description: string
+          id: string
+          version: string
+        }
+        Insert: {
+          active?: boolean
+          bands: Json
+          created_at?: string
+          description?: string
+          id?: string
+          version: string
+        }
+        Update: {
+          active?: boolean
+          bands?: Json
+          created_at?: string
+          description?: string
+          id?: string
+          version?: string
+        }
+        Relationships: []
+      }
       risk_scores: {
         Row: {
           computed_at: string
@@ -1123,6 +1336,7 @@ export type Database = {
     }
     Enums: {
       app_role: "owner" | "admin" | "dpo" | "manager" | "viewer" | "respondent"
+      control_effectiveness: "none" | "low" | "medium" | "high"
       cycle_instrument:
         | "copsoq_short"
         | "copsoq_medium"
@@ -1148,6 +1362,7 @@ export type Database = {
         | "in_review"
         | "production_approved"
         | "retired"
+      risk_review_status: "draft" | "in_review" | "approved" | "rejected"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1276,6 +1491,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["owner", "admin", "dpo", "manager", "viewer", "respondent"],
+      control_effectiveness: ["none", "low", "medium", "high"],
       cycle_instrument: [
         "copsoq_short",
         "copsoq_medium",
@@ -1304,6 +1520,7 @@ export const Constants = {
         "production_approved",
         "retired",
       ],
+      risk_review_status: ["draft", "in_review", "approved", "rejected"],
     },
   },
 } as const
