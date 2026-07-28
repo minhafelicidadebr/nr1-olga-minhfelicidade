@@ -136,7 +136,7 @@ function RiskReviewPage() {
     queryKey: ["crr", selectedCycle],
     enabled: !!selectedCycle,
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("contextual_risk_reviews")
         .select("*")
         .eq("cycle_id", selectedCycle)
@@ -401,7 +401,7 @@ function NewReviewPanel({
       if (!profile?.organization_id)
         throw new Error("Sua conta não está vinculada a uma organização.");
 
-      const { data: row, error: insErr } = await supabase
+      const { data: row, error: insErr } = await (supabase as any)
         .from("contextual_risk_reviews")
         .insert({
           organization_id: profile.organization_id,
@@ -656,7 +656,7 @@ function ReviewCard({
         ...(nextStatus ? { status: nextStatus } : {}),
         ...(nextStatus === "approved" ? { version: review.version + 1 } : {}),
       };
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from("contextual_risk_reviews")
         .update(patch)
         .eq("id", review.id);
