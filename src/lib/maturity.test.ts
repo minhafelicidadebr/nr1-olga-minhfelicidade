@@ -24,11 +24,13 @@ describe("computeMaturity", () => {
     expect(r.score).toBeGreaterThanOrEqual(0);
   });
 
-  it("expõe o eixo de ergonomia como gap conhecido (20 fixo)", () => {
-    // Documenta a limitação registrada na Lente 13 / EVD-C-030: ergonomia é
-    // hardcoded em 20 e não deve ser interpretada como medição real.
+  it("eixo de ergonomia é data-driven, sem placeholder fixo (Onda 15)", () => {
+    // Antes o eixo era hardcoded em 20 (EVD-C-030 / Lente 13). Agora vem do
+    // checklist NR-17: ausente => 0 com hint explícito de "não avaliado".
     const ergonomia = computeMaturity(EMPTY).axes.find((a) => a.key === "ergonomia");
-    expect(ergonomia?.score).toBe(20);
+    expect(ergonomia?.score).toBe(0);
+    expect(ergonomia?.score).not.toBe(20);
+    expect(ergonomia?.hint).toMatch(/não avaliado/i);
   });
 
   it("score permanece no intervalo 0-100", () => {

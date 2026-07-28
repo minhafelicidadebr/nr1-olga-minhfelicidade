@@ -17,6 +17,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { SectionHeader, KpiCard, EmptyState, LoadingShimmer } from "@/components/ui/state";
 import { computeMaturity, radarPath, type MaturityAxis } from "@/lib/maturity";
+import { parseErgoLabel, scoreErgonomics } from "@/lib/ergonomics";
 import { getBenchmark, listAuditEvents, verifyAuditChain } from "@/lib/audit.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -97,16 +98,40 @@ function DashboardPage() {
     },
   });
 
-  const { data: orgControlsCount } = useQuery({
-    queryKey: ["org_controls", "count", "dashboard"],
+  // Linhas de org_controls para (a) contagem real de controles adotados e
+  // (b) score do eixo Ergonomia via checklist NR-17 (Onda 15). Os itens do
+  // checklist compartilham a tabela com prefixo reservado e por isso são
+  // excluídos da contagem de controles do catálogo.
+  const { data: orgControlRows } = useQuery({
+    queryKey: ["org_controls", "rows", "dashboard"],
     queryFn: async () => {
-      const { count, error } = await supabase
+      const { data, error } = await supabase
         .from("org_controls")
-        .select("id", { count: "exact", head: true });
+        .select("id, control_key, custom_label");
       if (error) throw error;
-      return count ?? 0;
+      return (data ?? []) as {
+        id: string;
+        control_key: string | null;
+        custom_label: string | null;
+      }[];
     },
   });
+
+  const ergonomics = useMemo(() => {
+    if (!orgControlRows) return null;
+    const keys = orgControlRows
+      .map((r) => parseErgoLabel(r.custom_label))
+      .filter((k): k is string => k !== null);
+    return keys.length > 0 ? scoreErgonomics(keys) : null;
+  }, [orgControlRows]);
+
+  const orgControlsCount = useMemo(
+    () =>
+      orgControlRows
+        ? orgControlRows.filter((r) => parseErgoLabel(r.custom_label) === null).length
+        : undefined,
+    [orgControlRows],
+  );
 
   const { data: catalogCount } = useQuery({
     queryKey: ["control_catalog", "count", "dashboard"],
@@ -202,6 +227,7 @@ function DashboardPage() {
         controlsAdopted: orgControlsCount ?? 0,
         controlsCatalog: catalogCount ?? 0,
         docsGenerated: docsCount ?? 0,
+        ergonomicsScore: ergonomics?.score ?? null,
       }),
     [
       cycles,
@@ -216,6 +242,7 @@ function DashboardPage() {
       orgControlsCount,
       catalogCount,
       docsCount,
+      ergonomics,
     ],
   );
 
@@ -367,11 +394,20 @@ function DashboardPage() {
             return (
               <div className="mb-4 rounded-xl bg-surface-1 p-3">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-foreground">{done}/{steps.length} completas</span>
-                  <span className={`font-display font-bold ${pct >= 80 ? "text-success" : pct >= 50 ? "text-primary" : "text-warning"}`}>{pct}%</span>
+                  <span className="font-semibold text-foreground">
+                    {done}/{steps.length} completas
+                  </span>
+                  <span
+                    className={`font-display font-bold ${pct >= 80 ? "text-success" : pct >= 50 ? "text-primary" : "text-warning"}`}
+                  >
+                    {pct}%
+                  </span>
                 </div>
                 <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-secondary">
-                  <div className={`h-full transition-all ${pct >= 80 ? "bg-success" : pct >= 50 ? "bg-primary" : "bg-warning"}`} style={{ width: `${pct}%` }} />
+                  <div
+                    className={`h-full transition-all ${pct >= 80 ? "bg-success" : pct >= 50 ? "bg-primary" : "bg-warning"}`}
+                    style={{ width: `${pct}%` }}
+                  />
                 </div>
               </div>
             );
@@ -507,10 +543,11 @@ function PendingItem({
         className="group flex items-start gap-3 rounded-xl p-2 transition hover:bg-surface-1 focus-ring"
       >
         <span
-          className={`grid h-8 w-8 shrink-0 place-items-center rounded-full font-display text-sm font-semibold transition ${done
+          className={`grid h-8 w-8 shrink-0 place-items-center rounded-full font-display text-sm font-semibold transition ${
+            done
               ? "bg-success/15 text-success"
               : "bg-primary/10 text-primary group-hover:bg-primary/20"
-            }`}
+          }`}
           aria-hidden
         >
           {done ? <CheckCircle2 className="h-4 w-4" /> : n}
@@ -873,12 +910,13 @@ function AuditTrailCard() {
       </div>
 
       <div
-        className={`mb-4 flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${total === 0
+        className={`mb-4 flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm ${
+          total === 0
             ? "border-border bg-surface-1 text-muted-foreground"
             : ok
               ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
               : "border-rose-500/30 bg-rose-500/10 text-rose-700"
-          }`}
+        }`}
       >
         <div className="flex items-center gap-2">
           {ok ? <CheckCircle2 className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}

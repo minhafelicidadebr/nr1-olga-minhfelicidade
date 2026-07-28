@@ -26,6 +26,12 @@ export type MaturityInput = {
   controlsAdopted: number;
   controlsCatalog: number;
   docsGenerated: number;
+  /**
+   * Score 0–100 do eixo Ergonomia (Onda 15), vindo de `scoreErgonomics()`.
+   * Quando omitido, o eixo é reportado como 0 com hint de "não avaliado" —
+   * nunca mais um valor inventado. Ref.: NR-17 + Guia MTE 2026.
+   */
+  ergonomicsScore?: number | null;
 };
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
@@ -52,8 +58,11 @@ export function computeMaturity(i: MaturityInput): {
     (i.invitationsTotal > 0 ? 35 : 0) + (i.responsesTotal >= 5 ? 25 : 0) + engagementRate * 40,
   );
 
-  // E3 — Ergonomia AEP/AET (peso 0.13) — não coberto na base atual = gap conhecido
-  const ergonomia = 20;
+  // E3 — Ergonomia AEP/AET (peso 0.13) — data-driven via checklist NR-17 (Onda 15).
+  // Sem autoavaliação preenchida o eixo vale 0 (honestidade de dado), não um
+  // placeholder arbitrário como na versão anterior.
+  const ergoAvaliada = i.ergonomicsScore != null && !Number.isNaN(i.ergonomicsScore);
+  const ergonomia = ergoAvaliada ? clamp(i.ergonomicsScore as number) : 0;
 
   // E4 — Plano de ação com hierarquia de controle (peso 0.20)
   const doneRate = i.actionsTotal > 0 ? i.actionsDone / i.actionsTotal : 0;
@@ -88,7 +97,7 @@ export function computeMaturity(i: MaturityInput): {
       label: "Ergonomia AEP/AET",
       score: ergonomia,
       weight: 0.13,
-      hint: "Integração NR-17 (a implementar)",
+      hint: ergoAvaliada ? "Autoavaliação NR-17" : "Não avaliado — preencha o checklist NR-17",
     },
     {
       key: "plano_acao",

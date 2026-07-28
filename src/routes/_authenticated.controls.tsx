@@ -14,6 +14,15 @@ import {
   type ControlCategoryKey,
 } from "@/lib/controls";
 import {
+  ERGO_BLOCKS,
+  ERGO_ITEMS,
+  ergoLevelLabel,
+  parseErgoLabel,
+  scoreErgonomics,
+  toErgoLabel,
+  type ErgoItem,
+} from "@/lib/ergonomics";
+import {
   Check,
   Plus,
   ShieldCheck,
@@ -24,6 +33,7 @@ import {
   Loader2,
   ArrowRight,
   Trash2,
+  Activity,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/controls")({
@@ -117,7 +127,11 @@ function ControlsPage() {
     return map;
   }, [catalog.data]);
 
-  const customAdopted = (adopted.data ?? []).filter((c) => !c.control_key);
+  // Controles personalizados de verdade — os itens do checklist NR-17 usam a
+  // mesma tabela com prefixo reservado e são geridos na própria seção (Onda 15).
+  const customAdopted = (adopted.data ?? []).filter(
+    (c) => !c.control_key && parseErgoLabel(c.custom_label) === null,
+  );
 
   // Pending diff vs server
   const toAdd = useMemo(
@@ -390,6 +404,9 @@ function ControlsPage() {
             );
           })}
 
+          {/* Ergonomia NR-17 (Onda 15) */}
+          <ErgonomicsSection adopted={adopted.data ?? []} onSaved={invalidateAll} />
+
           {/* Custom controls */}
           <section className="overflow-hidden rounded-2xl border border-dashed border-primary/40 bg-gradient-to-br from-primary/5 to-card shadow-soft">
             <header className="border-b border-border px-5 py-4">
@@ -622,6 +639,301 @@ function DivergencePanel({
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  ErgonomicsSection — checklist NR-17 que alimenta o eixo Ergonomia (Onda 15) */
+/* -------------------------------------------------------------------------- */
+
+function ErgonomicsSection({ adopted, onSaved }: { adopted: OrgControl[]; onSaved: () => void }) {
+  const audit = useServerFn(recordAuditEvent);
+
+  // Chaves já persistidas no servidor (linhas org_controls com prefixo NR17:).
+  const serverKeys = useMemo(() => {
+    const s = new Set<string>();
+    for (const row of adopted) {
+      const key = parseErgoLabel(row.custom_label);
+      if (key) s.add(key);
+    }
+    return s;
+  }, [adopted]);
+
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  useEffect(() => setSelected(new Set(serverKeys)), [serverKeys]);
+
+  const [open, setOpen] = useState(false);
+
+  const toAdd = useMemo(
+    () => [...selected].filter((k) => !serverKeys.has(k)),
+    [selected, serverKeys],
+  );
+  const toRemove = useMemo(
+    () => [...serverKeys].filter((k) => !selected.has(k)),
+    [selected, serverKeys],
+  );
+  const dirty = toAdd.length + toRemove.length;
+
+  // Score projetado com a seleção atual (feedback imediato antes de salvar).
+  const preview = useMemo(() => scoreErgonomics(selected), [selected]);
+  const saved = useMemo(() => scoreErgonomics(serverKeys), [serverKeys]);
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("organization_id")
+        .eq("id", user!.id)
+        .maybeSingle();
+      if (!profile?.organization_id)
+        throw new Error("Sua conta não está vinculada a uma organização.");
+      const orgId = profile.organization_id as string;
+
+      if (toAdd.length) {
+        const rows = toAdd.map((key) => ({
+          organization_id: orgId,
+          custom_label: toErgoLabel(key),
+          custom_dimensions: [] as string[],
+          created_by: user!.id,
+        }));
+        const { error } = await supabase.from("org_controls").insert(rows);
+        if (error) throw error;
+      }
+      if (toRemove.length) {
+        const labels = toRemove.map(toErgoLabel);
+        const ids = adopted
+          .filter((r) => r.custom_label && labels.includes(r.custom_label))
+          .map((r) => r.id);
+        if (ids.length) {
+          const { error } = await supabase.from("org_controls").delete().in("id", ids);
+          if (error) throw error;
+        }
+      }
+    },
+    onSuccess: async () => {
+      onSaved();
+      try {
+        await audit({
+          data: {
+            event_type: "ergonomics.assessment_updated",
+            entity: "org_controls",
+            payload: { added: toAdd, removed: toRemove, score: preview.score },
+          },
+        });
+      } catch {
+        /* audit non-fatal */
+      }
+      toast.success(`Autoavaliação NR-17 salva · eixo Ergonomia em ${preview.score}%`);
+    },
+    onError: (e: Error) => toast.error(e.message ?? "Falha ao salvar"),
+  });
+
+  const toggle = (k: string) =>
+    setSelected((s) => {
+      const n = new Set(s);
+      if (n.has(k)) n.delete(k);
+      else n.add(k);
+      return n;
+    });
+
+  const blocks = Object.keys(ERGO_BLOCKS) as ErgoItem["block"][];
+
+  return (
+    <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-muted/40"
+      >
+        <div className="flex items-center gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+            <Activity className="h-4 w-4" />
+          </span>
+          <div>
+            <h2 className="font-display text-base font-semibold text-foreground">
+              Ergonomia AEP/AET — autoavaliação NR-17
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Alimenta o eixo Ergonomia do Índice de Maturidade NR-1
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="text-right">
+            <p className="font-display text-lg font-semibold text-foreground">{saved.score}%</p>
+            <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
+              {ergoLevelLabel(saved.score)}
+            </p>
+          </div>
+          <ChevronDown
+            className={`h-4 w-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
+          />
+        </div>
+      </button>
+
+      {open && (
+        <div className="border-t border-border">
+          {/* Aviso de escopo — evita overclaim */}
+          <div className="flex items-start gap-3 border-b border-border bg-warning/5 px-5 py-3">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
+            <p className="text-xs text-muted-foreground">
+              Esta é uma <strong className="text-foreground">autoavaliação de prontidão</strong>,
+              não uma AEP ou AET. A Avaliação Ergonômica Preliminar e a Análise Ergonômica do
+              Trabalho exigem profissional habilitado e observação direta do posto de trabalho
+              (NR-17 itens 17.3.2 e 17.3.3).
+            </p>
+          </div>
+
+          {/* Progresso + lacunas estruturantes */}
+          <div className="border-b border-border px-5 py-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                {preview.checkedCount}/{preview.totalCount} itens · peso {preview.checkedWeight}/
+                {preview.maxWeight}
+              </p>
+              <p className="font-display text-sm font-semibold text-foreground">
+                {preview.score}%
+                {dirty > 0 && (
+                  <span className="ml-2 text-[11px] font-normal text-warning">(não salvo)</span>
+                )}
+              </p>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-secondary">
+              <div
+                className={`h-full transition-all ${
+                  preview.score >= 68
+                    ? "bg-success"
+                    : preview.score >= 50
+                      ? "bg-primary"
+                      : preview.score >= 30
+                        ? "bg-warning"
+                        : "bg-destructive"
+                }`}
+                style={{ width: `${preview.score}%` }}
+              />
+            </div>
+            {preview.criticalGaps.length > 0 && (
+              <div className="mt-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3">
+                <p className="text-[11px] font-semibold uppercase tracking-widest text-destructive">
+                  Lacunas estruturantes ({preview.criticalGaps.length})
+                </p>
+                <ul className="mt-1.5 space-y-0.5">
+                  {preview.criticalGaps.map((g) => (
+                    <li key={g.key} className="text-xs text-muted-foreground">
+                      • {g.label}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          {/* Itens por bloco */}
+          <div className="divide-y divide-border">
+            {blocks.map((block) => {
+              const items = ERGO_ITEMS.filter((i) => i.block === block);
+              const blockScore = preview.byBlock.find((b) => b.block === block);
+              return (
+                <div key={block} className="px-5 py-4">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <div>
+                      <h3 className="font-display text-sm font-semibold text-foreground">
+                        {ERGO_BLOCKS[block].label}
+                      </h3>
+                      <p className="text-[11px] text-muted-foreground">{ERGO_BLOCKS[block].hint}</p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                      {blockScore?.checked ?? 0}/{blockScore?.total ?? 0}
+                    </span>
+                  </div>
+                  <ul className="mt-3 space-y-2">
+                    {items.map((item) => {
+                      const active = selected.has(item.key);
+                      const changed = active !== serverKeys.has(item.key);
+                      return (
+                        <li key={item.key}>
+                          <label
+                            className={`flex cursor-pointer items-start gap-3 rounded-xl p-2.5 transition hover:bg-muted/30 ${
+                              active ? "bg-primary/[0.03]" : ""
+                            }`}
+                          >
+                            <span
+                              className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border-2 transition ${
+                                active
+                                  ? "border-primary bg-primary text-primary-foreground"
+                                  : "border-border bg-background"
+                              }`}
+                            >
+                              {active && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                            </span>
+                            <input
+                              type="checkbox"
+                              className="sr-only"
+                              checked={active}
+                              onChange={() => toggle(item.key)}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-medium text-foreground">
+                                {item.label}
+                                {item.weight === 3 && (
+                                  <span className="ml-2 rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary">
+                                    estruturante
+                                  </span>
+                                )}
+                                {changed && (
+                                  <span className="ml-2 rounded-full bg-warning/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-warning">
+                                    {active ? "novo" : "remover"}
+                                  </span>
+                                )}
+                              </p>
+                              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                                {item.help}
+                              </p>
+                            </div>
+                          </label>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Ações da seção */}
+          <div className="flex items-center justify-between gap-3 border-t border-border bg-surface-1 px-5 py-3">
+            <p className="text-xs text-muted-foreground">
+              {dirty === 0
+                ? "Nenhuma alteração pendente nesta seção."
+                : `${dirty} alteração(ões) pendente(s)`}
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setSelected(new Set(serverKeys))}
+                disabled={dirty === 0 || save.isPending}
+                className="rounded-full border border-border bg-card px-4 py-1.5 text-xs font-medium text-foreground transition hover:bg-secondary disabled:opacity-40"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={() => save.mutate()}
+                disabled={dirty === 0 || save.isPending}
+                className="inline-flex items-center gap-1.5 rounded-full bg-gradient-primary px-5 py-1.5 text-xs font-semibold text-primary-foreground shadow-soft transition hover:opacity-95 disabled:opacity-50"
+              >
+                {save.isPending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Check className="h-3.5 w-3.5" />
+                )}
+                Salvar ergonomia ({dirty})
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
