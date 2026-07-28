@@ -117,6 +117,128 @@ export type Database = {
           },
         ]
       }
+      contextual_risk_reviews: {
+        Row: {
+          activity: string
+          control_effectiveness: Database["public"]["Enums"]["control_effectiveness"]
+          created_at: string
+          created_by: string | null
+          criteria_version: string
+          cycle_id: string | null
+          decision_notes: string
+          dimension: string
+          existing_controls: string
+          exposed_group: string
+          hazard_source: string
+          id: string
+          initial_risk: number | null
+          organization_id: string
+          potential_harm: string
+          proposed_probability: number | null
+          proposed_severity: number | null
+          qualitative: string
+          residual_probability: number | null
+          residual_risk: number | null
+          residual_severity: number | null
+          reviewed_at: string | null
+          reviewer_name: string | null
+          signal_score: number | null
+          status: Database["public"]["Enums"]["risk_review_status"]
+          unit_id: string | null
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          activity?: string
+          control_effectiveness?: Database["public"]["Enums"]["control_effectiveness"]
+          created_at?: string
+          created_by?: string | null
+          criteria_version?: string
+          cycle_id?: string | null
+          decision_notes?: string
+          dimension: string
+          existing_controls?: string
+          exposed_group?: string
+          hazard_source?: string
+          id?: string
+          initial_risk?: number | null
+          organization_id: string
+          potential_harm?: string
+          proposed_probability?: number | null
+          proposed_severity?: number | null
+          qualitative?: string
+          residual_probability?: number | null
+          residual_risk?: number | null
+          residual_severity?: number | null
+          reviewed_at?: string | null
+          reviewer_name?: string | null
+          signal_score?: number | null
+          status?: Database["public"]["Enums"]["risk_review_status"]
+          unit_id?: string | null
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          activity?: string
+          control_effectiveness?: Database["public"]["Enums"]["control_effectiveness"]
+          created_at?: string
+          created_by?: string | null
+          criteria_version?: string
+          cycle_id?: string | null
+          decision_notes?: string
+          dimension?: string
+          existing_controls?: string
+          exposed_group?: string
+          hazard_source?: string
+          id?: string
+          initial_risk?: number | null
+          organization_id?: string
+          potential_harm?: string
+          proposed_probability?: number | null
+          proposed_severity?: number | null
+          qualitative?: string
+          residual_probability?: number | null
+          residual_risk?: number | null
+          residual_severity?: number | null
+          reviewed_at?: string | null
+          reviewer_name?: string | null
+          signal_score?: number | null
+          status?: Database["public"]["Enums"]["risk_review_status"]
+          unit_id?: string | null
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contextual_risk_reviews_criteria_version_fkey"
+            columns: ["criteria_version"]
+            isOneToOne: false
+            referencedRelation: "risk_criteria_versions"
+            referencedColumns: ["version"]
+          },
+          {
+            foreignKeyName: "contextual_risk_reviews_cycle_id_fkey"
+            columns: ["cycle_id"]
+            isOneToOne: false
+            referencedRelation: "cycles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contextual_risk_reviews_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contextual_risk_reviews_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       control_catalog: {
         Row: {
           category: string
@@ -160,6 +282,7 @@ export type Database = {
           created_by: string | null
           id: string
           instrument: Database["public"]["Enums"]["cycle_instrument"]
+          instrument_version_id: string | null
           name: string
           opens_at: string | null
           organization_id: string
@@ -172,6 +295,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           instrument?: Database["public"]["Enums"]["cycle_instrument"]
+          instrument_version_id?: string | null
           name: string
           opens_at?: string | null
           organization_id: string
@@ -184,6 +308,7 @@ export type Database = {
           created_by?: string | null
           id?: string
           instrument?: Database["public"]["Enums"]["cycle_instrument"]
+          instrument_version_id?: string | null
           name?: string
           opens_at?: string | null
           organization_id?: string
@@ -191,6 +316,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "cycles_instrument_version_id_fkey"
+            columns: ["instrument_version_id"]
+            isOneToOne: false
+            referencedRelation: "instrument_versions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "cycles_organization_id_fkey"
             columns: ["organization_id"]
@@ -245,6 +377,70 @@ export type Database = {
         }
         Relationships: []
       }
+      ergonomic_assessments: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          linked_review_id: string | null
+          notes: string
+          organization_id: string
+          responsible_name: string | null
+          status: string
+          trigger_reason: string
+          unit_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          linked_review_id?: string | null
+          notes?: string
+          organization_id: string
+          responsible_name?: string | null
+          status?: string
+          trigger_reason?: string
+          unit_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          linked_review_id?: string | null
+          notes?: string
+          organization_id?: string
+          responsible_name?: string | null
+          status?: string
+          trigger_reason?: string
+          unit_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ergonomic_assessments_linked_review_id_fkey"
+            columns: ["linked_review_id"]
+            isOneToOne: false
+            referencedRelation: "contextual_risk_reviews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ergonomic_assessments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ergonomic_assessments_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       estrategia_messages: {
         Row: {
           content: string
@@ -278,6 +474,220 @@ export type Database = {
         }
         Relationships: []
       }
+      instrument_approvals: {
+        Row: {
+          approved_at: string
+          id: string
+          notes: string
+          reviewer: string
+          role: string
+          version_id: string
+        }
+        Insert: {
+          approved_at?: string
+          id?: string
+          notes?: string
+          reviewer: string
+          role: string
+          version_id: string
+        }
+        Update: {
+          approved_at?: string
+          id?: string
+          notes?: string
+          reviewer?: string
+          role?: string
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instrument_approvals_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "instrument_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      instrument_definitions: {
+        Row: {
+          code: string
+          created_at: string
+          description: string
+          id: string
+          name: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          description?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      instrument_dimensions: {
+        Row: {
+          help: string
+          id: string
+          key: string
+          label: string
+          polarity: Database["public"]["Enums"]["instrument_polarity"]
+          version_id: string
+        }
+        Insert: {
+          help?: string
+          id?: string
+          key: string
+          label: string
+          polarity: Database["public"]["Enums"]["instrument_polarity"]
+          version_id: string
+        }
+        Update: {
+          help?: string
+          id?: string
+          key?: string
+          label?: string
+          polarity?: Database["public"]["Enums"]["instrument_polarity"]
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instrument_dimensions_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "instrument_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      instrument_items: {
+        Row: {
+          dimension_key: string
+          id: string
+          item_id: string
+          reverse_scored: boolean
+          scale_id: string
+          text: string
+          version_id: string
+        }
+        Insert: {
+          dimension_key: string
+          id?: string
+          item_id: string
+          reverse_scored?: boolean
+          scale_id: string
+          text: string
+          version_id: string
+        }
+        Update: {
+          dimension_key?: string
+          id?: string
+          item_id?: string
+          reverse_scored?: boolean
+          scale_id?: string
+          text?: string
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instrument_items_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "instrument_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      instrument_scales: {
+        Row: {
+          id: string
+          name: string
+          points: Json
+          scale_id: string
+          type: string
+          version_id: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          points: Json
+          scale_id: string
+          type?: string
+          version_id: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          points?: Json
+          scale_id?: string
+          type?: string
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instrument_scales_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "instrument_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      instrument_versions: {
+        Row: {
+          approved_at: string | null
+          created_at: string
+          definition_id: string
+          id: string
+          license: Json
+          manifest: Json
+          release_hash: string | null
+          scoring: Json
+          status: Database["public"]["Enums"]["instrument_status"]
+          version: string
+        }
+        Insert: {
+          approved_at?: string | null
+          created_at?: string
+          definition_id: string
+          id?: string
+          license?: Json
+          manifest?: Json
+          release_hash?: string | null
+          scoring?: Json
+          status?: Database["public"]["Enums"]["instrument_status"]
+          version: string
+        }
+        Update: {
+          approved_at?: string | null
+          created_at?: string
+          definition_id?: string
+          id?: string
+          license?: Json
+          manifest?: Json
+          release_hash?: string | null
+          scoring?: Json
+          status?: Database["public"]["Enums"]["instrument_status"]
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instrument_versions_definition_id_fkey"
+            columns: ["definition_id"]
+            isOneToOne: false
+            referencedRelation: "instrument_definitions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invitations: {
         Row: {
           created_at: string
@@ -287,6 +697,8 @@ export type Database = {
           id: string
           max_uses: number
           organization_id: string
+          rl_count: number
+          rl_window_start: string | null
           token: string
           unit_id: string | null
           uses: number
@@ -299,6 +711,8 @@ export type Database = {
           id?: string
           max_uses?: number
           organization_id: string
+          rl_count?: number
+          rl_window_start?: string | null
           token?: string
           unit_id?: string | null
           uses?: number
@@ -311,6 +725,8 @@ export type Database = {
           id?: string
           max_uses?: number
           organization_id?: string
+          rl_count?: number
+          rl_window_start?: string | null
           token?: string
           unit_id?: string | null
           uses?: number
@@ -439,6 +855,53 @@ export type Database = {
         }
         Relationships: []
       }
+      membership_invites: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          created_by: string
+          email: string
+          expires_at: string
+          id: string
+          organization_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          token: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by: string
+          email: string
+          expires_at?: string
+          id?: string
+          organization_id: string
+          role?: Database["public"]["Enums"]["app_role"]
+          token?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          organization_id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "membership_invites_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_controls: {
         Row: {
           adopted_at: string
@@ -514,6 +977,54 @@ export type Database = {
         }
         Relationships: []
       }
+      plans: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          features: Json
+          limits: Json
+          monthly_price_cents: number
+          name: string
+        }
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          features?: Json
+          limits?: Json
+          monthly_price_cents?: number
+          name: string
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          features?: Json
+          limits?: Json
+          monthly_price_cents?: number
+          name?: string
+        }
+        Relationships: []
+      }
+      platform_admins: {
+        Row: {
+          created_at: string
+          note: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          note?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          note?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -560,7 +1071,6 @@ export type Database = {
           answers: Json
           cycle_id: string
           id: string
-          invitation_id: string | null
           submitted_at: string
           unit_id: string | null
         }
@@ -568,7 +1078,6 @@ export type Database = {
           answers: Json
           cycle_id: string
           id?: string
-          invitation_id?: string | null
           submitted_at?: string
           unit_id?: string | null
         }
@@ -576,7 +1085,6 @@ export type Database = {
           answers?: Json
           cycle_id?: string
           id?: string
-          invitation_id?: string | null
           submitted_at?: string
           unit_id?: string | null
         }
@@ -589,13 +1097,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "responses_invitation_id_fkey"
-            columns: ["invitation_id"]
-            isOneToOne: false
-            referencedRelation: "invitations"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "responses_unit_id_fkey"
             columns: ["unit_id"]
             isOneToOne: false
@@ -603,6 +1104,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      risk_criteria_versions: {
+        Row: {
+          active: boolean
+          bands: Json
+          created_at: string
+          description: string
+          id: string
+          version: string
+        }
+        Insert: {
+          active?: boolean
+          bands: Json
+          created_at?: string
+          description?: string
+          id?: string
+          version: string
+        }
+        Update: {
+          active?: boolean
+          bands?: Json
+          created_at?: string
+          description?: string
+          id?: string
+          version?: string
+        }
+        Relationships: []
       }
       risk_scores: {
         Row: {
@@ -694,6 +1222,96 @@ export type Database = {
         }
         Relationships: []
       }
+      subscription_events: {
+        Row: {
+          created_at: string
+          data: Json
+          event_type: string
+          id: string
+          organization_id: string
+          subscription_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          data?: Json
+          event_type: string
+          id?: string
+          organization_id: string
+          subscription_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          event_type?: string
+          id?: string
+          organization_id?: string
+          subscription_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscription_events_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscriptions: {
+        Row: {
+          created_at: string
+          current_period_end: string | null
+          current_period_start: string
+          id: string
+          organization_id: string
+          plan_code: string
+          status: Database["public"]["Enums"]["subscription_status"]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string
+          id?: string
+          organization_id: string
+          plan_code: string
+          status?: Database["public"]["Enums"]["subscription_status"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string
+          id?: string
+          organization_id?: string
+          plan_code?: string
+          status?: Database["public"]["Enums"]["subscription_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_plan_code_fkey"
+            columns: ["plan_code"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       units: {
         Row: {
           created_at: string
@@ -766,6 +1384,44 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_membership_invite: { Args: { _token: string }; Returns: undefined }
+      admin_list_leads: {
+        Args: { _limit?: number }
+        Returns: {
+          created_at: string
+          email: string
+          headcount: number
+          id: string
+          note: string
+          organization_name: string
+          plan_interest: string
+          sector: string
+          source: string
+        }[]
+      }
+      am_i_platform_admin: { Args: never; Returns: boolean }
+      append_audit_event: {
+        Args: {
+          _entity: string
+          _entity_id: string
+          _event_type: string
+          _payload?: Json
+        }
+        Returns: string
+      }
+      audit_hash_body: {
+        Args: {
+          _actor: string
+          _entity: string
+          _entity_id: string
+          _event_type: string
+          _org: string
+          _payload: Json
+          _prev: string
+          _ts: string
+        }
+        Returns: string
+      }
       compute_control_divergences: {
         Args: { _org?: string }
         Returns: {
@@ -780,6 +1436,15 @@ export type Database = {
         }[]
       }
       compute_cycle_risk: { Args: { _cycle_id: string }; Returns: number }
+      create_membership_invite: {
+        Args: {
+          _email: string
+          _expires_days?: number
+          _org_id: string
+          _role?: Database["public"]["Enums"]["app_role"]
+        }
+        Returns: string
+      }
       create_sst_organization: {
         Args: {
           _cnpj?: string
@@ -792,7 +1457,16 @@ export type Database = {
           invite_code: string
         }[]
       }
+      current_entitlements: { Args: never; Returns: Json }
       current_org: { Args: never; Returns: string }
+      cycle_response_counts: {
+        Args: never
+        Returns: {
+          cycle_id: string
+          n_responses: number
+        }[]
+      }
+      dashboard_response_count: { Args: never; Returns: number }
       find_org_by_invite_code: {
         Args: { _code: string }
         Returns: {
@@ -817,6 +1491,18 @@ export type Database = {
         }
         Returns: boolean
       }
+      instrument_version_approved: {
+        Args: { _version_id: string }
+        Returns: boolean
+      }
+      instrument_version_item_ids: {
+        Args: { _version_id: string }
+        Returns: string[]
+      }
+      instrument_version_status: {
+        Args: { _version_id: string }
+        Returns: Database["public"]["Enums"]["instrument_status"]
+      }
       invitation_lookup: {
         Args: { _token: string }
         Returns: {
@@ -824,18 +1510,31 @@ export type Database = {
           cycle_name: string
           expired: boolean
           instrument: Database["public"]["Enums"]["cycle_instrument"]
-          invitation_id: string
+          instrument_version_id: string
           organization_name: string
           unit_id: string
           unit_name: string
           uses_remaining: number
         }[]
       }
+      is_platform_admin: { Args: { _uid: string }; Returns: boolean }
       join_org_by_invite_code: {
         Args: { _code: string; _persona: string; _sector: string }
         Returns: string
       }
       kb_chunks_pending_embeddings: { Args: never; Returns: number }
+      list_membership_invites: {
+        Args: { _org_id: string }
+        Returns: {
+          accepted_at: string
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          token: string
+        }[]
+      }
       match_kb_chunks: {
         Args: { match_count?: number; query_embedding: string }
         Returns: {
@@ -855,6 +1554,10 @@ export type Database = {
           _org: string
         }
         Returns: number
+      }
+      provision_subscription: {
+        Args: { _org: string; _plan?: string }
+        Returns: string
       }
       search_kb_chunks_text: {
         Args: { match_count?: number; q: string }
@@ -884,9 +1587,11 @@ export type Database = {
         Args: { _answers: Json; _token: string }
         Returns: string
       }
+      verify_audit_chain: { Args: never; Returns: Json }
     }
     Enums: {
       app_role: "owner" | "admin" | "dpo" | "manager" | "viewer" | "respondent"
+      control_effectiveness: "none" | "low" | "medium" | "high"
       cycle_instrument:
         | "copsoq_short"
         | "copsoq_medium"
@@ -905,6 +1610,20 @@ export type Database = {
         | "pgr_metodologia"
         | "ata_cipa"
         | "controles_implantados"
+      instrument_polarity: "positive" | "negative"
+      instrument_status:
+        | "demo"
+        | "draft"
+        | "in_review"
+        | "production_approved"
+        | "retired"
+      risk_review_status: "draft" | "in_review" | "approved" | "rejected"
+      subscription_status:
+        | "trial"
+        | "active"
+        | "past_due"
+        | "paused"
+        | "canceled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1033,6 +1752,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["owner", "admin", "dpo", "manager", "viewer", "respondent"],
+      control_effectiveness: ["none", "low", "medium", "high"],
       cycle_instrument: [
         "copsoq_short",
         "copsoq_medium",
@@ -1052,6 +1772,22 @@ export const Constants = {
         "pgr_metodologia",
         "ata_cipa",
         "controles_implantados",
+      ],
+      instrument_polarity: ["positive", "negative"],
+      instrument_status: [
+        "demo",
+        "draft",
+        "in_review",
+        "production_approved",
+        "retired",
+      ],
+      risk_review_status: ["draft", "in_review", "approved", "rejected"],
+      subscription_status: [
+        "trial",
+        "active",
+        "past_due",
+        "paused",
+        "canceled",
       ],
     },
   },
