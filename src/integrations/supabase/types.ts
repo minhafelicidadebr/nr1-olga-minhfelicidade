@@ -278,6 +278,220 @@ export type Database = {
         }
         Relationships: []
       }
+      instrument_approvals: {
+        Row: {
+          approved_at: string
+          id: string
+          notes: string
+          reviewer: string
+          role: string
+          version_id: string
+        }
+        Insert: {
+          approved_at?: string
+          id?: string
+          notes?: string
+          reviewer: string
+          role: string
+          version_id: string
+        }
+        Update: {
+          approved_at?: string
+          id?: string
+          notes?: string
+          reviewer?: string
+          role?: string
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instrument_approvals_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "instrument_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      instrument_definitions: {
+        Row: {
+          code: string
+          created_at: string
+          description: string
+          id: string
+          name: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          description?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      instrument_dimensions: {
+        Row: {
+          help: string
+          id: string
+          key: string
+          label: string
+          polarity: Database["public"]["Enums"]["instrument_polarity"]
+          version_id: string
+        }
+        Insert: {
+          help?: string
+          id?: string
+          key: string
+          label: string
+          polarity: Database["public"]["Enums"]["instrument_polarity"]
+          version_id: string
+        }
+        Update: {
+          help?: string
+          id?: string
+          key?: string
+          label?: string
+          polarity?: Database["public"]["Enums"]["instrument_polarity"]
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instrument_dimensions_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "instrument_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      instrument_items: {
+        Row: {
+          dimension_key: string
+          id: string
+          item_id: string
+          reverse_scored: boolean
+          scale_id: string
+          text: string
+          version_id: string
+        }
+        Insert: {
+          dimension_key: string
+          id?: string
+          item_id: string
+          reverse_scored?: boolean
+          scale_id: string
+          text: string
+          version_id: string
+        }
+        Update: {
+          dimension_key?: string
+          id?: string
+          item_id?: string
+          reverse_scored?: boolean
+          scale_id?: string
+          text?: string
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instrument_items_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "instrument_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      instrument_scales: {
+        Row: {
+          id: string
+          name: string
+          points: Json
+          scale_id: string
+          type: string
+          version_id: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          points: Json
+          scale_id: string
+          type?: string
+          version_id: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          points?: Json
+          scale_id?: string
+          type?: string
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instrument_scales_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "instrument_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      instrument_versions: {
+        Row: {
+          approved_at: string | null
+          created_at: string
+          definition_id: string
+          id: string
+          license: Json
+          manifest: Json
+          release_hash: string | null
+          scoring: Json
+          status: Database["public"]["Enums"]["instrument_status"]
+          version: string
+        }
+        Insert: {
+          approved_at?: string | null
+          created_at?: string
+          definition_id: string
+          id?: string
+          license?: Json
+          manifest?: Json
+          release_hash?: string | null
+          scoring?: Json
+          status?: Database["public"]["Enums"]["instrument_status"]
+          version: string
+        }
+        Update: {
+          approved_at?: string | null
+          created_at?: string
+          definition_id?: string
+          id?: string
+          license?: Json
+          manifest?: Json
+          release_hash?: string | null
+          scoring?: Json
+          status?: Database["public"]["Enums"]["instrument_status"]
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instrument_versions_definition_id_fkey"
+            columns: ["definition_id"]
+            isOneToOne: false
+            referencedRelation: "instrument_definitions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invitations: {
         Row: {
           created_at: string
@@ -817,6 +1031,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      instrument_version_approved: {
+        Args: { _version_id: string }
+        Returns: boolean
+      }
       invitation_lookup: {
         Args: { _token: string }
         Returns: {
@@ -905,6 +1123,13 @@ export type Database = {
         | "pgr_metodologia"
         | "ata_cipa"
         | "controles_implantados"
+      instrument_polarity: "positive" | "negative"
+      instrument_status:
+        | "demo"
+        | "draft"
+        | "in_review"
+        | "production_approved"
+        | "retired"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1052,6 +1277,14 @@ export const Constants = {
         "pgr_metodologia",
         "ata_cipa",
         "controles_implantados",
+      ],
+      instrument_polarity: ["positive", "negative"],
+      instrument_status: [
+        "demo",
+        "draft",
+        "in_review",
+        "production_approved",
+        "retired",
       ],
     },
   },
