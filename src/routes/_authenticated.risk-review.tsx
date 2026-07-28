@@ -656,7 +656,7 @@ function ReviewCard({
         ...(nextStatus ? { status: nextStatus } : {}),
         ...(nextStatus === "approved" ? { version: review.version + 1 } : {}),
       };
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from("contextual_risk_reviews")
         .update(patch)
         .eq("id", review.id);
