@@ -6,7 +6,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { recordAuditEvent } from "@/lib/audit.functions";
 import { flags } from "@/lib/flags";
 import { SectionHeader, EmptyState, LoadingShimmer } from "@/components/ui/state";
-import { estimateMinutes, listInstrumentOptions } from "@/lib/instruments/display";
+import {
+  estimateMinutes,
+  instrumentShortLabel,
+  listInstrumentOptions,
+} from "@/lib/instruments/display";
 
 import {
   Search,
@@ -363,7 +367,7 @@ function AvaliacaoCard({
           </h3>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
             <span className="inline-flex items-center rounded bg-primary/10 px-2 py-0.5 font-semibold uppercase tracking-widest text-primary">
-              {labelInstrument(cycle.instrument)}
+              {instrumentShortLabel(cycle.instrument)}
             </span>
             <span className="font-mono text-muted-foreground">ID: {cycle.id.slice(0, 12)}</span>
           </div>
@@ -746,9 +750,6 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
   );
 }
 
-function labelInstrument(i: string) {
-  if (i === "copsoq_short") return "COPSOQ II — CURTA";
-  if (i === "copsoq_long") return "COPSOQ II — LONGA";
-  if (i === "srq20") return "SRQ-20 · OMS";
-  return "COPSOQ II — MÉDIA";
-}
+// `labelInstrument` local foi removido: caía em "COPSOQ II — MÉDIA" para
+// qualquer enum não previsto (inclusive `copsoq_iii_brasil`), rotulando errado.
+// A fonte única agora é `instrumentShortLabel` em `@/lib/instruments/display`.
