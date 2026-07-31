@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { recordAuditEvent } from "@/lib/audit.functions";
 import { flags } from "@/lib/flags";
 import { SectionHeader, EmptyState, LoadingShimmer } from "@/components/ui/state";
+import { estimateMinutes, listInstrumentOptions } from "@/lib/instruments/display";
 
 import {
   Search,
@@ -655,30 +656,56 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
           <span className="mb-1.5 block text-xs font-medium uppercase tracking-widest text-muted-foreground">
             Instrumento
           </span>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {(
-              [
-                { v: "copsoq_short", l: "COPSOQ Curto", h: "~10min · 41q" },
-                { v: "copsoq_medium", l: "COPSOQ Médio", h: "~18min · 76q" },
-                { v: "copsoq_long", l: "COPSOQ Longo", h: "~30min · 119q" },
-                { v: "srq20", l: "SRQ-20 · OMS", h: "~5min · saúde mental" },
-              ] as { v: Instrument; l: string; h: string }[]
-            ).map((opt) => (
-              <button
-                type="button"
-                key={opt.v}
-                onClick={() => setInstrument(opt.v)}
-                className={`rounded-xl border px-3 py-2 text-left text-xs font-medium transition ${
-                  instrument === opt.v
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border bg-background text-muted-foreground hover:border-primary/40"
-                }`}
-              >
-                <span className="block font-display text-sm">{opt.l}</span>
-                <span className="block text-[10px] opacity-80">{opt.h}</span>
-              </button>
-            ))}
+          {/* Opções derivadas do Instrument Registry — nunca de contagens
+              hardcoded. Antes esta lista prometia 41q/76q/119q, mas o
+              respondente sempre recebe o DEMO_INSTRUMENT enquanto o ciclo não
+              estiver vinculado a uma versão governada (ADR-0001). */}
+          <div className="grid gap-2 sm:grid-cols-2">
+            {listInstrumentOptions().map((opt) => {
+              const active = instrument === (opt.value as Instrument);
+              return (
+                <button
+                  type="button"
+                  key={opt.value}
+                  onClick={() => setInstrument(opt.value as Instrument)}
+                  className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                    active
+                      ? "border-primary bg-primary/10"
+                      : "border-border bg-background hover:border-primary/40"
+                  }`}
+                >
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`font-display text-sm font-semibold ${active ? "text-primary" : "text-foreground"}`}
+                    >
+                      {opt.label}
+                    </span>
+                    <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+                      {opt.effectiveItemCount} itens · ~{estimateMinutes(opt.effectiveItemCount)}min
+                    </span>
+                    {opt.nominalOnly && (
+                      <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-warning">
+                        rótulo nominal
+                      </span>
+                    )}
+                    {opt.status && (
+                      <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary">
+                        {opt.status}
+                      </span>
+                    )}
+                  </span>
+                  <span className="mt-1 block text-[10px] leading-relaxed text-muted-foreground">
+                    {opt.hint}
+                  </span>
+                </button>
+              );
+            })}
           </div>
+          <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
+            Nenhuma versão do COPSOQ está <code>production_approved</code> — falta licença e revisão
+            científica independente (ADR-0001). Até isso acontecer, todo ciclo COPSOQ renderiza o
+            instrumento de demonstração, independente do rótulo escolhido.
+          </p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <label className="block">

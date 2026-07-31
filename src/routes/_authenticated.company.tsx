@@ -2,7 +2,20 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Copy, Share2, Building2, Users, X, Check, Plus, Save, Sparkles, Trash2, MapPin } from "lucide-react";
+import {
+  Copy,
+  Share2,
+  Building2,
+  Users,
+  X,
+  Check,
+  Plus,
+  Save,
+  Sparkles,
+  Trash2,
+  MapPin,
+} from "lucide-react";
+import { estimateMinutes, listInstrumentOptions } from "@/lib/instruments/display";
 
 // Setores tradicionais comuns em empresas brasileiras — clique para adicionar.
 const SECTOR_PRESETS = [
@@ -51,36 +64,11 @@ type Org = {
   instrument: "copsoq_short" | "copsoq_medium" | "copsoq_long" | "copsoq_iii_brasil";
 };
 
-const INSTRUMENTS = [
-  {
-    id: "copsoq_short",
-    name: "COPSOQ II — Versão Curta",
-    q: "41 questões",
-    t: "~8min",
-    desc: "Triagem rápida em 26 dimensões. Ideal para diagnósticos iniciais e monitoramento contínuo.",
-  },
-  {
-    id: "copsoq_medium",
-    name: "COPSOQ II — Versão Média",
-    q: "76 questões",
-    t: "~18min",
-    desc: "Avaliação completa em 29 dimensões. Referência internacional para saúde ocupacional.",
-  },
-  {
-    id: "copsoq_long",
-    name: "COPSOQ II — Versão Longa",
-    q: "118 questões",
-    t: "~30min",
-    desc: "Avaliação aprofundada em 35 dimensões. Inclui stress somático, cognitivo e conflito família/trabalho.",
-  },
-  {
-    id: "copsoq_iii_brasil",
-    name: "COPSOQ III — Padrão Brasil",
-    q: "51 questões",
-    t: "~15min",
-    desc: "Versão adaptada e validada para empresas brasileiras com 20 dimensões (Bounassar, 2024).",
-  },
-] as const;
+// As opções e suas contagens vêm do Instrument Registry (ADR-0001), não de
+// literais aqui. A versão anterior desta lista prometia 41/76/118/51 questões,
+// mas o respondente sempre recebe o instrumento de demonstração enquanto
+// nenhuma versão estiver `production_approved` e vinculada ao ciclo.
+const INSTRUMENT_OPTIONS = listInstrumentOptions().filter((o) => o.value !== "srq20");
 
 function CompanyPage() {
   const search = Route.useSearch();
@@ -175,7 +163,7 @@ function CompanyPage() {
     if (navigator.share) {
       navigator
         .share({ title: "Código de convite Felicidade NR-1", text: code, url })
-        .catch(() => { });
+        .catch(() => {});
     } else {
       navigator.clipboard.writeText(url);
       setCopied(true);
@@ -406,19 +394,20 @@ function CompanyPage() {
           metodológica dos scores psicométricos.
         </p>
         <ul className="mt-4 space-y-3">
-          {INSTRUMENTS.map((opt) => {
-            const active = instrument === opt.id;
+          {INSTRUMENT_OPTIONS.map((opt) => {
+            const active = instrument === (opt.value as Org["instrument"]);
             return (
-              <li key={opt.id}>
+              <li key={opt.value}>
                 <button
                   type="button"
-                  onClick={() => setInstrument(opt.id)}
-                  className={`w-full rounded-2xl border p-4 text-left transition ${active
-                    ? "border-primary bg-primary/5 shadow-soft"
-                    : "border-border bg-background hover:border-primary/40"
-                    }`}
+                  onClick={() => setInstrument(opt.value as Org["instrument"])}
+                  className={`w-full rounded-2xl border p-4 text-left transition ${
+                    active
+                      ? "border-primary bg-primary/5 shadow-soft"
+                      : "border-border bg-background hover:border-primary/40"
+                  }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span
                         className={`grid h-5 w-5 place-items-center rounded-full border ${active ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}
@@ -426,19 +415,34 @@ function CompanyPage() {
                         {active ? "✓" : ""}
                       </span>
                       <p className="font-display text-sm font-semibold text-foreground">
-                        {opt.name}
+                        {opt.label}
                       </p>
+                      {opt.nominalOnly && (
+                        <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-warning">
+                          rótulo nominal
+                        </span>
+                      )}
+                      {opt.status && (
+                        <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary">
+                          {opt.status}
+                        </span>
+                      )}
                     </div>
                     <span className="text-[11px] text-muted-foreground">
-                      {opt.q} · {opt.t}
+                      {opt.effectiveItemCount} itens · ~{estimateMinutes(opt.effectiveItemCount)}min
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">{opt.desc}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{opt.hint}</p>
                 </button>
               </li>
             );
           })}
         </ul>
+        <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+          As contagens acima refletem o que o trabalhador realmente responde hoje. Nenhuma versão do
+          COPSOQ está <code>production_approved</code> — depende de licença e revisão científica
+          independente (ADR-0001).
+        </p>
       </section>
 
       <div className="sticky bottom-4 mt-6 flex items-center justify-end gap-3 rounded-2xl border border-border bg-card/95 p-4 shadow-elegant backdrop-blur">
@@ -549,24 +553,25 @@ function UnitsSection({ orgId }: { orgId: string | null }) {
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <MapPin className="h-4 w-4 text-primary" />
-          <h2 className="font-display font-semibold text-foreground">
-            Unidades (Recortes)
-          </h2>
+          <h2 className="font-display font-semibold text-foreground">Unidades (Recortes)</h2>
         </div>
         <span className="text-xs text-muted-foreground">
           {units?.length ?? 0} unidade(s) · {totalHc.toLocaleString("pt-BR")} colaboradores
         </span>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        Cada unidade é um recorte para o heatmap e a análise por grupo. O k-anonimato (≥ 5 respondentes)
-        é preservado automaticamente por recorte.
+        Cada unidade é um recorte para o heatmap e a análise por grupo. O k-anonimato (≥ 5
+        respondentes) é preservado automaticamente por recorte.
       </p>
 
       {/* List */}
       {isLoading ? (
         <div className="mt-4 space-y-2">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-12 animate-pulse rounded-xl border border-border bg-background" />
+            <div
+              key={i}
+              className="h-12 animate-pulse rounded-xl border border-border bg-background"
+            />
           ))}
         </div>
       ) : (units ?? []).length === 0 ? (
@@ -586,7 +591,11 @@ function UnitsSection({ orgId }: { orgId: string | null }) {
               <button
                 type="button"
                 onClick={() => {
-                  if (confirm(`Remover unidade "${u.name}"? Dados de risco vinculados serão mantidos, mas sem rótulo de unidade.`)) {
+                  if (
+                    confirm(
+                      `Remover unidade "${u.name}"? Dados de risco vinculados serão mantidos, mas sem rótulo de unidade.`,
+                    )
+                  ) {
                     removeUnit.mutate(u.id);
                   }
                 }}
@@ -611,7 +620,10 @@ function UnitsSection({ orgId }: { orgId: string | null }) {
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") { e.preventDefault(); addUnit.mutate(); }
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addUnit.mutate();
+              }
             }}
             placeholder="Ex.: Matriz São Paulo, Filial Campinas…"
             className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/30"
@@ -640,9 +652,7 @@ function UnitsSection({ orgId }: { orgId: string | null }) {
         </button>
       </div>
       {addUnit.isError && (
-        <p className="mt-2 text-xs text-destructive">
-          {(addUnit.error as Error).message}
-        </p>
+        <p className="mt-2 text-xs text-destructive">{(addUnit.error as Error).message}</p>
       )}
     </section>
   );
