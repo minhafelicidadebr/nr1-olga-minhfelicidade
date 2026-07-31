@@ -18,6 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SectionHeader, KpiCard, EmptyState, LoadingShimmer } from "@/components/ui/state";
 import { computeMaturity, radarPath, type MaturityAxis } from "@/lib/maturity";
 import { parseErgoLabel, scoreErgonomics } from "@/lib/ergonomics";
+import { instrumentShortLabel } from "@/lib/instruments/display";
 import { getBenchmark, listAuditEvents, verifyAuditChain } from "@/lib/audit.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -484,7 +485,7 @@ function DashboardPage() {
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-foreground">{c.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {labelInstrument(c.instrument)} ·{" "}
+                      {instrumentShortLabel(c.instrument)} ·{" "}
                       {c.opens_at
                         ? new Date(c.opens_at).toLocaleDateString("pt-BR")
                         : "data a definir"}
@@ -584,13 +585,8 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-function labelInstrument(i: string) {
-  return i === "copsoq_short"
-    ? "COPSOQ II curto"
-    : i === "copsoq_long"
-      ? "COPSOQ II longo"
-      : "COPSOQ II médio";
-}
+// `labelInstrument` local foi removido: rotulava `srq20` e `copsoq_iii_brasil`
+// como "COPSOQ II médio". A fonte única agora é `instrumentShortLabel`.
 
 function formatShortDate(iso: string) {
   return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });

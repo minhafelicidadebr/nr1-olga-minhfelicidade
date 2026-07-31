@@ -287,10 +287,11 @@ function ExecutivePage() {
               }
             }}
             disabled={cycles.length < 2}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition disabled:opacity-40 ${compareMode
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-border text-foreground hover:border-primary/40 hover:bg-surface-1"
-              }`}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition disabled:opacity-40 ${
+              compareMode
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border text-foreground hover:border-primary/40 hover:bg-surface-1"
+            }`}
             title={cycles.length < 2 ? "Precisa de 2+ ciclos" : "Comparar dois ciclos"}
           >
             <GitCompare className="h-3.5 w-3.5" />
@@ -315,10 +316,10 @@ function ExecutivePage() {
           delta={
             prevKpis
               ? {
-                value: kpis.avgRisk - prevKpis.avgRisk,
-                label: `${Math.abs(kpis.avgRisk - prevKpis.avgRisk).toFixed(1)} vs anterior`,
-                inverted: true,
-              }
+                  value: kpis.avgRisk - prevKpis.avgRisk,
+                  label: `${Math.abs(kpis.avgRisk - prevKpis.avgRisk).toFixed(1)} vs anterior`,
+                  inverted: true,
+                }
               : null
           }
         />
@@ -330,10 +331,10 @@ function ExecutivePage() {
           delta={
             prevKpis
               ? {
-                value: kpis.avgMean - prevKpis.avgMean,
-                label: `${Math.abs(kpis.avgMean - prevKpis.avgMean).toFixed(0)} vs anterior`,
-                inverted: true,
-              }
+                  value: kpis.avgMean - prevKpis.avgMean,
+                  label: `${Math.abs(kpis.avgMean - prevKpis.avgMean).toFixed(0)} vs anterior`,
+                  inverted: true,
+                }
               : null
           }
         />
@@ -345,10 +346,10 @@ function ExecutivePage() {
           delta={
             prevKpis
               ? {
-                value: kpis.critical - prevKpis.critical,
-                label: `${Math.abs(kpis.critical - prevKpis.critical)} vs anterior`,
-                inverted: true,
-              }
+                  value: kpis.critical - prevKpis.critical,
+                  label: `${Math.abs(kpis.critical - prevKpis.critical)} vs anterior`,
+                  inverted: true,
+                }
               : null
           }
         />
@@ -360,10 +361,10 @@ function ExecutivePage() {
           delta={
             prevKpis
               ? {
-                value: kpis.coverage - prevKpis.coverage,
-                label: `${Math.abs(kpis.coverage - prevKpis.coverage)} vs anterior`,
-                inverted: false,
-              }
+                  value: kpis.coverage - prevKpis.coverage,
+                  label: `${Math.abs(kpis.coverage - prevKpis.coverage)} vs anterior`,
+                  inverted: false,
+                }
               : null
           }
         />
@@ -480,12 +481,13 @@ function ExecutivePage() {
                             {r.after.toFixed(0)}
                           </td>
                           <td
-                            className={`px-4 py-2.5 text-center font-display font-semibold ${isBetter
-                              ? "text-emerald-600"
-                              : isWorse
-                                ? "text-rose-600"
-                                : "text-muted-foreground"
-                              }`}
+                            className={`px-4 py-2.5 text-center font-display font-semibold ${
+                              isBetter
+                                ? "text-emerald-600"
+                                : isWorse
+                                  ? "text-rose-600"
+                                  : "text-muted-foreground"
+                            }`}
                           >
                             {r.delta > 0 ? "+" : ""}
                             {r.delta.toFixed(1)}
@@ -499,12 +501,13 @@ function ExecutivePage() {
                                 />
                               </div>
                               <span
-                                className={`text-[11px] font-semibold ${isBetter
-                                  ? "text-emerald-600"
-                                  : isWorse
-                                    ? "text-rose-600"
-                                    : "text-muted-foreground"
-                                  }`}
+                                className={`text-[11px] font-semibold ${
+                                  isBetter
+                                    ? "text-emerald-600"
+                                    : isWorse
+                                      ? "text-rose-600"
+                                      : "text-muted-foreground"
+                                }`}
                               >
                                 {isBetter ? "Melhorou" : isWorse ? "Piorou" : "Estável"}
                               </span>
@@ -569,8 +572,9 @@ function ExecutivePage() {
                     <th key={d} className="px-1 py-1 align-bottom">
                       <button
                         onClick={() => setDrillDimension(drillDimension === d ? null : d)}
-                        className={`block w-full -rotate-45 origin-bottom-left whitespace-nowrap text-left text-[10px] font-medium transition hover:text-primary ${drillDimension === d ? "text-primary" : "text-muted-foreground"
-                          }`}
+                        className={`block w-full -rotate-45 origin-bottom-left whitespace-nowrap text-left text-[10px] font-medium transition hover:text-primary ${
+                          drillDimension === d ? "text-primary" : "text-muted-foreground"
+                        }`}
                       >
                         {prettyDim(d)}
                       </button>
@@ -728,8 +732,9 @@ function HeatCell({
     <button
       type="button"
       onClick={onClick}
-      className={`grid h-10 w-14 cursor-pointer place-items-center rounded text-[10px] font-semibold transition hover:scale-105 hover:ring-2 hover:ring-primary/40 ${active ? "ring-2 ring-primary ring-offset-1 ring-offset-card" : ""
-        }`}
+      className={`grid h-10 w-14 cursor-pointer place-items-center rounded text-[10px] font-semibold transition hover:scale-105 hover:ring-2 hover:ring-primary/40 ${
+        active ? "ring-2 ring-primary ring-offset-1 ring-offset-card" : ""
+      }`}
       style={{ background: bg, color: v >= 50 ? "white" : "var(--foreground)" }}
       title={`${prettyDim(cell.dimension)} · score ${v.toFixed(0)} · risco ${cell.risk_level} · n=${cell.n_responses} · Clique para drill-down`}
     >

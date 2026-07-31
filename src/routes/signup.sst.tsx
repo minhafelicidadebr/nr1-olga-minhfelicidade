@@ -25,46 +25,30 @@ import {
   clearPendingProvision,
 } from "@/lib/signup";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  estimateMinutes,
+  listInstrumentOptions,
+  type CycleInstrument,
+  type InstrumentDisplay,
+} from "@/lib/instruments/display";
 
 export const Route = createFileRoute("/signup/sst")({
   head: () => ({ meta: [{ title: "Cadastro de Profissional de SST · Felicidade NR-1" }] }),
   component: SignupSST,
 });
 
-type Inst = "copsoq_short" | "copsoq_medium" | "copsoq_long" | "copsoq_iii_brasil";
+/** O signup de SST não oferece SRQ-20 (é ciclo adicional, pós-setup). */
+type Inst = Exclude<CycleInstrument, "srq20">;
 
-const INSTRUMENTS: { id: Inst; name: string; q: string; t: string; desc: string; rec?: boolean }[] =
-  [
-    {
-      id: "copsoq_short",
-      name: "Curto (demo)",
-      q: "demo",
-      t: "~6min",
-      desc: "Demonstração com 16 dimensões-rótulo e dados sintéticos. Instrumento validado em preparação (Onda 1).",
-      rec: true,
-    },
-    {
-      id: "copsoq_medium",
-      name: "Médio (roadmap)",
-      q: "roadmap",
-      t: "—",
-      desc: "Versão completa governada pelo Instrument Registry. Ainda não disponível.",
-    },
-    {
-      id: "copsoq_long",
-      name: "Longo (roadmap)",
-      q: "roadmap",
-      t: "—",
-      desc: "Versão aprofundada governada pelo Instrument Registry. Ainda não disponível.",
-    },
-    {
-      id: "copsoq_iii_brasil",
-      name: "Brasil (roadmap)",
-      q: "roadmap",
-      t: "—",
-      desc: "Adaptação brasileira sob validação. Ainda não disponível.",
-    },
-  ];
+// Fonte única: o Instrument Registry. Antes esta lista era hardcoded aqui —
+// a terceira cópia divergente de rótulos de instrumento no produto. Ver
+// `src/lib/instruments/display.ts` e ADR-0001.
+const INSTRUMENTS = listInstrumentOptions().filter((o) => o.value !== "srq20") as Array<
+  InstrumentDisplay & { value: Inst }
+>;
+
+/** Sugestão de partida: a opção que hoje é de fato utilizável na demonstração. */
+const RECOMMENDED: Inst = "copsoq_short";
 
 const SECTORS = [
   "Tecnologia",
@@ -240,7 +224,7 @@ function SignupSST() {
     }
   }
 
-  const selectedInstrument = INSTRUMENTS.find((i) => i.id === instrument)!;
+  const selectedInstrument = INSTRUMENTS.find((i) => i.value === instrument)!;
 
   return (
     <SignupShell
@@ -382,44 +366,57 @@ function SignupSST() {
             </div>
             <ul className="space-y-2">
               {INSTRUMENTS.map((opt) => {
-                const active = instrument === opt.id;
+                const active = instrument === opt.value;
                 return (
-                  <li key={opt.id}>
+                  <li key={opt.value}>
                     <button
                       type="button"
-                      onClick={() => setInstrument(opt.id)}
+                      onClick={() => setInstrument(opt.value)}
                       className={`w-full rounded-2xl border p-4 text-left transition ${
                         active
                           ? "border-primary bg-primary/5 shadow-soft"
                           : "border-border bg-card hover:border-primary/40"
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span
                             className={`grid h-5 w-5 place-items-center rounded-full border ${active ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}
                           >
                             {active ? "✓" : ""}
                           </span>
                           <p className="font-display text-sm font-semibold text-foreground">
-                            {opt.name}
+                            {opt.label}
                           </p>
-                          {opt.rec && (
+                          {opt.value === RECOMMENDED && (
                             <span className="rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
                               Recomendado
                             </span>
                           )}
+                          {opt.nominalOnly && (
+                            <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-semibold text-warning">
+                              rótulo nominal
+                            </span>
+                          )}
                         </div>
-                        <span className="text-[11px] text-muted-foreground">
-                          {opt.q} · {opt.t}
+                        <span className="whitespace-nowrap text-[11px] text-muted-foreground">
+                          {opt.effectiveItemCount} itens · ~
+                          {estimateMinutes(opt.effectiveItemCount)}min
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-muted-foreground">{opt.desc}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                        {opt.hint}
+                      </p>
                     </button>
                   </li>
                 );
               })}
             </ul>
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
+              As contagens vêm do Instrument Registry, não de rótulos fixos nesta tela. Enquanto
+              nenhuma versão do COPSOQ estiver <code>production_approved</code>, qualquer escolha
+              renderiza o instrumento de demonstração (ADR-0001).
+            </p>
             <div className="rounded-2xl border border-primary/30 bg-primary/5 p-3 text-xs text-foreground">
               💡 Você poderá adicionar <strong>SRQ-20</strong> (saúde mental) e{" "}
               <strong>controles psicossociais</strong> após o setup — em ciclos adicionais.
@@ -466,7 +463,11 @@ function SignupSST() {
                 <div className="flex justify-between gap-2">
                   <dt className="text-muted-foreground">Instrumento</dt>
                   <dd className="text-right font-medium text-foreground">
-                    {selectedInstrument.name}
+                    {selectedInstrument.label}
+                    <span className="block text-[10px] font-normal text-muted-foreground">
+                      {selectedInstrument.effectiveItemCount} itens serão respondidos
+                      {selectedInstrument.nominalOnly ? " (demonstração)" : ""}
+                    </span>
                   </dd>
                 </div>
               </dl>

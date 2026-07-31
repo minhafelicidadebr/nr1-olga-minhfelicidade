@@ -34,61 +34,61 @@ const CATALOG: {
   desc: string;
   group: "Diagnóstico" | "Plano & Auditoria" | "Compliance & Comunicação";
 }[] = [
-    {
-      kind: "drps",
-      group: "Diagnóstico",
-      title: "DRPS",
-      desc: "Diagnóstico de Riscos Psicossociais com matriz AIHA 5×5 e k-anonimato (n≥5).",
-    },
-    {
-      kind: "controles_implantados",
-      group: "Diagnóstico",
-      title: "Controles Implantados",
-      desc: "Inventário de controles psicossociais existentes (ISO 45003 §8.1.2).",
-    },
-    {
-      kind: "evolucao",
-      group: "Diagnóstico",
-      title: "Relatório de Evolução",
-      desc: "Comparativo entre ciclos com deltas por dimensão — prova de ROI para board/renovação.",
-    },
-    {
-      kind: "plano_acao",
-      group: "Plano & Auditoria",
-      title: "Plano de Ação NR-1",
-      desc: "Hierarquia de controles ISO 45003 com responsáveis e prazos.",
-    },
-    {
-      kind: "ra_nr1",
-      group: "Plano & Auditoria",
-      title: "RA-NR1",
-      desc: "Relatório de Análise consolidado para PGR e auditoria do MTE.",
-    },
-    {
-      kind: "ata_cipa",
-      group: "Plano & Auditoria",
-      title: "ATA CIPA(A)",
-      desc: "Registro de reunião com deliberações e plano aprovado pela CIPA.",
-    },
-    {
-      kind: "tcle",
-      group: "Compliance & Comunicação",
-      title: "TCLE COPSOQ",
-      desc: "Termo de Consentimento Livre e Esclarecido (LGPD + CNS 466/2012).",
-    },
-    {
-      kind: "comunicado_trab",
-      group: "Compliance & Comunicação",
-      title: "Comunicado aos Trabalhadores",
-      desc: "Informação dos riscos aos colaboradores (NR-1 §1.5.7.4).",
-    },
-    {
-      kind: "pgr_metodologia",
-      group: "Compliance & Comunicação",
-      title: "Texto-Modelo PGR",
-      desc: "Metodologia e representatividade prontos para colar no PGR.",
-    },
-  ];
+  {
+    kind: "drps",
+    group: "Diagnóstico",
+    title: "DRPS",
+    desc: "Diagnóstico de Riscos Psicossociais com matriz AIHA 5×5 e k-anonimato (n≥5).",
+  },
+  {
+    kind: "controles_implantados",
+    group: "Diagnóstico",
+    title: "Controles Implantados",
+    desc: "Inventário de controles psicossociais existentes (ISO 45003 §8.1.2).",
+  },
+  {
+    kind: "evolucao",
+    group: "Diagnóstico",
+    title: "Relatório de Evolução",
+    desc: "Comparativo entre ciclos com deltas por dimensão — prova de ROI para board/renovação.",
+  },
+  {
+    kind: "plano_acao",
+    group: "Plano & Auditoria",
+    title: "Plano de Ação NR-1",
+    desc: "Hierarquia de controles ISO 45003 com responsáveis e prazos.",
+  },
+  {
+    kind: "ra_nr1",
+    group: "Plano & Auditoria",
+    title: "RA-NR1",
+    desc: "Relatório de Análise consolidado para PGR e auditoria do MTE.",
+  },
+  {
+    kind: "ata_cipa",
+    group: "Plano & Auditoria",
+    title: "ATA CIPA(A)",
+    desc: "Registro de reunião com deliberações e plano aprovado pela CIPA.",
+  },
+  {
+    kind: "tcle",
+    group: "Compliance & Comunicação",
+    title: "TCLE COPSOQ",
+    desc: "Termo de Consentimento Livre e Esclarecido (LGPD + CNS 466/2012).",
+  },
+  {
+    kind: "comunicado_trab",
+    group: "Compliance & Comunicação",
+    title: "Comunicado aos Trabalhadores",
+    desc: "Informação dos riscos aos colaboradores (NR-1 §1.5.7.4).",
+  },
+  {
+    kind: "pgr_metodologia",
+    group: "Compliance & Comunicação",
+    title: "Texto-Modelo PGR",
+    desc: "Metodologia e representatividade prontos para colar no PGR.",
+  },
+];
 
 function fmtBytes(b: number) {
   return b > 1024 * 1024

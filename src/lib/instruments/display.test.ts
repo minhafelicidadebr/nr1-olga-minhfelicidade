@@ -164,4 +164,21 @@ describe("listInstrumentOptions / instrumentShortLabel", () => {
     expect(instrumentShortLabel("copsoq_short")).toMatch(/COPSOQ/);
     expect(instrumentShortLabel("valor_estranho")).toBe("valor_estranho");
   });
+
+  it("cada valor do enum tem um rótulo distinto", () => {
+    // As funções locais que este módulo substituiu usavam `else → médio`, então
+    // `srq20` e `copsoq_iii_brasil` apareciam rotulados como "COPSOQ II médio".
+    const labels = CYCLE_INSTRUMENTS.map((v) => instrumentShortLabel(v));
+    expect(new Set(labels).size).toBe(CYCLE_INSTRUMENTS.length);
+  });
+
+  it("srq20 nunca é rotulado como COPSOQ", () => {
+    expect(instrumentShortLabel("srq20")).not.toMatch(/COPSOQ/i);
+    expect(instrumentShortLabel("srq20")).toMatch(/SRQ-20/);
+  });
+
+  it("copsoq_iii_brasil não é confundido com a versão média", () => {
+    expect(instrumentShortLabel("copsoq_iii_brasil")).not.toMatch(/m[ée]di/i);
+    expect(instrumentShortLabel("copsoq_iii_brasil")).toMatch(/III/);
+  });
 });
