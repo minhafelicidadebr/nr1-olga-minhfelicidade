@@ -60,9 +60,8 @@ function PricingPage() {
           return (
             <div
               key={plan.code}
-              className={`flex flex-col rounded-2xl border p-6 ${
-                highlighted ? "border-primary shadow-lg ring-1 ring-primary/20" : "border-border"
-              }`}
+              className={`flex flex-col rounded-2xl border p-6 ${highlighted ? "border-primary shadow-lg ring-1 ring-primary/20" : "border-border"
+                }`}
             >
               {highlighted && (
                 <span className="mb-2 inline-block w-fit rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
@@ -109,11 +108,10 @@ function PricingPage() {
                 )}&body=${encodeURIComponent(
                   `Olá! Tenho interesse no plano ${plan.name}. Minha organização é: `,
                 )}`}
-                className={`mt-6 rounded-lg px-4 py-2 text-center text-sm font-semibold transition ${
-                  highlighted
+                className={`mt-6 rounded-lg px-4 py-2 text-center text-sm font-semibold transition ${highlighted
                     ? "bg-primary text-primary-foreground hover:opacity-90"
                     : "border border-border text-foreground hover:bg-muted"
-                }`}
+                  }`}
               >
                 {code === "trial" ? "Testar demonstração" : "Solicitar acesso"}
               </a>
@@ -131,7 +129,7 @@ function PricingPage() {
           (instrumento licenciado, revisão científica e integração de cobrança). Deixe seu interesse
           e avisamos assim que abrir.
         </p>
-        <WaitlistForm />
+        <WaitlistForm planInterest="waitlist_geral" source="pricing_page" />
       </section>
 
       <div className="mt-10 flex gap-4 text-sm">

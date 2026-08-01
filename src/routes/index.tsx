@@ -35,7 +35,7 @@ const navLinks = [
   { href: "#plataforma", label: "Plataforma" },
   { href: "#crise", label: "Painel da crise" },
   { href: "#calculadora", label: "Calculadora" },
-  { href: "#metodologia", label: "Metodologia" },
+  { href: "/como-funciona", label: "Metodologia" },
   { href: "#estrategia", label: "Sra. EstratégIA" },
   { href: "/pricing", label: "Planos" },
   { href: "/services", label: "Serviços" },

@@ -18,7 +18,18 @@
 
 ## Onda 1 — Promoção comercial real
 
-Status: NÃO INICIADA
+| # | Tarefa | Status |
+|---|---|---|
+| 1 | Catálogo canônico de serviços (A1–A3, B1–B4) | ✅ |
+| 2 | WaitlistForm: planInterest + serviceInterest + source ao backend | ✅ |
+| 3 | Landing CTA com formulário (substitui mailto) | ✅ |
+| 4 | Pricing page passa planInterest ao WaitlistForm | ✅ |
+| 5 | Página /services reescrita sobre catálogo canônico | ✅ |
+| 6 | Página /como-funciona (metodologia pública) | ⏳ |
+| 7 | Funil: org states (lead → contracted → entitled) | ⏳ |
+| 8 | Contrato e cobrança: proposta versionada | ⏳ |
+| 9 | Typecheck + lint + test + build | ✅ parcial |
+| 10 | Commit e merge | ⏳ |
 
 ## Onda 2 — Readiness e planejamento do GRO
 
