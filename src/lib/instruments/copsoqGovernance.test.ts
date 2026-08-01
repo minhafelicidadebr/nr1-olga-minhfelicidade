@@ -15,6 +15,8 @@ import {
 import { DEMO_INSTRUMENT } from "./demo-instrument";
 import { computeReleaseHash } from "./releaseHash";
 import type { Approval, InstrumentManifest } from "./types";
+import { COPSOQ2_CURTO_PT } from "./copsoq2-curto-pt";
+import { COPSOQ2_MEDIO_PT } from "./copsoq2-medio-pt";
 
 /**
  * Manifesto sintético mínimo com `code` no padrão "copsoq_ii_*", usado
@@ -43,8 +45,20 @@ describe("isCopsoqIIManifest", () => {
     expect(isCopsoqIIManifest(buildCopsoqIIManifest())).toBe(true);
   });
 
+  it("identifica manifestos reais com prefixo copsoq2_ (bug P0-2 corrigido)", () => {
+    const curto = buildCopsoqIIManifest({ code: "copsoq2_curto_pt_v1" });
+    const medio = buildCopsoqIIManifest({ code: "copsoq2_medio_pt_v1" });
+    expect(isCopsoqIIManifest(curto)).toBe(true);
+    expect(isCopsoqIIManifest(medio)).toBe(true);
+  });
+
   it("não identifica o DEMO_INSTRUMENT como COPSOQ II", () => {
     expect(isCopsoqIIManifest(DEMO_INSTRUMENT)).toBe(false);
+  });
+
+  it("reconhece os manifestos reais do Registry (guarda contra regressão P0-2)", () => {
+    expect(isCopsoqIIManifest(COPSOQ2_CURTO_PT)).toBe(true);
+    expect(isCopsoqIIManifest(COPSOQ2_MEDIO_PT)).toBe(true);
   });
 });
 

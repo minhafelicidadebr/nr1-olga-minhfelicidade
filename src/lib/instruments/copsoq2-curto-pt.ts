@@ -425,15 +425,17 @@ export const COPSOQ2_CURTO_PT: InstrumentManifest = {
   version: "1.0.0",
   status: "in_review",
   license: {
-    name: "COPSOQ II — Versão Portuguesa (licença de uso comercial)",
-    holder: "Instituto Felicidade Para Todos / PulsoLab NR-1",
+    name: "COPSOQ II — Versão Portuguesa (licença NÃO VERIFICADA — pendente recibo jurídico)",
+    holder:
+      "NRCWE / Universidade de Aveiro (uso reivindicado por Instituto Felicidade Para Todos, ainda sem recibo)",
     source:
       "COPSOQ-Manual Portugal 2013 — Carlos Fernandes da Silva, Universidade de Aveiro. " +
       "Versão original: Kristensen, T. et al., 2000. PTDC/SAU-ESA/66163/2006.",
     url: "https://www.copsoq-network.org/",
     adaptationNotes:
       "Adaptação PT-BR a partir da versão portuguesa validada. " +
-      "Escala normalizada 0-100 (original 1-5). Itens transcritos fielmente do manual oficial.",
+      "Escala normalizada 0-100 (original 1-5). Itens transcritos fielmente do manual oficial. " +
+      "STATUS: licença unverified — falta documento de autorização formal do NRCWE ou da Universidade de Aveiro.",
   },
   scales: [SCALE_FREQ, SCALE_INTENS, SCALE_SAUDE],
   dimensions: DIMS.map(([key, label, polarity]) => ({

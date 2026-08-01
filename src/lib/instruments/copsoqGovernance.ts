@@ -55,12 +55,19 @@ export class GovernanceViolation extends Error {
 }
 
 /**
- * Detecta se um manifesto é um COPSOQ_II_Manifest pela convenção de `code`
- * (prefixo "copsoq_ii_"). Convenção simples e explícita, testável, sem
- * heurística ambígua. Ref.: Requirement 1.1.
+ * Detecta se um manifesto é um COPSOQ II Manifest.
+ *
+ * Convenção: identifica tanto pelo prefixo legado `copsoq_ii_` (usado em
+ * testes e documentação do spec original) quanto pelo prefixo real dos
+ * manifestos registrados: `copsoq2_` (ex.: `copsoq2_curto_pt_v1`,
+ * `copsoq2_medio_pt_v1`). Ref.: Requirement 1.1.
+ *
+ * NOTA DE BUG (corrigido 31/07/2026): antes usava apenas `copsoq_ii_`, e
+ * os manifestos reais (`copsoq2_*`) nunca entravam no guardrail — testes
+ * passavam porque usavam fixtures com prefixo `copsoq_ii_v1`.
  */
 export function isCopsoqIIManifest(manifest: InstrumentManifest): boolean {
-  return manifest.code.startsWith("copsoq_ii_");
+  return manifest.code.startsWith("copsoq_ii_") || manifest.code.startsWith("copsoq2_");
 }
 
 /** `true` quando o valor é vazio ou contém apenas espaços em branco. */

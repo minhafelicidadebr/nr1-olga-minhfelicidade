@@ -8,12 +8,18 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 const PUBLIC_BACKEND_URL =
   process.env.VITE_SUPABASE_URL ||
-  process.env.SUPABASE_URL ||
-  "https://taoxjkinvloceuoqewci.supabase.co";
+  process.env.SUPABASE_URL;
 const PUBLIC_BACKEND_KEY =
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-  process.env.SUPABASE_PUBLISHABLE_KEY ||
-  "sb_publishable_HGSJWYEqRfFihY0sL3VfDw_A5YHdGBT";
+  process.env.SUPABASE_PUBLISHABLE_KEY;
+
+if (!PUBLIC_BACKEND_URL || !PUBLIC_BACKEND_KEY) {
+  throw new Error(
+    "[vite.config] VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY são obrigatórias. " +
+    "Defina-as no .env (local) ou nos secrets do deploy. " +
+    "O fallback para um backend remoto foi removido (P1-1, fail-closed).",
+  );
+}
 
 // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
 // @cloudflare/vite-plugin builds from this — wrangler.jsonc main alone is insufficient.
