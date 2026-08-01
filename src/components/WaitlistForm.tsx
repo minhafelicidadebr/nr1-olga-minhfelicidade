@@ -4,7 +4,15 @@ const FALLBACK_EMAIL = "contato@felicidadeparatodos.org";
 const BACKEND_URL = import.meta.env.VITE_SUPABASE_URL;
 const BACKEND_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-export function WaitlistForm({ planInterest }: { planInterest?: string }) {
+export function WaitlistForm({
+  planInterest,
+  serviceInterest,
+  source = "pricing_page",
+}: {
+  planInterest?: string;
+  serviceInterest?: string;
+  source?: string;
+}) {
   const [email, setEmail] = useState("");
   const [org, setOrg] = useState("");
   const [headcount, setHeadcount] = useState("");
@@ -46,9 +54,9 @@ export function WaitlistForm({ planInterest }: { planInterest?: string }) {
           _organization_name: org || null,
           _headcount: headcount ? Number(headcount) : null,
           _sector: sector || null,
-          _plan_interest: null,
-          _note: null,
-          _source: "pricing_page",
+          _plan_interest: planInterest || null,
+          _note: serviceInterest ? `Serviço: ${serviceInterest}` : null,
+          _source: source,
         }),
       });
 
