@@ -1,0 +1,11 @@
+﻿{
+  "canonicalName": "Felicidade NR-1",
+  "shortName": "NR-1 Olga",
+  "repositoryCanonical": "minhafelicidadebr/nr1-olga-minhfelicidade",
+  "brand": "MinhaFelicidade",
+  "owner": "Instituto Felicidade Para Todos",
+  "aliases": ["APP-C", "PulsoLab NR-1", "NR-1 Olga"],
+  "note": "O codigo ainda referencia APP-C e PulsoLab em documentacao interna.",
+  "decisionDate": null,
+  "adrRef": "ADR-IDENTIDADE-E-LINHAGEM - a ser criado"
+}

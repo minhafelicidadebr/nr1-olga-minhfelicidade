@@ -1,0 +1,10 @@
+﻿{
+  "claims": [
+    {"id":"CL-001","text":"COPSOQ II (em revisao)","status":"allowed_with_qualifier","qualifier":"Licenca e revisao cientifica pendentes. Somente demonstracao sintetica."},
+    {"id":"CL-002","text":"Matriz AIHA 5x5","status":"allowed","qualifier":"Motor de score implementado e testado."},
+    {"id":"CL-003","text":"9 documentos auditaveis","status":"allowed","qualifier":"9 DocKinds no PDF builder. Certificado de Conformidade removido."},
+    {"id":"CL-004","text":"K-anonimato >=5","status":"allowed","qualifier":"Implementado em agregacao server-side."},
+    {"id":"CL-005","text":"Certificado de Conformidade","status":"PROIBIDO","qualifier":"Removido. O produto nao certifica conformidade."},
+    {"id":"CL-006","text":"COPSOQ II licenciado","status":"PROIBIDO","qualifier":"Sem recibo juridico verificavel do NRCWE."}
+  ]
+}

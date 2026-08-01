@@ -1,0 +1,25 @@
+# WAVE_PLAN — Progresso das Ondas
+
+## Onda 0 — Baseline, identidade e integridade
+
+| # | Tarefa | Status |
+|---|---|---|
+| 1 | Confirmar repositório, branch, SHA, remote | ✅ |
+| 2 | Consolidar identidade única (PRODUCT_IDENTITY.json) | ✅ |
+| 3 | Deduplicar migrations (13 removidas) | ✅ |
+| 4 | Remover backend remoto como fallback (vite.config.ts) | ✅ |
+| 5 | Corrigir `isCopsoqIIManifest` (P0-2) | ✅ |
+| 6 | Rebaixar licença para "unverified" (P0-3) | ✅ |
+| 7 | Registrar claims (CLAIMS_REGISTRY.json) | ✅ |
+| 8 | Corrigir overclaims na landing (P1-6) | ✅ |
+| 9 | Gerar MIGRATION_MANIFEST.json | ✅ |
+| 10 | Typecheck + lint + test + build | ✅ (228 testes) |
+| 11 | Commit e receipt do SHA | ⏳ aguardando |
+
+## Onda 1 — Promoção comercial real
+
+Status: NÃO INICIADA
+
+## Onda 2 — Readiness e planejamento do GRO
+
+Status: NÃO INICIADA

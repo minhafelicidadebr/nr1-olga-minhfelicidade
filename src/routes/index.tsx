@@ -50,8 +50,8 @@ const institutionalStats = [
 const pillars = [
   {
     kicker: "F1 · Diagnóstico",
-    title: "COPSOQ II adaptado MTE",
-    body: "Questionários curto, médio e longo com k-anonimato ≥5, multi-idioma e segmentação por unidade, função e turno.",
+    title: "COPSOQ II (em revisão)",
+    body: "Questionários curto e médio derivados do instrumento validado pela Universidade de Aveiro. K-anonimato ≥5, segmentação por unidade e turno. Licença e aprovação científica pendentes — somente demonstração até o gate.",
     color: "var(--brand-teal)",
   },
   {
@@ -69,7 +69,7 @@ const pillars = [
   {
     kicker: "F4 · Evidência",
     title: "Fábrica de PDFs",
-    body: "10 documentos auditáveis (DRPS, PGR-NR1, RA-NR1…) com hash de verificação e trilha imutável.",
+    body: "9 documentos auditáveis (DRPS, PGR-NR1, RA-NR1…) com hash de verificação e trilha imutável.",
     color: "var(--brand-green)",
   },
 ];
@@ -134,8 +134,7 @@ const docs = [
   "Carta de Comunicação aos Trabalhadores",
   "Política de Saúde Mental",
   "Mapa de Calor por Unidade",
-  "Relatório de Reavaliação",
-  "Certificado de Conformidade",
+  "Relatório de Evolução",
 ];
 
 function LandingPage() {
