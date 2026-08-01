@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import heroImage from "@/assets/hero-wellbeing.jpg";
 import logoFull from "@/assets/ifpt-logo-full.png";
 import logoMark from "@/assets/ifpt-mark.png";
+import { WaitlistForm } from "@/components/WaitlistForm";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -434,13 +435,12 @@ function CrisisPanel() {
             >
               <div className="flex items-center justify-between">
                 <span
-                  className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest ${
-                    c.badge === "REGULATÓRIO"
-                      ? "bg-destructive/10 text-destructive"
-                      : c.badge === "FONTE PRIMÁRIA"
-                        ? "bg-primary/10 text-primary"
-                        : "bg-accent text-accent-foreground"
-                  }`}
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest ${c.badge === "REGULATÓRIO"
+                    ? "bg-destructive/10 text-destructive"
+                    : c.badge === "FONTE PRIMÁRIA"
+                      ? "bg-primary/10 text-primary"
+                      : "bg-accent text-accent-foreground"
+                    }`}
                 >
                   {c.badge}
                 </span>
@@ -906,24 +906,13 @@ function CTA() {
               Pronto para transformar conformidade em cultura?
             </h2>
             <p className="mt-4 max-w-xl text-base opacity-90">
-              Converse com nossa equipe para conhecer a demonstração com dados sintéticos e o
-              processo de implantação assistida. Sem coleta de dados de trabalhadores nesta etapa.
+              Registre seu interesse para receber a demonstração com dados sintéticos e
+              conversar sobre implantação assistida. Sem coleta de dados de trabalhadores
+              nesta etapa.
             </p>
           </div>
-          <div className="flex flex-col gap-3">
-            <a
-              href="mailto:contato@felicidadeparatodos.org"
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-background px-6 py-3 text-base font-semibold text-foreground transition hover:bg-background/90"
-            >
-              Falar com a equipe
-              <span aria-hidden>→</span>
-            </a>
-            <a
-              href="#metodologia"
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-background/40 px-6 py-3 text-base font-semibold text-primary-foreground/95 transition hover:bg-background/10"
-            >
-              Falar com especialista
-            </a>
+          <div className="rounded-2xl bg-background/95 p-5 text-foreground shadow-lg">
+            <WaitlistForm source="landing_cta" />
           </div>
         </div>
       </div>
