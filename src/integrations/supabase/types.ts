@@ -925,6 +925,127 @@ export type Database = {
           },
         ]
       }
+      gro_responsibilities: {
+        Row: {
+          id: string
+          organization_id: string
+          role: string
+          person_name: string | null
+          person_email: string | null
+          notes: string | null
+          confirmed_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          role: string
+          person_name?: string | null
+          person_email?: string | null
+          notes?: string | null
+          confirmed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          role?: string
+          person_name?: string | null
+          person_email?: string | null
+          notes?: string | null
+          confirmed_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      preliminary_risks: {
+        Row: {
+          id: string
+          organization_id: string
+          unit_id: string | null
+          description: string
+          source: string
+          immediate_action: string | null
+          status: string
+          identified_by: string | null
+          identified_at: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          unit_id?: string | null
+          description: string
+          source?: string
+          immediate_action?: string | null
+          status?: string
+          identified_by?: string | null
+          identified_at?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          unit_id?: string | null
+          description?: string
+          source?: string
+          immediate_action?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      participation_plans: {
+        Row: {
+          id: string
+          organization_id: string
+          cycle_id: string | null
+          title: string
+          channel: string
+          planned_date: string | null
+          actual_date: string | null
+          participants: string | null
+          evidence_url: string | null
+          notes: string | null
+          status: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          cycle_id?: string | null
+          title: string
+          channel?: string
+          planned_date?: string | null
+          actual_date?: string | null
+          participants?: string | null
+          evidence_url?: string | null
+          notes?: string | null
+          status?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          cycle_id?: string | null
+          title?: string
+          channel?: string
+          planned_date?: string | null
+          actual_date?: string | null
+          participants?: string | null
+          evidence_url?: string | null
+          notes?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       org_controls: {
         Row: {
           adopted_at: string
@@ -1367,6 +1488,9 @@ export type Database = {
           metadata: Json
           name: string
           organization_id: string
+          responsible_name: string | null
+          responsible_email: string | null
+          activity_description: string | null
         }
         Insert: {
           created_at?: string
@@ -1375,6 +1499,9 @@ export type Database = {
           metadata?: Json
           name: string
           organization_id: string
+          responsible_name?: string | null
+          responsible_email?: string | null
+          activity_description?: string | null
         }
         Update: {
           created_at?: string
@@ -1383,6 +1510,9 @@ export type Database = {
           metadata?: Json
           name?: string
           organization_id?: string
+          responsible_name?: string | null
+          responsible_email?: string | null
+          activity_description?: string | null
         }
         Relationships: [
           {
@@ -1641,37 +1771,37 @@ export type Database = {
       app_role: "owner" | "admin" | "dpo" | "manager" | "viewer" | "respondent"
       control_effectiveness: "none" | "low" | "medium" | "high"
       cycle_instrument:
-        | "copsoq_short"
-        | "copsoq_medium"
-        | "copsoq_long"
-        | "copsoq_iii_brasil"
-        | "srq20"
+      | "copsoq_short"
+      | "copsoq_medium"
+      | "copsoq_long"
+      | "copsoq_iii_brasil"
+      | "srq20"
       cycle_status: "draft" | "open" | "closed" | "archived"
       document_kind:
-        | "drps"
-        | "plano_acao"
-        | "ra_nr1"
-        | "pgr_nr1"
-        | "inventario_riscos"
-        | "tcle"
-        | "comunicado_trab"
-        | "pgr_metodologia"
-        | "ata_cipa"
-        | "controles_implantados"
+      | "drps"
+      | "plano_acao"
+      | "ra_nr1"
+      | "pgr_nr1"
+      | "inventario_riscos"
+      | "tcle"
+      | "comunicado_trab"
+      | "pgr_metodologia"
+      | "ata_cipa"
+      | "controles_implantados"
       instrument_polarity: "positive" | "negative"
       instrument_status:
-        | "demo"
-        | "draft"
-        | "in_review"
-        | "production_approved"
-        | "retired"
+      | "demo"
+      | "draft"
+      | "in_review"
+      | "production_approved"
+      | "retired"
       risk_review_status: "draft" | "in_review" | "approved" | "rejected"
       subscription_status:
-        | "trial"
-        | "active"
-        | "past_due"
-        | "paused"
-        | "canceled"
+      | "trial"
+      | "active"
+      | "past_due"
+      | "paused"
+      | "canceled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1685,116 +1815,116 @@ type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    | { schema: keyof DatabaseWithoutInternals },
+  | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+  ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+    DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+  : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+    DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R
     }
-    ? R
-    : never
+  ? R
+  : never
   : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R
-      }
-      ? R
-      : never
-    : never
+    DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] &
+    DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+  ? R
+  : never
+  : never
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+  | keyof DefaultSchema["Tables"]
+  | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+  : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I
-    }
-    ? I
-    : never
+    Insert: infer I
+  }
+  ? I
+  : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I
-      }
-      ? I
-      : never
-    : never
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+    Insert: infer I
+  }
+  ? I
+  : never
+  : never
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+  | keyof DefaultSchema["Tables"]
+  | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+  ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+  : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U
-    }
-    ? U
-    : never
+    Update: infer U
+  }
+  ? U
+  : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U
-      }
-      ? U
-      : never
-    : never
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+    Update: infer U
+  }
+  ? U
+  : never
+  : never
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+  | keyof DefaultSchema["Enums"]
+  | { schema: keyof DatabaseWithoutInternals },
   EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+  ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+  : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
-    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
+  | keyof DefaultSchema["CompositeTypes"]
+  | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+  ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+  : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-    : never
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
 
 export const Constants = {
   public: {
