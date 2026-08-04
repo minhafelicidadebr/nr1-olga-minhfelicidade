@@ -435,12 +435,13 @@ function CrisisPanel() {
             >
               <div className="flex items-center justify-between">
                 <span
-                  className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest ${c.badge === "REGULATÓRIO"
-                    ? "bg-destructive/10 text-destructive"
-                    : c.badge === "FONTE PRIMÁRIA"
-                      ? "bg-primary/10 text-primary"
-                      : "bg-accent text-accent-foreground"
-                    }`}
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest ${
+                    c.badge === "REGULATÓRIO"
+                      ? "bg-destructive/10 text-destructive"
+                      : c.badge === "FONTE PRIMÁRIA"
+                        ? "bg-primary/10 text-primary"
+                        : "bg-accent text-accent-foreground"
+                  }`}
                 >
                   {c.badge}
                 </span>
@@ -906,9 +907,8 @@ function CTA() {
               Pronto para transformar conformidade em cultura?
             </h2>
             <p className="mt-4 max-w-xl text-base opacity-90">
-              Registre seu interesse para receber a demonstração com dados sintéticos e
-              conversar sobre implantação assistida. Sem coleta de dados de trabalhadores
-              nesta etapa.
+              Registre seu interesse para receber a demonstração com dados sintéticos e conversar
+              sobre implantação assistida. Sem coleta de dados de trabalhadores nesta etapa.
             </p>
           </div>
           <div className="rounded-2xl bg-background/95 p-5 text-foreground shadow-lg">
