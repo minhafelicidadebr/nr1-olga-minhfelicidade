@@ -48,17 +48,32 @@ export function WaitlistForm({
     }
 
     try {
-      // Captura UTM da URL (se houver)
+      // ── UTM: allowlist + sanitização ──────────────────────────────────────
       const params = new URLSearchParams(window.location.search);
-      const utm =
-        [params.get("utm_source"), params.get("utm_medium"), params.get("utm_campaign")]
-          .filter(Boolean)
-          .join(" / ") || null;
+      const UTM_ALLOWED_KEYS = ["utm_source", "utm_medium", "utm_campaign"] as const;
+      const UTM_MAX_LEN = 64;
+      const sanitizeUtm = (raw: string | null): string | null => {
+        if (!raw) return null;
+        // Remove quebras de linha e trim
+        const clean = raw.replace(/[\r\n]/g, "").trim();
+        // Limita tamanho
+        if (clean.length === 0 || clean.length > UTM_MAX_LEN) return null;
+        // Allowlist: apenas alfanuméricos, hifens, underscores, pontos e espaços
+        if (!/^[\w\s.-]+$/.test(clean)) return null;
+        return clean;
+      };
+      const utmParts = UTM_ALLOWED_KEYS.map((k) => sanitizeUtm(params.get(k))).filter(Boolean);
+      const utm = utmParts.length > 0 ? utmParts.join(" / ") : null;
+
+      // ── Consent receipt com versão dos documentos ─────────────────────────
+      const consentTimestamp = new Date().toISOString();
+      const TERMS_VERSION = "v0.2";
+      const PRIVACY_VERSION = "v0.2";
 
       const note = [
         serviceInterest ? `Serviço: ${serviceInterest}` : "",
         utm ? `UTM: ${utm}` : "",
-        `Consent: ${new Date().toISOString()}`,
+        `Consent: ${consentTimestamp} | terms=${TERMS_VERSION} | privacy=${PRIVACY_VERSION}`,
       ]
         .filter(Boolean)
         .join(" | ");

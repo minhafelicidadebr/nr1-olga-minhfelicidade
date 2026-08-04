@@ -1,23 +1,48 @@
 ﻿{
-  "sha": "f48ec476be5ba7fa13883afdd217db61d842c38b",
-  "branch": "main",
-  "date": "2026-08-04T19:44:12Z",
+  "sha": "0997769",
+  "branch": "feat/premium-onda0-gate1-refinements",
+  "date": "2026-08-04T23:30:00Z",
   "checks": {
     "typecheck": "pass",
-    "lint": "pass (0 errors, 41 warnings pre-existing)",
+    "lint": "pass (0 errors, 1 warning pre-existing @typescript-eslint/no-explicit-any)",
     "tests": "257 passed",
-    "build": "3 stages green"
+    "build": "3 stages green (verified locally)"
   },
-  "migrations": {
-    "total": 29,
-    "applied": true,
-    "duplicatesRemoved": 13
+  "consent": {
+    "mechanism": "checkbox obrigatório antes do submit",
+    "timestamp": "ISO 8601 no campo note",
+    "terms_version": "v0.2",
+    "privacy_version": "v0.2",
+    "links": "/privacy (target=_blank) e /terms (target=_blank)"
   },
+  "utm": {
+    "allowedKeys": [
+      "utm_source",
+      "utm_medium",
+      "utm_campaign"
+    ],
+    "maxLength": 64,
+    "allowlist": "^[\\w\\s.-]+$ (alfanuméricos, espaço, ponto, hifen)",
+    "lineBreaks": "removidos",
+    "unknownParams": "descartados (somente allowedKeys lidos)"
+  },
+  "deploy": {
+    "lovableCloud": "merge em main = deploy automático",
+    "staging": "NÃO existe ambiente separado",
+    "decision": "merge bloqueado até resolução dos pendentes organizacionais"
+  },
+  "pendentes_organizacionais": [
+    "Termos de Uso: revisão jurídica (v0.2 é rascunho)",
+    "Política de Privacidade: revisão jurídica (v0.2 é rascunho)",
+    "Owner comercial: indefinido",
+    "Owner de entrega: indefinido",
+    "Capacidade de entrega: não confirmada"
+  ],
   "gates": {
     "GO_FOR_COLLECTION": "blocked (0/18 pass)",
     "billing_live": false,
-    "coleta_real": false
+    "coleta_real": false,
+    "merge_main": "BLOQUEADO até resolução dos pendentes"
   },
-  "identity": "Felicidade NR-1",
-  "release": "NO-GO produção, GO demonstração e promoção A1-A3"
+  "release": "NO-GO produção. NO-GO merge (pendentes organizacionais). GO código."
 }
