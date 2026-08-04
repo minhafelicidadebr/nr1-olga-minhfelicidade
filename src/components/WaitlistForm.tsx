@@ -17,6 +17,7 @@ export function WaitlistForm({
   const [org, setOrg] = useState("");
   const [headcount, setHeadcount] = useState("");
   const [sector, setSector] = useState("");
+  const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<"idle" | "sending" | "ok" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -32,6 +33,11 @@ export function WaitlistForm({
       setErrorMsg("Verifique os dados informados (e-mail válido é obrigatório).");
       return;
     }
+    if (!consent) {
+      setStatus("error");
+      setErrorMsg("É necessário consentir com o uso dos dados para prosseguir.");
+      return;
+    }
 
     if (!BACKEND_URL || !BACKEND_KEY) {
       setStatus("error");
@@ -42,6 +48,21 @@ export function WaitlistForm({
     }
 
     try {
+      // Captura UTM da URL (se houver)
+      const params = new URLSearchParams(window.location.search);
+      const utm =
+        [params.get("utm_source"), params.get("utm_medium"), params.get("utm_campaign")]
+          .filter(Boolean)
+          .join(" / ") || null;
+
+      const note = [
+        serviceInterest ? `Serviço: ${serviceInterest}` : "",
+        utm ? `UTM: ${utm}` : "",
+        `Consent: ${new Date().toISOString()}`,
+      ]
+        .filter(Boolean)
+        .join(" | ");
+
       const res = await fetch(`${BACKEND_URL}/rest/v1/rpc/submit_lead`, {
         method: "POST",
         headers: {
@@ -55,7 +76,7 @@ export function WaitlistForm({
           _headcount: headcount ? Number(headcount) : null,
           _sector: sector || null,
           _plan_interest: planInterest || null,
-          _note: serviceInterest ? `Serviço: ${serviceInterest}` : null,
+          _note: note,
           _source: source,
         }),
       });
@@ -133,12 +154,33 @@ export function WaitlistForm({
         </p>
       )}
 
+      <label className="flex items-start gap-2 text-xs text-muted-foreground">
+        <input
+          type="checkbox"
+          checked={consent}
+          onChange={(e) => setConsent(e.target.checked)}
+          className="mt-0.5"
+        />
+        <span>
+          Consinto com o uso dos dados informados para contato comercial sobre os serviços de gestão
+          NR-1, conforme nossa{" "}
+          <a href="/privacy" target="_blank" rel="noopener" className="text-primary underline">
+            Política de Privacidade
+          </a>{" "}
+          e{" "}
+          <a href="/terms" target="_blank" rel="noopener" className="text-primary underline">
+            Termos de Uso
+          </a>
+          . Seus dados não serão compartilhados com terceiros.
+        </span>
+      </label>
+
       <button
         type="submit"
         disabled={status === "sending"}
         className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
       >
-        {status === "sending" ? "Enviando..." : "Entrar na lista de espera"}
+        {status === "sending" ? "Enviando..." : "Registrar interesse"}
       </button>
     </form>
   );

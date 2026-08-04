@@ -1,0 +1,23 @@
+﻿{
+  "sha": "f48ec476be5ba7fa13883afdd217db61d842c38b",
+  "branch": "main",
+  "date": "2026-08-04T19:44:12Z",
+  "checks": {
+    "typecheck": "pass",
+    "lint": "pass (0 errors, 41 warnings pre-existing)",
+    "tests": "257 passed",
+    "build": "3 stages green"
+  },
+  "migrations": {
+    "total": 29,
+    "applied": true,
+    "duplicatesRemoved": 13
+  },
+  "gates": {
+    "GO_FOR_COLLECTION": "blocked (0/18 pass)",
+    "billing_live": false,
+    "coleta_real": false
+  },
+  "identity": "Felicidade NR-1",
+  "release": "NO-GO produção, GO demonstração e promoção A1-A3"
+}

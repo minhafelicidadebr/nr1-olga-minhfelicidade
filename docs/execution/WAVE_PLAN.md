@@ -25,11 +25,14 @@
 | 3 | Landing CTA com formulário (substitui mailto) | ✅ |
 | 4 | Pricing page passa planInterest ao WaitlistForm | ✅ |
 | 5 | Página /services reescrita sobre catálogo canônico | ✅ |
-| 6 | Página /como-funciona (metodologia pública) | ⏳ |
-| 7 | Funil: org states (lead → contracted → entitled) | ⏳ |
-| 8 | Contrato e cobrança: proposta versionada | ⏳ |
-| 9 | Typecheck + lint + test + build | ✅ parcial |
-| 10 | Commit e merge | ⏳ |
+| 6 | Página /como-funciona (metodologia pública) | ✅ |
+| 7 | Consent receipt no lead | ✅ |
+| 8 | UTM capture no formulário | ✅ |
+| 9 | LATEST_VERIFICATION_RECEIPT.json | ✅ |
+| 10 | Funil: org states (lead → contracted → entitled) | ✅ |
+| 11 | Contrato e cobrança: proposta versionada | ✅ |
+| 12 | Typecheck + lint + test + build | ✅ |
+| 13 | Commit e merge | ⏳ |
 
 ## Onda 2 — Readiness e planejamento do GRO
 
