@@ -13,14 +13,11 @@ const FALLBACK_BACKEND_URL = "https://taoxjkinvloceuoqewci.supabase.co";
 const FALLBACK_BACKEND_KEY = "sb_publishable_HGSJWYEqRfFihY0sL3VfDw_A5YHdGBT";
 
 const PUBLIC_BACKEND_URL =
-  process.env.VITE_SUPABASE_URL ||
-  process.env.SUPABASE_URL ||
-  FALLBACK_BACKEND_URL;
+  process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || FALLBACK_BACKEND_URL;
 const PUBLIC_BACKEND_KEY =
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
   process.env.SUPABASE_PUBLISHABLE_KEY ||
   FALLBACK_BACKEND_KEY;
-
 
 // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
 // @cloudflare/vite-plugin builds from this — wrangler.jsonc main alone is insufficient.

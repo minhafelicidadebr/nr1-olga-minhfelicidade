@@ -41,7 +41,10 @@ function ServicesPage() {
       </div>
 
       {/* Lead capture integrado */}
-      <section id="lead-form" className="mt-12 rounded-2xl border border-primary/20 bg-primary/5 p-6">
+      <section
+        id="lead-form"
+        className="mt-12 rounded-2xl border border-primary/20 bg-primary/5 p-6"
+      >
         <h2 className="font-display text-lg font-semibold text-foreground">
           Solicitar proposta ou conversar
         </h2>

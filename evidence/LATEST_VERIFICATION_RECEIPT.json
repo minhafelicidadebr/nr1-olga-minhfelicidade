@@ -1,0 +1,64 @@
+﻿{
+  "sha": "f988e1c",
+  "branch": "feat/premium-onda0-gate1-refinements",
+  "date": "2026-08-05T00:24:35Z",
+  "pr": 15,
+  "checks": {
+    "typecheck": "pass",
+    "lint": "pass (0 errors)",
+    "tests": "257 passed",
+    "build": "3 stages green",
+    "ci_remote": "pass (SHA f988e1c, GitHub Actions verify job)"
+  },
+  "authorization": {
+    "status": "approved_for_controlled_promotion",
+    "authorized_by": "João Paulo Barboza",
+    "authorized_role": "Representante legal do Instituto Felicidade para Todos",
+    "authorized_at": "2026-08-05T00:24:35Z",
+    "merge_allowed": true,
+    "production_deploy_allowed": true,
+    "pilot_duration_days": 14,
+    "review_due_at": "2026-08-18"
+  },
+  "scope": {
+    "promotion_mode": "controlled",
+    "services_enabled": [
+      "A1",
+      "A2",
+      "A3"
+    ],
+    "maximum_active_clients": 1,
+    "maximum_qualified_leads": 20,
+    "maximum_parallel_proposals": 3
+  },
+  "prohibitions": [
+    "worker_data",
+    "copsoq_real_collection",
+    "srq20",
+    "billing_live",
+    "paid_media",
+    "services_B1_B4",
+    "certificate_of_conformity",
+    "automatic_risk_generation"
+  ],
+  "legal": {
+    "terms_version": "v0.2",
+    "terms_status": "approved_by_legal_representative_for_controlled_promotion",
+    "privacy_version": "v0.2",
+    "privacy_status": "approved_by_legal_representative_for_controlled_promotion",
+    "external_legal_review": "pending (due 2026-08-18)",
+    "risk_acceptance": true
+  },
+  "gates": {
+    "GO_FOR_COLLECTION": "blocked (0/18 pass)",
+    "billing_live": false,
+    "coleta_real": false
+  },
+  "deploy": {
+    "mechanism": "merge main = auto deploy Lovable Cloud",
+    "rollback": "git revert + push + confirm redeploy",
+    "release_window": "business day 09h00-11h00 BRT"
+  },
+  "pending_fields": 0,
+  "go_no_go": "GO for controlled promotion A1-A3"
+}
