@@ -1,48 +1,64 @@
 ﻿{
-  "sha": "0997769",
+  "sha": "f988e1c",
   "branch": "feat/premium-onda0-gate1-refinements",
-  "date": "2026-08-04T23:30:00Z",
+  "date": "2026-08-05T00:24:35Z",
+  "pr": 15,
   "checks": {
     "typecheck": "pass",
-    "lint": "pass (0 errors, 1 warning pre-existing @typescript-eslint/no-explicit-any)",
+    "lint": "pass (0 errors)",
     "tests": "257 passed",
-    "build": "3 stages green (verified locally)"
+    "build": "3 stages green",
+    "ci_remote": "pass (SHA f988e1c, GitHub Actions verify job)"
   },
-  "consent": {
-    "mechanism": "checkbox obrigatório antes do submit",
-    "timestamp": "ISO 8601 no campo note",
-    "terms_version": "v0.2",
-    "privacy_version": "v0.2",
-    "links": "/privacy (target=_blank) e /terms (target=_blank)"
+  "authorization": {
+    "status": "approved_for_controlled_promotion",
+    "authorized_by": "João Paulo Barboza",
+    "authorized_role": "Representante legal do Instituto Felicidade para Todos",
+    "authorized_at": "2026-08-05T00:24:35Z",
+    "merge_allowed": true,
+    "production_deploy_allowed": true,
+    "pilot_duration_days": 14,
+    "review_due_at": "2026-08-18"
   },
-  "utm": {
-    "allowedKeys": [
-      "utm_source",
-      "utm_medium",
-      "utm_campaign"
+  "scope": {
+    "promotion_mode": "controlled",
+    "services_enabled": [
+      "A1",
+      "A2",
+      "A3"
     ],
-    "maxLength": 64,
-    "allowlist": "^[\\w\\s.-]+$ (alfanuméricos, espaço, ponto, hifen)",
-    "lineBreaks": "removidos",
-    "unknownParams": "descartados (somente allowedKeys lidos)"
+    "maximum_active_clients": 1,
+    "maximum_qualified_leads": 20,
+    "maximum_parallel_proposals": 3
   },
-  "deploy": {
-    "lovableCloud": "merge em main = deploy automático",
-    "staging": "NÃO existe ambiente separado",
-    "decision": "merge bloqueado até resolução dos pendentes organizacionais"
-  },
-  "pendentes_organizacionais": [
-    "Termos de Uso: revisão jurídica (v0.2 é rascunho)",
-    "Política de Privacidade: revisão jurídica (v0.2 é rascunho)",
-    "Owner comercial: indefinido",
-    "Owner de entrega: indefinido",
-    "Capacidade de entrega: não confirmada"
+  "prohibitions": [
+    "worker_data",
+    "copsoq_real_collection",
+    "srq20",
+    "billing_live",
+    "paid_media",
+    "services_B1_B4",
+    "certificate_of_conformity",
+    "automatic_risk_generation"
   ],
+  "legal": {
+    "terms_version": "v0.2",
+    "terms_status": "approved_by_legal_representative_for_controlled_promotion",
+    "privacy_version": "v0.2",
+    "privacy_status": "approved_by_legal_representative_for_controlled_promotion",
+    "external_legal_review": "pending (due 2026-08-18)",
+    "risk_acceptance": true
+  },
   "gates": {
     "GO_FOR_COLLECTION": "blocked (0/18 pass)",
     "billing_live": false,
-    "coleta_real": false,
-    "merge_main": "BLOQUEADO até resolução dos pendentes"
+    "coleta_real": false
   },
-  "release": "NO-GO produção. NO-GO merge (pendentes organizacionais). GO código."
+  "deploy": {
+    "mechanism": "merge main = auto deploy Lovable Cloud",
+    "rollback": "git revert + push + confirm redeploy",
+    "release_window": "business day 09h00-11h00 BRT"
+  },
+  "pending_fields": 0,
+  "go_no_go": "GO for controlled promotion A1-A3"
 }
