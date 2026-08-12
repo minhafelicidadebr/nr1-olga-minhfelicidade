@@ -38,11 +38,14 @@ SELECT ok(pg_temp.has_priv('organizations', 'authenticated', 'SELECT'),
 SELECT ok(pg_temp.has_priv('organizations', 'authenticated', 'UPDATE'),
   'organizations: authenticated tem UPDATE');
 
--- profiles: SELECT, UPDATE
+-- profiles: SELECT (table-level) + UPDATE column-level (persona, sector)
 SELECT ok(pg_temp.has_priv('profiles', 'authenticated', 'SELECT'),
   'profiles: authenticated tem SELECT');
-SELECT ok(pg_temp.has_priv('profiles', 'authenticated', 'UPDATE'),
-  'profiles: authenticated tem UPDATE');
+-- NOTA: UPDATE de profiles é column-level (persona, sector), não table-level.
+-- role_table_grants NÃO registra column-level grants. O teste de UPDATE
+-- column-level está em 09_profile_tenant_immutability.test.sql.
+SELECT ok(NOT pg_temp.has_priv('profiles', 'authenticated', 'UPDATE'),
+  'profiles: authenticated NAO tem UPDATE table-level (somente column-level)');
 
 -- units: SELECT, INSERT, UPDATE, DELETE
 SELECT ok(pg_temp.has_priv('units', 'authenticated', 'SELECT'),
