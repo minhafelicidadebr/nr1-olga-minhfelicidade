@@ -25,6 +25,10 @@ dist-ssr
 .wrangler/
 .dev.vars
 
+# Supabase CLI local (não versionar estado local da stack)
+supabase/.branches/
+supabase/.temp/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
