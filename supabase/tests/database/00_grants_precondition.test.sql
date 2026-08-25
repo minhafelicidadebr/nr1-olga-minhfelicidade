@@ -32,11 +32,17 @@ $$;
 -- BLOCO 1: Privilégios PRESENTES esperados para `authenticated` (22 asserções)
 -- ═══════════════════════════════════════════════════════════════════════════════
 
--- organizations: SELECT, UPDATE
+-- organizations: SELECT (table-level) + UPDATE column-level
+-- NOTA (Wave A · 24/08/2026): a migration 20260824130000_synthetic_boundary
+-- aplicou em organizations o mesmo hardening que a migration 30 aplicou em
+-- profiles — UPDATE deixou de ser table-level e passou a ser column-level
+-- (name, cnpj, sector, headcount, sectors, instrument), para tornar
+-- data_classification/environment_class imutáveis pela API. A allowlist exata
+-- é verificada em 10_synthetic_boundary.test.sql.
 SELECT ok(pg_temp.has_priv('organizations', 'authenticated', 'SELECT'),
   'organizations: authenticated tem SELECT');
-SELECT ok(pg_temp.has_priv('organizations', 'authenticated', 'UPDATE'),
-  'organizations: authenticated tem UPDATE');
+SELECT ok(NOT pg_temp.has_priv('organizations', 'authenticated', 'UPDATE'),
+  'organizations: authenticated NAO tem UPDATE table-level (somente column-level)');
 
 -- profiles: SELECT (table-level) + UPDATE column-level (persona, sector)
 SELECT ok(pg_temp.has_priv('profiles', 'authenticated', 'SELECT'),

@@ -37,3 +37,10 @@ done
 
 echo "---"
 echo "files=$(ls -1 supabase/tests/database/*.sql | wc -l) plan=$total_plan ran=$total_ran not_ok=$total_notok"
+
+# Gate: qualquer asserção falha, ou plan divergente de ran, reprova.
+if [ "$total_notok" != "0" ] || [ "$total_plan" != "$total_ran" ]; then
+  echo "RESULT=FAIL"
+  exit 1
+fi
+echo "RESULT=PASS"
