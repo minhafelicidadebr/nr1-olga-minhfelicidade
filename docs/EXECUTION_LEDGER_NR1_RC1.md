@@ -390,3 +390,294 @@ HUMAN_ACTION_REQUIRED   NONE
 NEXT                    Wave B — núcleo científico e motor real do respondente
                         (não iniciada; aguarda revisão humana da Wave A)
 ```
+
+---
+
+# WAVE A.1 — PROMOTION RECONCILIATION + LOVABLE DRIFT CONVERGENCE
+
+**Timestamp:** 26/08/2026 · **Baseline:** `ff2e219` (Wave A, aprovada)
+**Escopo:** reconciliar três linhagens numa linha local canônica pronta para
+promoção. **Sem push, sem merge, sem deploy, sem escrita remota.**
+
+## A1.1 Três linhagens reconhecidas
+
+```text
+origin/main            49b7fe8
+local Wave A           ff2e219   (3 commits à frente de origin/main, 0 atrás)
+Lovable interno        182a4fca  (Security Agent, 12/08/2026)
+```
+
+`182a4fca` **não é alcançável** neste repositório (`git cat-file -t` falha: objeto
+ausente). Consequência metodológica registrada: a reconciliação foi feita por
+**equivalência semântica** contra o preflight remoto read-only de 26/08/2026, e
+**não** por comparação de diff. Nenhum conteúdo do commit Lovable foi presumido
+ou inventado.
+
+## A1.2 Preservação do trabalho da Wave B
+
+O estado da árvore **divergiu** do que se supunha ao iniciar esta wave: os três
+arquivos da Wave B-XL não estavam mais dirty. Verificação antes de qualquer ação
+mostrou que já existia a branch local `wip/wave-b-xl`, com o commit
+`9c792cf wip(copsoq): Wave B-XL parcial — sections no contrato de instrumento`,
+contendo exatamente o trabalho parcial:
+
+```text
+src/lib/instruments/types.ts             +77
+src/lib/instruments/demo-instrument.ts   +54
+src/lib/instruments/copsoq2-sections.ts  +140  (novo)
+```
+
+Nada foi perdido. Nenhum `reset`, `clean`, `checkout .` ou `restore .` foi
+executado. A branch de promoção permanece livre de código científico não
+validado.
+
+## A1.3 Classificação do delta do Lovable
+
+| Item do delta Lovable | Situação local | Ação |
+|---|---|---|
+| Hardening SECURITY DEFINER | Já implementado (Wave A, M31) | **A** — nada a fazer |
+| Fechamento de EXECUTE implícito | Já implementado (M31) | **A** |
+| Allowlist explícita anon/authenticated | Já implementado, superfície anon idêntica (4 RPCs) | **A** |
+| `search_path` hardening | Já implementado, cobertura 100% das funções de aplicação | **A** |
+| Políticas mais restritas em GRO | Já presentes desde `20260731110000` | **A** |
+| Storage `documents` UPDATE/DELETE | Ausente localmente — **local é mais restritivo** | **Divergência mantida** (ver DECISION-A1-1) |
+| Upgrades de dependências | Local estava atrasado | **C** — incorporado |
+
+### DECISION-A1-1 — Storage documents UPDATE/DELETE
+
+- **EVIDENCE:** local tem apenas `docs_read_org_members` (SELECT) e
+  `docs_write_managers` (INSERT) em `storage.objects`. Com RLS habilitado e sem
+  policy, UPDATE e DELETE são **negados**. Nenhum call site deste repositório
+  sobrescreve ou apaga objeto do bucket `documents`: a fábrica de documentos
+  versiona via `next_document_version`, criando novo objeto.
+- **SELECTED_APPROACH:** manter deny-by-default. Convergir para o modelo do
+  Lovable **ampliaria** privilégio.
+- **REJECTED_APPROACH:** replicar as policies do Lovable por simetria de
+  linhagem — seria redução de proteção sem requisito que a justifique.
+- **RESIDUAL_RISK:** se substituição/exclusão de documento virar requisito de
+  produto, falta a policy. Coberto por asserção regressiva (teste 13, bloco C)
+  que reprova se alguém abrir UPDATE/DELETE sem decisão explícita.
+
+### DECISION-A1-2 — Delta de dependências
+
+- **EVIDENCE:** os quatro pacotes apontados pelo preflight estavam em versão
+  anterior localmente e o upgrade foi feito pelo Security Agent junto ao
+  hardening.
+- **SELECTED_APPROACH:** incorporar exatamente os quatro, nada além.
+
+```text
+@tanstack/react-router              ^1.168.25 → ^1.170.32
+@tanstack/react-start               ^1.167.50 → ^1.168.49
+@tanstack/router-plugin             ^1.167.28 → ^1.168.35
+@lovable.dev/vite-tanstack-config   2.8.4     → 2.12.0  (pin exato preservado)
+```
+
+Os três primeiros resolveram para patch superior ao mínimo do Lovable, dentro do
+mesmo range semver. `@lovable.dev/vite-tanstack-config` foi mantido como **pin
+exato**, como já era a convenção do projeto e como está no delta remoto.
+
+`bun.lock` também foi atualizado (`bun install --lockfile-only`, sem tocar
+`node_modules`). Isso importa: se o pipeline do Lovable instalar com bun, um
+`bun.lock` velho reinstalaria as versões antigas e anularia a convergência.
+Ambos os lockfiles ficam consistentes com `package.json`.
+
+- **REJECTED_APPROACH:** upgrade oportunista de outras dependências. Nenhum
+  upgrade fora do delta foi feito.
+- Verificação: `typecheck`, `unit` (257) e `build` passaram **depois** do
+  upgrade.
+
+## A1.4 Achado material 1 — trigger duplicado com causa-raiz local
+
+O preflight remoto encontrou dois triggers `BEFORE INSERT` em `organizations`
+executando `generate_invite_code()`: `organizations_invite_code` e
+`trg_org_invite_code`.
+
+Isto **não é drift exclusivo do remoto**. A causa está na linhagem local:
+
+- `20260513012824` criou `trg_org_invite_code`;
+- `20260516160113` corrigiu a função (passou a usar
+  `extensions.gen_random_bytes`) e criou `organizations_invite_code`, mas seu
+  `DROP TRIGGER IF EXISTS` citava **apenas o nome novo**.
+
+Um replay limpo desta linhagem produz os dois. O remoto reproduz fielmente o
+defeito. Impacto atual benigno (a função é idempotente: `IF NEW.invite_code IS
+NULL`), mas são dois pontos de entrada para a mesma regra.
+
+**Canônico:** `organizations_invite_code`. O duplicado é removido de forma
+idempotente e o canônico é recriado, de modo que um backend que tenha apenas o
+antigo nunca fique sem a regra.
+
+## A1.5 Achado material 2 — `risk_engine` ligado no remoto
+
+`runtime_gates.risk_engine = true` no backend persistente. Com o gate ligado,
+`compute_cycle_risk()` executa a cadeia que a arquitetura aprovada rejeita:
+
+```text
+score → WIDTH_BUCKET → probabilidade → severidade por substring → P×S → risco final
+```
+
+Sem evidência de dano: remoto tem `cycles = 0` e `responses = 0`, logo nenhum
+`risk_score` pôde ter sido produzido.
+
+**Por que a migration `20260728100000` não resolve:** ela insere a linha do gate
+com `ON CONFLICT (key) DO NOTHING`. Onde a linha já existe com `enabled = true`,
+o replay não desliga nada. O estado seguro precisa ser **afirmado**.
+
+### DECISION-A1-3 — Estado entregue do `risk_engine`
+
+- **SELECTED_APPROACH:** a migration de convergência força `enabled = false` de
+  forma idempotente. `compute_cycle_risk()` **não** é removida — preservar
+  mantém compatibilidade histórica e o contrato de erro `risk_engine_disabled`
+  (P0001) que a rota de risco e `flags.riskEngine` já tratam.
+- **RESIDUAL_RISK aceito e documentado:** se um operador ligar o gate
+  manualmente, um replay volta a desligá-lo. Deliberado até a Wave C: religar
+  exige decisão registrada, não configuração silenciosa.
+
+## A1.6 Correção P0 — bootstrap sintético atômico e fail-closed
+
+O `seed.sql` da Wave A executava duas instruções independentes: ligava o gate
+`synthetic_environment` e **depois** chamava o seed, cuja trava é "abortar se
+existir organização REAL". A mudança de estado vinha **antes** da validação. Num
+executor sem transação envolvendo o arquivo — ou que não pare no primeiro erro —
+o gate poderia sobreviver ao aborto e ficar **ligado num backend real**, fazendo
+toda organização nova nascer `SYNTHETIC/DEMO`, com documentos marcados como
+demonstração e billing pago bloqueado.
+
+**Correção:** `public.bootstrap_synthetic_environment()`, uma única função e uma
+única instrução no `seed.sql`:
+
+1. **preflight primeiro** — nenhuma escrita antes de validar ausência de
+   organização `REAL` e existência do gate;
+2. mudança do gate + seed dentro de bloco `BEGIN … EXCEPTION`, que em PL/pgSQL é
+   uma **subtransação**: qualquer erro reverte o bloco inteiro (incluindo o
+   `UPDATE` do gate) e a causa original é re-levantada sem mascaramento;
+3. atomicidade **provada pela função**, não presumida do runner.
+
+ACL: sem GRANT para `anon`/`authenticated`; `service_role` executa (caminho de
+reseed operacional), ainda sujeito ao preflight.
+
+## A1.7 Migrations
+
+```text
+MIGRATIONS_BEFORE  33
+MIGRATIONS_AFTER   35
+```
+
+| Arquivo | SHA-256 (LF) |
+|---|---|
+| `20260825120000_bootstrap_synthetic_environment_fail_closed.sql` | `061b7da7397d1e3cd90793d0bbad030ec5e5ee34079a86d5f03eca38ce4cd99a` |
+| `20260825130000_a1_promotion_convergence.sql` | `f1c4121a00b1a3c7273b414dedae8d7f984ae225dd63b71f13e0331839dab151` |
+| `supabase/seed.sql` (modificado) | `8ef40d1342c43ea989f9d08bd3611baddc2110c9fad061da190222b56927fedf` |
+
+Nenhuma migration histórica reescrita. Nenhuma migration do Lovable de 12/08
+reintroduzida: seu efeito já está incorporado por `20260824120000`.
+
+## A1.8 Testes executados
+
+| Camada | Comando | Resultado |
+|---|---|---|
+| DB rebuild | `supabase db reset --local` | PASS — 35 migrations + seed |
+| pgTAP | `scripts/run-pgtap.ps1` | PASS — 14 arquivos, **274** asserções (249 → +25) |
+| Smoke de API | `node scripts/smoke-wave-a.mjs` | PASS — 28/28 |
+| Typecheck | `npm run typecheck` | PASS |
+| Lint | `npm run lint` | PASS — 0 erros, 41 warnings (baseline) |
+| Unit | `npm test` | PASS — 21 arquivos, 257 testes |
+| Build | `npm run build` | PASS (com as dependências atualizadas) |
+
+Testes novos:
+
+- `12_synthetic_seed_fail_closed.test.sql` (13 asserções) — aborto no preflight
+  com organização REAL e gate **não** ativado; falha **posterior** ao `UPDATE` do
+  gate com estado **revertido** (a prova da subtransação, que é o caminho que o
+  defeito original deixava aberto); bootstrap válido funciona; seed não cria dado
+  real (zero REAL, zero CNPJ, e-mails só em `.invalid`).
+- `13_a1_promotion_convergence.test.sql` (12 asserções) — trigger de
+  `invite_code` é único e o `invite_code` continua sendo gerado no formato
+  correto; `risk_engine` entregue desligado e `compute_cycle_risk` abortando com
+  P0001; storage `documents` permanece deny-by-default para UPDATE/DELETE com as
+  policies de SELECT/INSERT intactas.
+
+## A1.9 Tracks de promoção
+
+### TRACK S — RC1 sintético (caminho recomendado, menor risco)
+
+```text
+novo backend DEMO/STAGING limpo
+  → replay das 35 migrations
+  → bootstrap_synthetic_environment()  (liga o gate + seed determinístico)
+  → smoke de API
+  → deploy do app apontando para esse backend
+  → demonstração pública guiada
+```
+
+Zero interação com o backend persistente atual. É o track que permite promover a
+demonstração sem tocar leads/usuários existentes.
+
+### TRACK P — backend persistente atual (preparado, NÃO executado)
+
+Constrangimentos confirmados pelo preflight: `MIGRATION_LEDGER_REMOTE = 15`
+contra 35 locais; `organizations = 2`, `profiles = 2`, `user_roles = 2`,
+`leads = 5`; `responses = 0`; `rolbypassrls = true` para `service_role`;
+DL-008 do DECISIONS_LEDGER confirma que merge em `main` provoca deploy público
+automático; **não está provado** que a migração de banco seja automática — logo é
+possível publicar frontend novo contra schema antigo.
+
+Plano mínimo preparado (para execução futura autorizada):
+
+1. **Preflight obrigatório** — inventário remoto de funções de aplicação (37) vs
+   allowlist; colunas reais de `organizations` e `profiles` vs allowlist de
+   UPDATE column-level; linhas órfãs em `documents`; triggers de
+   `organizations`.
+2. **Ordem** — `20260805120000` → `20260805130000` → `20260824120000` →
+   `20260824130000` → `20260825130000`. A `20260824140000` (função de seed) e a
+   `20260825120000` (bootstrap) podem ser aplicadas: **criam função, não
+   executam nada**.
+3. **Idempotência** — todas usam `IF NOT EXISTS` / `ON CONFLICT` / `DROP … IF
+   EXISTS` / loops sobre catálogo. Reaplicáveis.
+4. **NUNCA executar** `bootstrap_synthetic_environment()` nem
+   `seed_synthetic_rc1()` neste backend. Ambas abortariam pelo preflight
+   (existem 2 organizações que ficarão `REAL`), mas a proibição é operacional,
+   não apenas técnica.
+5. **`synthetic_environment` permanece desligado.** As duas organizações
+   existentes recebem `data_classification = 'REAL'` pelo default da coluna —
+   correto e conservador: dado persistente não é reclassificado como sintético.
+6. **`risk_engine`** é desligado pela `20260825130000`. Postflight deve
+   confirmar `enabled = false`.
+7. **Rollback** — o risco concentrado está nos REVOKE de ACL. Rollback é
+   reconceder o privilégio específico revogado (nenhum DDL destrutivo, nenhuma
+   perda de dado). As colunas adicionadas são aditivas e podem permanecer.
+8. **Postflight** — repetir o inventário de ACL, confirmar superfície `anon` = 4
+   RPCs, confirmar `risk_engine = false`, confirmar login e leitura de
+   organização pelo app real.
+9. **Ledger remoto divergente (15 vs 35)** — **não** usar `migration repair`
+   cego. O caminho seguro é aplicar o delta explícito e reconciliar o histórico
+   depois, com o schema já convergido e verificado.
+
+## A1.10 Dívida aberta ao fim de A.1
+
+1. Branch mantém prefixo histórico `fibt` (nomenclatura).
+2. Wave B-XL parada em `wip/wave-b-xl`, não validada.
+3. `compute_cycle_risk` ainda existe; substituição é da Wave C.
+4. `documents.organization_id` sem FK (trigger cobre o caso prático).
+5. Redução de privilégio de `service_role` pendente de inventário de call sites.
+6. Ledger de migrations remoto divergente (15 vs 35), a reconciliar sem
+   `migration repair` cego.
+7. Não está provado se o Lovable aplica migrations automaticamente no merge —
+   **pergunta aberta que precede qualquer decisão de promoção**.
+
+## A1.11 Estado ao fim de A.1
+
+```text
+WAVE                    A.1-XL
+STATUS                  PASS
+MIGRATIONS              35
+PGTAP                   14 arquivos · 274 asserções · PASS
+SMOKE_API               28/28 PASS
+TYPECHECK/LINT/UNIT/BUILD  PASS / 0 erros / 257 PASS / PASS
+PRODUCTION_TOUCHED      false
+REAL_BACKEND_UNTOUCHED  true
+PUSH_EXECUTED           false
+MERGE_EXECUTED          false
+DEPLOY_EXECUTED         false
+NEXT                    revisão humana de promoção
+```
