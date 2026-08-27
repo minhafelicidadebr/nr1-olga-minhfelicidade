@@ -681,3 +681,203 @@ MERGE_EXECUTED          false
 DEPLOY_EXECUTED         false
 NEXT                    revisão humana de promoção
 ```
+
+---
+
+# WAVE A.2 — ORIGIN/MAIN FACTUAL INTEGRATION + COMBINED-LINEAGE PROOF
+
+**Timestamp:** 26/08/2026 · **PR:** #16
+
+## A2.1 Baseline e integração
+
+```text
+HEAD_BEFORE    d5896ec0a4cb274fc8f575f94282dc6a9f1286b1
+ORIGIN_MAIN    182a4fca6c1f0c2d51b1bb67eef757c6e3da7653  (Security Agent Lovable)
+MERGE_BASE     49b7fe8a26c56968134bd7ccb471f4f085b62a6e
+MERGE_COMMIT   5ff11e00cc3b0a53ab15f97cc080ffbb672d6f62  (--no-ff)
+```
+
+`origin/main` avançou de `49b7fe8` para `182a4fc` durante a execução anterior.
+O commit do Lovable **deixou de ser inalcançável**, o que converteu a
+reconciliação por equivalência semântica da Wave A.1 em verificação factual.
+Direção do merge: `origin/main` → branch feature. `main` não foi tocada.
+
+Conflitos: **apenas** `package.json` e `bun.lock`. `src/integrations/supabase/types.ts`
+e as duas migrations do Lovable entraram sem conflito.
+
+## A2.2 Achado crítico — helpers de policy sem EXECUTE
+
+### O defeito
+
+`20260812202238` revoga EXECUTE de `anon, authenticated` em
+`current_org()`, `has_role()`, `has_any_role()`, `gate_enabled()`.
+`20260812202312` fecha tudo com um loop
+`REVOKE ALL ... FROM PUBLIC, anon, authenticated` sobre toda função não-C de
+`public`, e sua allowlist de GRANT **não reconcede nenhuma das quatro**.
+
+Expressões de policy de RLS são avaliadas com os privilégios do **chamador**.
+
+**EVIDENCE (local, transação revertida):**
+
+```sql
+REVOKE EXECUTE ON FUNCTION public.current_org() FROM anon, authenticated;
+SET LOCAL ROLE authenticated;
+SELECT count(*) FROM public.organizations;
+→ ERROR:  permission denied for function current_org
+```
+
+**EVIDENCE (remoto, preflight read-only):** as quatro funções estão com
+`authenticated EXECUTE = false` no backend Lovable; `service_role` mantém
+EXECUTE. Confirma que essas migrations foram efetivamente aplicadas com esse
+estado de privilégios.
+
+**Alcance:** toda tabela cuja policy chama esses helpers — `organizations`,
+`profiles`, `units`, `cycles`, `invitations`, `documents`, `risk_scores`,
+`action_items`, `org_controls`, `subscriptions`, `subscription_events`,
+`membership_invites`, `estrategia_messages`, `contextual_risk_reviews`,
+`ergonomic_assessments`, `user_roles`, `gro_responsibilities`,
+`participation_plans`, `preliminary_risks`. Explica plausivelmente por que o
+remoto tem `units = 0`, `cycles = 0`, `responses = 0` e `documents = 0`.
+
+### A correção (já existente, agora provada)
+
+`20260824120000` roda depois (24/08 > 12/08) e reconcede as quatro a
+`authenticated`, mantendo-as fechadas para `anon`. Nenhuma migration do Lovable
+foi editada — a correção é exclusivamente por ordem forward-only.
+
+### DECISION-A2-1 — Distinção que sustenta a correção
+
+- **DECISION:** conceder EXECUTE a `authenticated` nos helpers de policy não é
+  o mesmo que expô-los como RPC de negócio.
+- **EVIDENCE:** sem EXECUTE, a policy não avalia e o acesso legítimo morre; com
+  EXECUTE, o helper apenas devolve o tenant/papel do próprio chamador —
+  informação que ele já obtém pelas tabelas que a policy libera.
+- **SELECTED_APPROACH:** `EXECUTE` necessário para RLS ≠ superfície pública. Os
+  quatro permanecem **negados para `anon`**, e a superfície `anon` de negócio
+  segue sendo exatamente 4 RPCs.
+- **REJECTED_APPROACH:** reescrever as policies para não chamar funções
+  (inlining de `organization_id = (SELECT organization_id FROM profiles WHERE
+  id = auth.uid())`) — exigiria reescrever ~30 policies e daria a
+  `authenticated` SELECT direto em `profiles` dentro de cada policy, sem ganho.
+- **RESIDUAL_RISK:** nenhum identificado além do já coberto por teste.
+
+## A2.3 Storage documents — decisão humana aplicada
+
+`STORAGE_UPDATE_DELETE_POLICY = DENY_BY_DEFAULT` (aprovado).
+
+`origin/main` trouxe `docs_update_managers` e `docs_delete_managers`. Deixou de
+ser abstenção e passou a exigir remoção explícita. Nova migration forward-only
+`20260826120000` faz `DROP POLICY IF EXISTS` nas duas. As migrations do Lovable
+**não** foram editadas.
+
+Justificativa técnica: nenhum call site sobrescreve ou apaga objeto do bucket
+`documents`. A fábrica versiona via `next_document_version`, criando novo
+objeto e preservando o anterior — documento gerado é artefato de evidência, e
+evidência não deve ser mutável pela interface do produto.
+
+**Achado colateral relevante para o teste:** os dois verbos falham de formas
+diferentes, e o teste reflete isso em vez de assumir simetria.
+`UPDATE` é filtrado pela RLS (0 linhas, sem erro); `DELETE` levanta exceção do
+próprio storage do Supabase (`Direct deletion from storage tables is not
+allowed. Use the Storage API instead.`), que aborta a transação. A primeira
+versão do teste assumia simetria e produziu 9 erros no replay — corrigida para
+`throws_ok` no DELETE.
+
+## A2.4 Dependências
+
+Lovable alterou exatamente 4 pacotes. A Wave A.1 já os havia incorporado em
+versão **igual ou superior dentro dos mesmos ranges semver**, então a resolução
+preservou o estado local — sem downgrade e sem upgrade oportunista:
+
+```text
+@tanstack/react-router             ^1.170.32   (Lovable pedia ^1.170.27)
+@tanstack/react-start              ^1.168.49   (Lovable pedia ^1.168.44)
+@tanstack/router-plugin            ^1.168.35   (Lovable pedia ^1.168.30)
+@lovable.dev/vite-tanstack-config  2.12.0      (pin exato, idêntico)
+```
+
+`bun.lock` regenerado (`--lockfile-only`) e `package-lock.json` revalidado:
+ambos ficaram **idênticos ao HEAD** pré-merge, confirmando que a resolução não
+introduziu drift.
+
+## A2.5 Formatação de `src/integrations/supabase/types.ts`
+
+O merge trouxe a versão do Lovable, gerada pelo CLI do Supabase e **não**
+formatada com Prettier: o lint saltou de 0 para **1583 erros**, todos nesse
+único arquivo (o resto do repositório manteve 0 erros e os 41 warnings do
+baseline). A versão pré-merge era Prettier-compliant — o repositório tinha 0
+erros em `d5896ec` e este arquivo não está no `.prettierignore`.
+
+Aplicado `prettier --write` apenas nesse arquivo. Mudança puramente de
+formatação; `typecheck` e `build` seguem passando. Restaura a convenção do
+próprio repositório em vez de mascarar com ignore.
+
+## A2.6 Migrations
+
+```text
+MIGRATIONS_BEFORE  35
+MIGRATIONS_AFTER   38
+```
+
+- **+2 incorporadas do Lovable, sem edição:**
+  `20260812202238_d3b4e545-3364-4116-8da9-2a399c54dca3.sql`,
+  `20260812202312_ffebfba5-a55d-450e-a46b-69729a3bbfa3.sql`
+- **+1 nova forward-only:**
+  `20260826120000_a2_storage_documents_deny_by_default.sql`
+  SHA-256 (LF) `bf2528f43f316f7927e3b28ad5a8364a1f6785e0afc69b9c0caa9c90a53b8775`
+
+## A2.7 Testes executados na cadeia combinada
+
+| Camada | Resultado |
+|---|---|
+| DB rebuild (38 migrations + seed) | PASS |
+| pgTAP | **15 arquivos · 299 asserções · 0 falhas** (274 → +25) |
+| Smoke funcional de API | **28/28** PASS |
+| Typecheck | PASS |
+| Lint | 0 erros · 41 warnings (baseline) |
+| Unit | 257 PASS |
+| Build | PASS |
+
+Teste novo: `14_a2_combined_lineage.test.sql` (25 asserções) —
+helpers de policy executáveis por `authenticated` (as quatro, uma a uma, mais a
+asserção genérica de que **zero** funções citadas em policy ficam sem EXECUTE);
+helpers **negados** para `anon`; RLS de ponta a ponta com `lives_ok` em 6
+tabelas protegidas (prova comportamental, não de catálogo) mais confirmação de
+que o isolamento continua valendo e não é só ausência de erro; superfície `anon`
+de negócio exatamente as 4 RPCs; storage `documents` deny-by-default provado por
+comportamento real (UPDATE não altera, DELETE é rejeitado, objeto permanece
+intacto, leitura legítima continua funcionando).
+
+Nota: `07_gro_readiness` passou sem alteração apesar de o Lovable ter renomeado
+as policies de GRO (`gro_resp_member_upsert` → `gro_resp_managers_write` etc.) —
+o teste valida comportamento, não nomes de policy.
+
+## A2.8 Dívida aberta
+
+1. Branch mantém prefixo histórico `fibt`.
+2. Wave B-XL parkeada em `wip/wave-b-xl` @ `9c792cf`, não validada.
+3. `compute_cycle_risk` preservada; substituição é da Wave C.
+4. `documents.organization_id` sem FK (trigger cobre o caso prático).
+5. Redução de privilégio de `service_role` pendente de inventário de call sites.
+6. **O backend Lovable remoto continua com o defeito dos helpers de policy.**
+   Confirmar o bug não autorizou corrigi-lo: nenhum GRANT, REVOKE, DROP POLICY
+   ou runtime gate remoto foi executado. A correção chega pela aplicação
+   controlada da cadeia, sob gate próprio.
+7. Ledger de migrations remoto divergente, a reconciliar sem `migration repair`
+   cego.
+8. Não está provado se o Lovable aplica migrations automaticamente no merge.
+
+## A2.9 Estado ao fim de A.2
+
+```text
+WAVE                    A.2-XL
+STATUS                  PASS
+MIGRATIONS              38
+PGTAP                   15 arquivos · 299 asserções · PASS
+SMOKE_API               28/28 PASS
+PRODUCTION_TOUCHED      false
+LOVABLE_DB_TOUCHED      false
+MERGE_MAIN_EXECUTED     false
+DEPLOY_EXECUTED         false
+NEXT                    TRACK_S_ENVIRONMENT_PROVISIONING
+```
