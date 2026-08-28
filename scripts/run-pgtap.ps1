@@ -9,6 +9,17 @@ param(
 # Native stderr do psql/docker não deve abortar o runner: cada arquivo é
 # reportado individualmente e o resultado agregado decide PASS/FAIL.
 $ErrorActionPreference = "Continue"
+
+# UTF-8 no stdin/stdout do processo nativo. Sem isto, o PowerShell converte o
+# texto para a codepage do console ao escrever no stdin do psql, e qualquer
+# literal acentuado dentro de um teste chega corrompido ao banco — uma
+# asserção que compara 'Logística' falha por encoding, não por dado errado.
+# Descoberto no Track S, ao comparar nomes de organização com acento.
+$prevOut = [Console]::OutputEncoding
+$prevIn = [Console]::InputEncoding
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+$OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+
 $root = Split-Path -Parent $PSScriptRoot
 $dir = Join-Path $root "supabase\tests\database"
 
@@ -37,6 +48,9 @@ foreach ($f in $files) {
 
   $totalPlan += $plan; $totalRan += $ran; $totalNotOk += $notok; $totalErr += $err
 }
+
+[Console]::OutputEncoding = $prevOut
+[Console]::InputEncoding = $prevIn
 
 "---"
 "files=$($files.Count) plan=$totalPlan ran=$totalRan not_ok=$totalNotOk err=$totalErr"

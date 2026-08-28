@@ -881,3 +881,246 @@ MERGE_MAIN_EXECUTED     false
 DEPLOY_EXECUTED         false
 NEXT                    TRACK_S_ENVIRONMENT_PROVISIONING
 ```
+
+---
+
+# TRACK S — RC1 SYNTHETIC/STAGING ENVIRONMENT READINESS
+
+**Timestamp:** 27/08/2026 · **Baseline:** `68ecdf3` (Wave A.2, PR #16 CLEAN)
+
+Preparação técnica para um backend remoto **novo e isolado** de demonstração.
+Mesmo código, mesmas migrations, mesmo RLS, mesmas RPCs, mesmo Auth, mesmo
+modelo de tenant. Só os dados são sintéticos.
+
+## S.1 Achado P0 — TRUNCATE ignorando RLS em todas as tabelas
+
+O item de maior consequência desta wave não estava no escopo pedido: apareceu
+porque o script de postflight conta **todos** os privilégios de tabela, e não
+apenas os quatro de DML.
+
+```text
+36 tabelas de public concediam a anon E a authenticated:
+    TRUNCATE, REFERENCES, TRIGGER
+216 grants no total
+```
+
+**Explorabilidade comprovada, não inferida:**
+
+```sql
+SET LOCAL ROLE authenticated;
+SET LOCAL "request.jwt.claims" = '{"sub":"<usuario de um tenant>", ...}';
+TRUNCATE public.responses;
+→ TRUNCATE TABLE
+→ contagem de respostas: 0
+```
+
+`TRUNCATE` **ignora RLS por completo**. Qualquer usuário autenticado, de
+qualquer tenant, podia apagar numa instrução todas as respostas de todos os
+tenants, todas as atribuições de papel (`user_roles` → colapso de autorização),
+toda a base comercial (`leads`) e as outras 33 tabelas. Derrota simultaneamente
+isolamento de tenant, privacidade de `responses` e proteção de `user_roles` — os
+três invariantes centrais das waves anteriores.
+
+### Causa-raiz, e por que passou por três waves verdes
+
+Uma entrada de `pg_default_acl` do Supabase concede `Dxtm`
+(TRUNCATE, REFERENCES, TRIGGER, MAINTAIN) a `anon`/`authenticated` para toda
+tabela criada em `public`. A migration `20260805120000` fez corretamente o
+privilégio mínimo de SELECT/INSERT/UPDATE/DELETE, e o teste regressivo
+`00_grants_precondition` verificava exatamente **esses quatro tipos**. O
+controle existia, estava verde, e media a coisa errada.
+
+### DECISION-S-1 — Revogação cirúrgica + bloqueio de regressão
+
+- **SELECTED_APPROACH:** `20260827130000` revoga os três privilégios em todas as
+  tabelas de `public` para `anon` e `authenticated`, e usa
+  `ALTER DEFAULT PRIVILEGES ... REVOKE ... ON TABLES` para que tabelas futuras
+  também nasçam limpas.
+- **EVIDENCE de que a segunda parte funciona:** verificado antes de escrever —
+  ao contrário do caso de **funções** (onde a mesma construção é comprovadamente
+  inócua, ver PASSO 3 de `20260824120000`), para **tabelas** ela funciona,
+  porque aqui a concessão vem de entrada explícita de `pg_default_acl` e não do
+  ACL padrão embutido. Tabela criada após a migration nasce sem grant algum para
+  `anon`/`authenticated`.
+- **REJECTED_APPROACH:** revogar apenas nas tabelas sensíveis conhecidas
+  (`responses`, `user_roles`, `leads`) — deixaria 33 tabelas truncáveis e
+  repetiria o erro de medir uma lista escolhida a dedo em vez do universo.
+- **RESIDUAL_RISK:** tabela criada por `supabase_admin` (painel do Supabase ou
+  agente da plataforma) usa a entrada de default privileges **daquele** papel.
+  Ajustá-la exige ser membro de `supabase_admin`, o que não é garantido em todo
+  ambiente — tentado sob guarda, com `RAISE NOTICE` em caso de falta de
+  privilégio. Registrado como dívida.
+- `service_role` intocado (decisão D1 da Wave A).
+
+**Este defeito está vivo no backend Lovable remoto hoje.** O preflight anterior
+já havia reportado "anon e authenticated ainda possuem privilégios table-level
+amplos … TRUNCATE REFERENCES TRIGGER"; o que faltava era dimensionar o impacto.
+Nada foi corrigido remotamente — proibido nesta wave.
+
+## S.2 Contrato de ambiente — derivado, sem segunda fonte de verdade
+
+Já existia contrato canônico (`VITE_PRODUCT_STAGE` + flags fail-closed em
+`src/lib/flags.ts`). Em vez de introduzir `APP_ENVIRONMENT` e
+`DATA_CLASSIFICATION` como variáveis independentes — que alguém poderia
+configurar em contradição com o estágio —, o vocabulário do banco passou a ser
+**derivado** do estágio:
+
+```text
+demo_sintetica → environment_class=DEMO       · data_classification=SYNTHETIC
+piloto         → environment_class=TEST       · data_classification=REAL
+producao       → environment_class=PRODUCTION · data_classification=REAL
+```
+
+`productStageFrom` já era fail-closed: valor ausente ou inválido resolve para
+`demo_sintetica`, o estágio mais restritivo.
+
+## S.3 Fronteira de efeitos colaterais reais
+
+`src/lib/external-effects.ts` — ponto único para e-mail, SMS/WhatsApp, cobrança,
+webhook de cliente e integração corporativa. Fail-closed em três níveis:
+estágio ausente/inválido → DEMO → bloqueado; DEMO ou TEST → bloqueado;
+PRODUCTION sem `FLAG_EXTERNAL_EFFECTS=true` → bloqueado.
+
+`assertExternalEffectAllowed` **lança** em vez de retornar `false`,
+deliberadamente: um call site que esqueça de checar o retorno não dispara o
+efeito por omissão.
+
+Complementa, não substitui, `assert_real_side_effect_allowed()` no banco. As duas
+protegem coisas diferentes: a do banco impede que um **tenant** sintético origine
+efeito real; esta impede que um **ambiente** de demonstração o origine, inclusive
+por caminho que não passe pelo banco (um webhook recebido, um envio direto).
+
+Ligado ao `/api/billing/webhook`, com checagem independente de `flags.billing` —
+são dois controles distintos (ambiente vs. feature), e depender só do segundo já
+se provou frágil.
+
+## S.4 Terceiro tenant sintético
+
+`20260827120000` acrescenta **Nexa Digital** (tecnologia, 2 unidades, 5 setores,
+ciclo COPSOQ médio), completando os três cenários do Master Execution Document.
+
+Com dois tenants a matriz de isolamento prova A↛B e B↛A; com três, prova também
+que a coexistência de um terceiro não vaza para nenhum dos outros — que é a
+forma real do problema num SaaS multi-tenant.
+
+**Escopo limitado a domínio, não a ciência.** Organização, unidades, setores,
+ciclo, usuário e papel. **Zero respostas, zero scores, zero risco.** Fabricar
+resultado científico para preencher dashboard é o que o contrato proíbe; a
+geração verdadeira (respostas sintéticas → submit real → scorer canônico →
+agregação k-anônima) é da Wave B.
+
+## S.5 Correção de infraestrutura de teste — encoding
+
+A primeira asserção que comparou literal acentuado (`Aurora Logística…`) falhou.
+O dado estava correto: o PowerShell converte texto para a codepage do console ao
+escrever no stdin do `psql`, corrompendo acentos na entrada. Corrigido na origem
+em `scripts/run-pgtap.ps1` (UTF-8 em `[Console]::OutputEncoding` e
+`$OutputEncoding`, restaurados ao fim). O runner bash usado no CI não é afetado
+(Linux é UTF-8 nativo).
+
+Segunda correção de arnês: as asserções de catálogo do teste 16 mediam também as
+views que a **própria pgTAP** cria em `public` dentro da transação
+(`tap_funky`, `pg_all_foreign_keys`). Escopadas para tabelas da aplicação
+(`relkind='r'`, excluindo relações de extensão) — mesma disciplina já usada em
+`10_execute_allowlist` para funções.
+
+## S.6 Migrations
+
+```text
+MIGRATIONS_BEFORE  38
+MIGRATIONS_AFTER   40
+```
+
+| Arquivo | Propósito | SHA-256 (LF) |
+|---|---|---|
+| `20260827120000_track_s_synthetic_tenant_nexa.sql` | terceiro tenant sintético | `87cd7b2fac33012e1a0f9ce112e0c915af4ea90b5d2988ecad0c914516ef2417` |
+| `20260827130000_revoke_truncate_references_trigger.sql` | **P0** TRUNCATE/REFERENCES/TRIGGER | `e0a160a249f7dde160573351be40baca87e69580d124c8005d24de3ba35fdb0a` |
+
+## S.7 Testes executados
+
+| Camada | Resultado |
+|---|---|
+| DB rebuild (40 migrations + seed) | PASS |
+| pgTAP | **17 arquivos · 336 asserções · 0 falhas** (322 → +14) |
+| Smoke de API | **28/28** PASS |
+| Postflight Track S (read-only, contra o stack local) | **23/23** PASS |
+| Typecheck | PASS |
+| Lint | 0 erros · 41 warnings (baseline) |
+| Unit | **270** PASS (22 arquivos, +13) |
+| Build | PASS |
+
+Testes novos: `15_track_s_readiness.test.sql` (23), `16_truncate_privilege.test.sql`
+(14), `src/lib/external-effects.test.ts` (13).
+
+Destaque de `15`: prova que o **caminho real de signup** (`create_sst_organization`,
+usado por `src/lib/signup.ts`) também produz `SYNTHETIC/DEMO` num ambiente de
+demonstração. Testar só o trigger com `INSERT` direto não bastava — sem isso, um
+cadastro comum no RC1 público criaria tenant marcado como real.
+
+## S.8 Pacote de provisionamento remoto (preparado, NÃO executado)
+
+Arquivos: `.env.track-s.example`, `scripts/postflight-track-s.mjs`.
+
+O script de postflight **não tem backend padrão por design** — sem
+`TRACK_S_DB_URL` explícito ele se recusa a rodar, e recusa URL que aponte para o
+projeto histórico. Somente-leitura imposta pelo servidor via
+`PGOPTIONS=-c default_transaction_read_only=on`, garantia mais forte que confiar
+no texto do SQL.
+
+### Runbook
+
+```bash
+# 1. HUMANO: criar projeto Supabase novo (região BR), guardar a senha do DB
+# 2. HUMANO: preencher .env a partir de .env.track-s.example
+# 3. Vincular e aplicar a cadeia canônica
+supabase link --project-ref <NOVO_REF>
+supabase db push                      # 40 migrations
+
+# 4. Declarar o ambiente e semear (uma instrução, atômica e fail-closed)
+psql "$TRACK_S_DB_URL" -c "SELECT public.bootstrap_synthetic_environment();"
+
+# 5. Postflight read-only
+TRACK_S_DB_URL="postgresql://postgres:<senha>@<host>:5432/postgres" \
+  node scripts/postflight-track-s.mjs      # espera 23/23 PASS
+
+# 6. Build e deploy do frontend apontando para o novo backend
+npm run build
+```
+
+Preflight antes do passo 3: confirmar que o projeto é **novo** (zero
+organizações, zero usuários). Postflight: os 23 checks.
+Rollback: o projeto é descartável — em caso de falha, recriar em vez de
+consertar. É a vantagem principal do Track S sobre o Track P.
+
+**`bootstrap_synthetic_environment()` nunca deve ser executada no backend
+persistente atual.** Ela abortaria pelo preflight (as 2 organizações existentes
+ficam `REAL`), mas a proibição é operacional, não apenas técnica.
+
+## S.9 Dívida aberta
+
+1. `RLS_HELPER_RPC_SURFACE=OPEN_DEBT_REAL_GATE` — `current_org`, `has_role`,
+   `has_any_role`, `gate_enabled` precisam de `EXECUTE` para `authenticated`
+   porque as policies os avaliam no contexto do chamador. Antes de dado real,
+   revisar mover helpers para schema não exposto ou solução equivalente. Não
+   bloqueia o Track S.
+2. Default privileges de `supabase_admin` podem não ter sido ajustáveis (S.1).
+3. Backend Lovable remoto continua com o defeito de TRUNCATE **e** com o defeito
+   dos helpers de policy da Wave A.2.
+4. Branch com prefixo histórico `fibt`; Wave B parkeada em `wip/wave-b-xl`.
+5. `documents.organization_id` sem FK; `service_role` sem redução de privilégio;
+   `compute_cycle_risk` aguardando Wave C.
+
+## S.10 Estado ao fim do Track S
+
+```text
+WAVE                             TRACK-S-XL
+STATUS                           STOP_REMOTE_GATE (tudo local concluído)
+MIGRATIONS                       40
+PGTAP                            17 arquivos · 336 asserções · PASS
+POSTFLIGHT_SCRIPT                23 checks · PASS contra stack local
+PRODUCTION_TOUCHED               false
+LOVABLE_CURRENT_BACKEND_TOUCHED  false
+MERGE_MAIN_EXECUTED              false
+DEPLOY_EXECUTED                  false
+NEXT                             TRACK_S_REMOTE_PROVISIONING
+```

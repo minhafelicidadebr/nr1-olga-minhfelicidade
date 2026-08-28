@@ -20,6 +20,9 @@ dist-ssr
 .env
 .env.*
 !.env.example
+# Templates de ambiente (sem segredo) são versionados de propósito: descrevem a
+# configuração esperada de cada track. Só arquivos `.env` reais ficam fora.
+!.env.track-s.example
 
 # Wrangler / Cloudflare
 .wrangler/
