@@ -1,5 +1,16 @@
-﻿{
-  "totalFiles": 26,
+{
+  "totalFiles": 33,
   "duplicatesRemoved": 13,
-  "note": "As 13 removidas eram regeneracoes do agente Lovable, semanticamente identicas as 13 nomeadas (Ondas 0-4). Ja aplicadas no banco do projeto correto."
+  "note": "As 13 removidas eram regeneracoes do agente Lovable, semanticamente identicas as 13 nomeadas (Ondas 0-4). Ja aplicadas no banco do projeto correto.",
+  "lastReconciliation": {
+    "date": "2026-08-24",
+    "wave": "A",
+    "totalBefore": 30,
+    "added": [
+      "20260824120000_secdef_execute_allowlist_convergence.sql",
+      "20260824130000_synthetic_boundary.sql",
+      "20260824140000_synthetic_seed_rc1.sql"
+    ],
+    "note": "Convergencia forward-only das duas linhagens de hardening (least privilege/profiles + SECDEF/EXECUTE/search_path) e fundacao da fronteira sintetica. Nenhuma migration historica reescrita. Detalhe e checksums em docs/EXECUTION_LEDGER_NR1_RC1.md."
+  }
 }

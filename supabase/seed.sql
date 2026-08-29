@@ -1,0 +1,27 @@
+-- ============================================================================
+-- SEED LOCAL — ambiente de demonstração sintética
+-- ============================================================================
+-- Aplicado automaticamente por `supabase db reset` (local).
+--
+-- UMA ÚNICA INSTRUÇÃO, DELIBERADAMENTE.
+--
+-- A versão anterior deste arquivo ligava o gate `synthetic_environment` numa
+-- instrução e validava o ambiente em outra. Como a trava ("abortar se existir
+-- organização REAL") vivia na segunda, a mudança de estado acontecia antes da
+-- validação: num executor sem transação envolvendo o arquivo, ou que não
+-- parasse no primeiro erro, o gate poderia ficar LIGADO num backend real e
+-- toda organização nova passaria a nascer SYNTHETIC/DEMO.
+--
+-- `bootstrap_synthetic_environment()` faz o preflight ANTES de qualquer escrita
+-- e reverte o gate se o seed falhar (subtransação explícita). A atomicidade é
+-- garantida pela função, não presumida do runner.
+-- Ver: supabase/migrations/20260825120000_bootstrap_synthetic_environment_fail_closed.sql
+--      supabase/tests/database/12_synthetic_seed_fail_closed.test.sql
+--
+-- ATENÇÃO OPERACIONAL: este arquivo declara o banco como AMBIENTE DE
+-- DEMONSTRAÇÃO. Ele é seguro por construção (aborta em base com tenant real),
+-- mas a primeira linha de defesa continua sendo operacional: `db reset` só é
+-- executado localmente.
+-- ============================================================================
+
+SELECT public.bootstrap_synthetic_environment();

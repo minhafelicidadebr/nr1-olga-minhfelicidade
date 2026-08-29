@@ -30,3 +30,32 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # Gate de banco/segurança — os invariantes de privacidade e da fronteira
+  # sintética precisam ser EXECUTADOS, não declarados. Ver
+  # docs/EXECUTION_LEDGER_NR1_RC1.md (Wave A).
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.115.0
+
+      - name: Start local stack
+        run: supabase start
+
+      - name: DB rebuild (migrations + seed sintético)
+        run: supabase db reset --local
+
+      - name: pgTAP (RLS, tenant isolation, ACL, allowlist, synthetic boundary)
+        run: bash supabase/tests/run-local.sh
+
+      - name: Smoke funcional pela API (PostgREST + GoTrue)
+        run: node scripts/smoke-wave-a.mjs
