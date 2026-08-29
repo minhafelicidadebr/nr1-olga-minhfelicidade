@@ -1124,3 +1124,114 @@ MERGE_MAIN_EXECUTED              false
 DEPLOY_EXECUTED                  false
 NEXT                             TRACK_S_REMOTE_PROVISIONING
 ```
+
+---
+
+## TRACK S — S.11 Isolamento de credencial e mode `track-s`
+
+**Timestamp:** 27/08/2026. Nenhuma credencial real envolvida nesta etapa.
+
+### Auditoria de exposição de env no bundle
+
+Inspeção de `node_modules/@lovable.dev/vite-tanstack-config/dist/index.js`:
+
+```js
+const loadedEnv = loadEnv(mode, process.cwd(), "VITE_");            // ~708
+for (...) envDefine[`import.meta.env.${key}`] = JSON.stringify(value);
+let config = { define: envDefine, ... };
+if (options.vite) config = mergeConfig(config, options.vite);       //  741
+```
+
+**Conclusão 1 — não há injeção indiscriminada.** Somente variáveis com prefixo
+`VITE_` são injetadas. `TRACK_S_DB_URL`, senha de banco e chave `service_role`
+não têm esse prefixo e, por construção, não alcançam o bundle.
+
+### DEFEITO ENCONTRADO — `define` do projeto sobrescrevia o env do mode
+
+**Conclusão 2:** `options.vite.define` é mesclado **depois** de `envDefine`, e em
+`mergeConfig` o segundo argumento vence. A versão anterior do `vite.config.ts`
+resolvia `VITE_SUPABASE_URL` a partir de `process.env` apenas — e `process.env`
+**não** é populado por arquivos `.env` (quem faz isso é o `loadEnv` do Vite).
+
+Consequência: `vite build --mode track-s` carregaria `.env.track-s.local` e, em
+seguida, o `define` do projeto substituiria a URL pelo **fallback codificado, que
+é o backend Lovable de produção**. O bundle "de demonstração" apontaria
+silenciosamente para o backend real, com usuários e leads persistentes.
+
+**Comprovado na prática:** o primeiro `npm run build:track-s`, sem
+`.env.track-s.local`, foi barrado pelo guard de projeto histórico — porque o
+`.env` do repositório é carregado em **qualquer** mode pelo Vite e forneceu a URL
+de produção.
+
+### DECISION-S-2 — Origem única e fail-closed no Track S
+
+- **SELECTED_APPROACH:** no mode `track-s`, as duas variáveis públicas são lidas
+  **exclusivamente** de `.env.track-s.local`, com leitura direta do arquivo. Sem
+  fallback, sem herança de `.env`. Ausência de qualquer uma → build falha.
+  Guard adicional: URL apontando para o projeto histórico → build falha.
+- **EVIDENCE do risco de mistura:** `loadEnv` mescla
+  `.env` + `.env.local` + `.env.<mode>` + `.env.<mode>.local`. Com precedência,
+  o arquivo do mode ganha — mas uma chave **omitida** nele seria herdada
+  silenciosamente do `.env`, produzindo bundle misto (URL do Track S com key de
+  produção, ou o inverso). Isso é pior que erro, porque parece funcionar.
+- **REJECTED_APPROACH:** confiar na precedência do `loadEnv`. Resolve o caso
+  completo e falha no caso parcial, que é o mais provável na prática.
+- **Modes existentes:** resolução preservada, fallback preservado. `track-s` não
+  é mode padrão de nada.
+
+### Verificação executada
+
+| Verificação | Resultado |
+|---|---|
+| `build:track-s` sem o arquivo | **FALHA** com mensagem de variável ausente (sem fallback) |
+| `build:track-s` com URL do projeto histórico | **FALHA** com mensagem de projeto errado |
+| `build` padrão | PASS (comportamento inalterado) |
+| Typecheck / Lint | PASS · 0 erros, 41 warnings (baseline) |
+
+Prova de bundle, com arquivo de valores **falsos** (`ref` fictício, senha
+`SENHAFALSA`), inspecionando 180 arquivos de `.output`:
+
+```text
+ref do Track S no bundle          11 arquivos   (bundle aponta para o Track S)
+ref de PRODUÇÃO no bundle          0 arquivos   (nenhum vazamento de fallback)
+senha de banco no bundle           0
+"postgresql://" no bundle          0
+nome TRACK_S_DB_URL no bundle      0
+chave sb_secret_ real no bundle    0
+```
+
+As 6 ocorrências de `sb_secret_` no bundle são o **literal de prefixo** em
+`isNewSupabaseApiKey` (`src/integrations/supabase/client.ts`), não valores —
+confirmado por busca de `sb_secret_` seguido de 8+ caracteres: zero.
+
+Arquivo de teste e `.output` removidos ao fim. Nenhum valor foi impresso.
+
+### Preflight mascarado
+
+`scripts/preflight-track-s-env.mjs` (`npm run preflight:track-s`) reporta apenas
+booleanos mais os **6 últimos caracteres** do project ref. Validado nos dois
+sentidos:
+
+```text
+caso coerente     → todos true · RESULT=PASS
+caso adversarial  → TRACK_S_DB_HOST_MATCH=false
+                    NO_SERVICE_ROLE_IN_VITE=false
+                    NO_DB_SECRET_IN_VITE=false
+                    e lista os NOMES das chaves ofensoras (nunca os valores)
+```
+
+Também verifica se o arquivo está rastreado no index — um arquivo já rastreado
+venceria o `.gitignore`, e só `check-ignore` não detectaria isso.
+
+### Scripts
+
+Seguindo a convenção existente (`build:dev`):
+
+```text
+npm run preflight:track-s    node scripts/preflight-track-s-env.mjs
+npm run build:track-s        vite build --mode track-s
+npm run dev:track-s          vite dev   --mode track-s
+```
+
+`npm run build -- --mode track-s` é equivalente e funciona (o script `build` é
+`vite build`, e o npm repassa os argumentos).
