@@ -31,7 +31,7 @@ import imgTexture from "@/assets/lp/texture.jpg";
 
 import { WaitlistForm } from "@/components/WaitlistForm";
 import { Reveal } from "@/components/landing/Reveal";
-import { useCountdown } from "@/components/landing/useCountdown";
+import { useElapsedSince } from "@/components/landing/useCountdown";
 
 const TITLE = "NR-1 Psicossocial para o Conselho · Instituto Felicidade Para Todos";
 const DESCRIPTION =
@@ -351,7 +351,7 @@ function Nav() {
 }
 
 function Hero() {
-  const left = useCountdown("2026-05-25T00:00:00-03:00");
+  const since = useElapsedSince("2026-05-25T00:00:00-03:00");
 
   return (
     <section className="relative overflow-hidden bg-ink text-ink-foreground">
