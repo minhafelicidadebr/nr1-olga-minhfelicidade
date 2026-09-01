@@ -428,19 +428,20 @@ function Hero() {
             <div className="glass-ink rounded-3xl p-6 shadow-elegant lg:ml-auto lg:max-w-sm">
               <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
                 <CalendarClock className="h-4 w-4" />
-                Janela de preparação
+                Obrigação em vigor
               </div>
               <p className="mt-3 text-sm text-ink-muted">
-                Tempo restante até a referência de maio/2026 para gestão de fatores psicossociais no
-                PGR.
+                Tempo decorrido desde a referência de maio/2026 para gestão de fatores psicossociais
+                no PGR. Cada dia sem inventário é exposição acumulada.
               </p>
               <div className="mt-5 grid grid-cols-4 gap-2" aria-live="polite">
                 {[
-                  { v: left?.d, l: "dias" },
-                  { v: left?.h, l: "hrs" },
-                  { v: left?.m, l: "min" },
-                  { v: left?.s, l: "seg" },
+                  { v: since?.d, l: "dias" },
+                  { v: since?.h, l: "hrs" },
+                  { v: since?.m, l: "min" },
+                  { v: since?.s, l: "seg" },
                 ].map((c) => (
+
                   <div
                     key={c.l}
                     className="rounded-xl border border-ink-border bg-black/25 px-2 py-3 text-center"
