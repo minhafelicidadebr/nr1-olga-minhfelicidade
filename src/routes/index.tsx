@@ -348,7 +348,17 @@ function Nav() {
                 </a>
               ),
             )}
+            <div className="mt-2 grid gap-2 border-t border-ink-border pt-3 sm:hidden">
+              <Link
+                to="/login"
+                onClick={() => setOpen(false)}
+                className="rounded-full border border-ink-border px-4 py-2.5 text-center text-sm font-medium text-ink-foreground"
+              >
+                Entrar
+              </Link>
+            </div>
           </nav>
+
         </div>
       )}
     </header>
