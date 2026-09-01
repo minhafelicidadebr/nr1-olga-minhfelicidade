@@ -13,14 +13,16 @@ import {
   Gauge,
   HeartPulse,
   Lock,
+  Menu,
   Quote,
   ScanEye,
   ShieldCheck,
   Sparkles,
   Users,
+  X,
 } from "lucide-react";
 
-import logoFull from "@/assets/ifpt-logo-full.png";
+import logoFooter from "@/assets/ifpt-logo-footer.png.asset.json";
 import logoMark from "@/assets/ifpt-mark.png";
 import heroCeo from "@/assets/lp/hero-ceo.jpg";
 import imgColaborador from "@/assets/lp/colaborador.jpg";
@@ -310,20 +312,21 @@ function Nav() {
           </a>
           <button
             type="button"
-            aria-label="Abrir menu"
+            aria-label={open ? "Fechar menu" : "Abrir menu"}
             aria-expanded={open}
+            aria-controls="mobile-nav"
             onClick={() => setOpen((v) => !v)}
-            className="rounded-full border border-ink-border p-2 text-ink-foreground xl:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-ink-border text-ink-foreground transition hover:bg-white/10 xl:hidden"
           >
-            <span className="block h-0.5 w-4 bg-current" />
-            <span className="mt-1 block h-0.5 w-4 bg-current" />
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
+
         </div>
       </div>
 
       {open && (
         <div className="border-t border-ink-border bg-ink px-5 pb-4 xl:hidden">
-          <nav aria-label="Mobile" className="grid gap-1 pt-2">
+          <nav id="mobile-nav" aria-label="Mobile" className="grid gap-1 pt-2">
             {NAV.map((l) =>
               l.route ? (
                 <Link
@@ -345,7 +348,17 @@ function Nav() {
                 </a>
               ),
             )}
+            <div className="mt-2 grid gap-2 border-t border-ink-border pt-3 sm:hidden">
+              <Link
+                to="/login"
+                onClick={() => setOpen(false)}
+                className="rounded-full border border-ink-border px-4 py-2.5 text-center text-sm font-medium text-ink-foreground"
+              >
+                Entrar
+              </Link>
+            </div>
           </nav>
+
         </div>
       )}
     </header>
@@ -1103,19 +1116,20 @@ function Footer() {
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
         <div>
           <img
-            src={logoFull}
+            src={logoFooter.url}
             alt="Instituto Felicidade Para Todos"
-            width={260}
-            height={80}
+            width={600}
+            height={219}
             loading="lazy"
-            className="h-11 w-auto"
+            className="h-auto w-[220px] max-w-full sm:w-[260px]"
           />
-          <p className="mt-5 max-w-sm text-[13px] leading-relaxed text-muted-foreground">
+          <p className="mt-6 max-w-sm text-[13px] leading-relaxed text-muted-foreground">
             Camada de apoio à gestão de fatores psicossociais no trabalho. Demonstração com dados
             sintéticos. Não substitui avaliação, PGR ou laudo consolidado por profissional
             habilitado.
           </p>
         </div>
+
         <FooterCol
           title="Plataforma"
           links={[
