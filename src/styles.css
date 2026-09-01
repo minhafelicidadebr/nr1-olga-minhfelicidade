@@ -366,3 +366,89 @@
     animation: shimmer 1.6s linear infinite;
   }
 }
+
+/* ── Landing institucional: superfície "ink" cinematográfica ─────────────── */
+:root {
+  --ink: oklch(0.19 0.03 220);
+  --ink-2: oklch(0.24 0.035 218);
+  --ink-foreground: oklch(0.97 0.01 95);
+  --ink-muted: oklch(0.76 0.02 210);
+  --ink-border: oklch(1 0 0 / 12%);
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-border: var(--ink-border);
+}
+
+@layer utilities {
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition:
+      opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+  }
+
+  .text-gradient-gold {
+    background-image: linear-gradient(100deg, var(--gold), var(--brand-sun), var(--primary-glow));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .glass-ink {
+    background-color: color-mix(in oklab, var(--ink-2) 72%, transparent);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--ink-border);
+  }
+
+  .cinematic-veil {
+    background-image: linear-gradient(
+        to right,
+        var(--ink) 6%,
+        color-mix(in oklab, var(--ink) 55%, transparent) 46%,
+        transparent 78%
+      ),
+      linear-gradient(to top, var(--ink) 2%, transparent 46%);
+  }
+
+  .hairline-grid {
+    background-image:
+      linear-gradient(to right, var(--ink-border) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--ink-border) 1px, transparent 1px);
+    background-size: 72px 72px;
+  }
+
+  @keyframes marquee-x {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  .animate-marquee {
+    animation: marquee-x 38s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .animate-marquee {
+      animation: none;
+    }
+  }
+}
