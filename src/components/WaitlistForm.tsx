@@ -134,14 +134,14 @@ export function WaitlistForm({
           placeholder="E-mail de trabalho *"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground"
         />
         <input
           type="text"
           placeholder="Organização"
           value={org}
           onChange={(e) => setOrg(e.target.value)}
-          className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground"
         />
         <input
           type="number"
@@ -149,14 +149,14 @@ export function WaitlistForm({
           placeholder="Nº de colaboradores"
           value={headcount}
           onChange={(e) => setHeadcount(e.target.value)}
-          className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground"
         />
         <input
           type="text"
           placeholder="Setor"
           value={sector}
           onChange={(e) => setSector(e.target.value)}
-          className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground"
         />
       </div>
 
@@ -169,7 +169,7 @@ export function WaitlistForm({
         </p>
       )}
 
-      <label className="flex items-start gap-2 text-xs text-muted-foreground">
+      <label className="flex items-start gap-2 text-xs text-foreground/80">
         <input
           type="checkbox"
           checked={consent}
