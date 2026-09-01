@@ -15,7 +15,6 @@ import {
   Lock,
   Menu,
   Quote,
-
   ScanEye,
   ShieldCheck,
   Sparkles,
@@ -327,7 +326,7 @@ function Nav() {
 
       {open && (
         <div className="border-t border-ink-border bg-ink px-5 pb-4 xl:hidden">
-          <nav aria-label="Mobile" className="grid gap-1 pt-2">
+          <nav id="mobile-nav" aria-label="Mobile" className="grid gap-1 pt-2">
             {NAV.map((l) =>
               l.route ? (
                 <Link
