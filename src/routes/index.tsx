@@ -261,13 +261,15 @@ function Nav() {
     <header className="sticky top-0 z-50 border-b border-ink-border bg-ink/85 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
         <Link to="/" className="flex shrink-0 items-center gap-3">
-          <img
-            src={logoFull}
-            alt="Instituto Felicidade Para Todos"
-            width={260}
-            height={80}
-            className="h-9 w-auto brightness-0 invert md:h-10"
-          />
+          <img src={logoMark} alt="" width={40} height={40} className="h-8 w-8" />
+          <span className="leading-tight">
+            <span className="block font-display text-[15px] font-semibold tracking-tight text-ink-foreground">
+              Instituto Felicidade Para Todos
+            </span>
+            <span className="block text-[10px] uppercase tracking-[0.18em] text-ink-muted">
+              Governança psicossocial · NR-1
+            </span>
+          </span>
         </Link>
 
         <nav aria-label="Principal" className="hidden items-center gap-1 xl:flex">
