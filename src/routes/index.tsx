@@ -22,7 +22,7 @@ import {
   X,
 } from "lucide-react";
 
-import logoFull from "@/assets/ifpt-logo-full.png";
+import logoFooter from "@/assets/ifpt-logo-footer.png.asset.json";
 import logoMark from "@/assets/ifpt-mark.png";
 import heroCeo from "@/assets/lp/hero-ceo.jpg";
 import imgColaborador from "@/assets/lp/colaborador.jpg";
