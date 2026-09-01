@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Sparkles,
   Users,
+  X,
 } from "lucide-react";
 
 import logoFull from "@/assets/ifpt-logo-full.png";
