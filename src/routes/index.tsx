@@ -1116,19 +1116,20 @@ function Footer() {
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
         <div>
           <img
-            src={logoFull}
+            src={logoFooter.url}
             alt="Instituto Felicidade Para Todos"
-            width={260}
-            height={80}
+            width={600}
+            height={219}
             loading="lazy"
-            className="h-11 w-auto"
+            className="h-auto w-[220px] max-w-full sm:w-[260px]"
           />
-          <p className="mt-5 max-w-sm text-[13px] leading-relaxed text-muted-foreground">
+          <p className="mt-6 max-w-sm text-[13px] leading-relaxed text-muted-foreground">
             Camada de apoio à gestão de fatores psicossociais no trabalho. Demonstração com dados
             sintéticos. Não substitui avaliação, PGR ou laudo consolidado por profissional
             habilitado.
           </p>
         </div>
+
         <FooterCol
           title="Plataforma"
           links={[
