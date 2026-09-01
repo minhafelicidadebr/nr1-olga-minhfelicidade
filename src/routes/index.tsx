@@ -310,14 +310,15 @@ function Nav() {
           </a>
           <button
             type="button"
-            aria-label="Abrir menu"
+            aria-label={open ? "Fechar menu" : "Abrir menu"}
             aria-expanded={open}
+            aria-controls="mobile-nav"
             onClick={() => setOpen((v) => !v)}
-            className="rounded-full border border-ink-border p-2 text-ink-foreground xl:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-ink-border text-ink-foreground transition hover:bg-white/10 xl:hidden"
           >
-            <span className="block h-0.5 w-4 bg-current" />
-            <span className="mt-1 block h-0.5 w-4 bg-current" />
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
+
         </div>
       </div>
 
