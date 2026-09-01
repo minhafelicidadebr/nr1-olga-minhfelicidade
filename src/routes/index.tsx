@@ -13,7 +13,9 @@ import {
   Gauge,
   HeartPulse,
   Lock,
+  Menu,
   Quote,
+
   ScanEye,
   ShieldCheck,
   Sparkles,
