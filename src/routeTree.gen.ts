@@ -19,6 +19,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedActionsRouteImport } from './routes/_authenticated.actions'
+import { Route as AuthenticatedAuditRouteImport } from './routes/_authenticated.audit'
 import { Route as AuthenticatedCockpitRouteImport } from './routes/_authenticated.cockpit'
 import { Route as AuthenticatedCompanyRouteImport } from './routes/_authenticated.company'
 import { Route as AuthenticatedControlsRouteImport } from './routes/_authenticated.controls'
@@ -84,6 +85,11 @@ const TermsRoute = TermsRouteImport.update({
 const AuthenticatedActionsRoute = AuthenticatedActionsRouteImport.update({
   id: '/actions',
   path: '/actions',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAuditRoute = AuthenticatedAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedCockpitRoute = AuthenticatedCockpitRouteImport.update({
@@ -182,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/services': typeof ServicesRoute
   '/terms': typeof TermsRoute
   '/actions': typeof AuthenticatedActionsRoute
+  '/audit': typeof AuthenticatedAuditRoute
   '/cockpit': typeof AuthenticatedCockpitRoute
   '/company': typeof AuthenticatedCompanyRoute
   '/controls': typeof AuthenticatedControlsRoute
@@ -210,6 +217,7 @@ export interface FileRoutesByTo {
   '/services': typeof ServicesRoute
   '/terms': typeof TermsRoute
   '/actions': typeof AuthenticatedActionsRoute
+  '/audit': typeof AuthenticatedAuditRoute
   '/cockpit': typeof AuthenticatedCockpitRoute
   '/company': typeof AuthenticatedCompanyRoute
   '/controls': typeof AuthenticatedControlsRoute
@@ -240,6 +248,7 @@ export interface FileRoutesById {
   '/services': typeof ServicesRoute
   '/terms': typeof TermsRoute
   '/_authenticated/actions': typeof AuthenticatedActionsRoute
+  '/_authenticated/audit': typeof AuthenticatedAuditRoute
   '/_authenticated/cockpit': typeof AuthenticatedCockpitRoute
   '/_authenticated/company': typeof AuthenticatedCompanyRoute
   '/_authenticated/controls': typeof AuthenticatedControlsRoute
@@ -270,6 +279,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/terms'
     | '/actions'
+    | '/audit'
     | '/cockpit'
     | '/company'
     | '/controls'
@@ -298,6 +308,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/terms'
     | '/actions'
+    | '/audit'
     | '/cockpit'
     | '/company'
     | '/controls'
@@ -327,6 +338,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/terms'
     | '/_authenticated/actions'
+    | '/_authenticated/audit'
     | '/_authenticated/cockpit'
     | '/_authenticated/company'
     | '/_authenticated/controls'
@@ -433,6 +445,13 @@ declare module '@tanstack/react-router' {
       path: '/actions'
       fullPath: '/actions'
       preLoaderRoute: typeof AuthenticatedActionsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/audit': {
+      id: '/_authenticated/audit'
+      path: '/audit'
+      fullPath: '/audit'
+      preLoaderRoute: typeof AuthenticatedAuditRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/cockpit': {
@@ -559,6 +578,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteChildren {
   AuthenticatedActionsRoute: typeof AuthenticatedActionsRoute
+  AuthenticatedAuditRoute: typeof AuthenticatedAuditRoute
   AuthenticatedCockpitRoute: typeof AuthenticatedCockpitRoute
   AuthenticatedCompanyRoute: typeof AuthenticatedCompanyRoute
   AuthenticatedControlsRoute: typeof AuthenticatedControlsRoute
@@ -575,6 +595,7 @@ interface AuthenticatedRouteChildren {
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedActionsRoute: AuthenticatedActionsRoute,
+  AuthenticatedAuditRoute: AuthenticatedAuditRoute,
   AuthenticatedCockpitRoute: AuthenticatedCockpitRoute,
   AuthenticatedCompanyRoute: AuthenticatedCompanyRoute,
   AuthenticatedControlsRoute: AuthenticatedControlsRoute,
