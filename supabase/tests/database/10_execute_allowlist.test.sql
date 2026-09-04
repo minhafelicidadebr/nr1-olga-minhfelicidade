@@ -51,15 +51,16 @@ SELECT is(
   (SELECT array_agg(DISTINCT f.proname::text ORDER BY f.proname::text)
      FROM pg_temp.app_fn f
     WHERE has_function_privilege('anon', f.oid, 'EXECUTE')),
-  ARRAY['find_org_by_invite_code','invitation_lookup','submit_lead','submit_response']::text[],
-  'anon executa EXATAMENTE as 4 funcoes da superficie publica'
+  ARRAY['find_org_by_invite_code','invitation_lookup','submit_canonical_response',
+        'submit_lead','submit_response']::text[],
+  'anon executa EXATAMENTE as 5 funcoes da superficie publica'
 );
 
 SELECT is(
   (SELECT count(*)::int FROM pg_temp.app_fn f
     WHERE has_function_privilege('anon', f.oid, 'EXECUTE')
       AND f.proname NOT IN ('find_org_by_invite_code','invitation_lookup',
-                            'submit_lead','submit_response')),
+                            'submit_canonical_response','submit_lead','submit_response')),
   0,
   'nenhuma funcao fora da superficie publica e executavel por anon'
 );

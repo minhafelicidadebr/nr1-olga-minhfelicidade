@@ -102,10 +102,11 @@ SELECT is((SELECT count(*)::int FROM public.organizations), 1,
 RESET ROLE;
 
 -- ═══════════════════════════════════════════════════════════════════════════
--- BLOCO D: superfície anon de negócio inalterada (1 asserção)
+-- BLOCO D: superfície anon de negócio com submissão canônica (1 asserção)
 -- ═══════════════════════════════════════════════════════════════════════════
 -- Funções de extensão (pgvector vive em public) e trigger functions ficam fora
--- do universo, como na allowlist da Wave A.
+-- do universo, como na allowlist da Wave A. A quinta RPC é o caminho público
+-- sintético e governado de submissão do COPSOQ II-Br SHORT.
 SELECT is(
   (SELECT array_agg(DISTINCT p.proname::text ORDER BY p.proname::text)
      FROM pg_proc p
@@ -114,8 +115,9 @@ SELECT is(
       AND p.prorettype <> 'trigger'::regtype
       AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
       AND has_function_privilege('anon', p.oid, 'EXECUTE')),
-  ARRAY['find_org_by_invite_code','invitation_lookup','submit_lead','submit_response']::text[],
-  'superficie anon de negocio permanece exatamente as 4 RPCs'
+  ARRAY['find_org_by_invite_code','invitation_lookup','submit_canonical_response',
+        'submit_lead','submit_response']::text[],
+  'superficie anon de negocio contem exatamente as 5 RPCs governadas'
 );
 
 -- ═══════════════════════════════════════════════════════════════════════════

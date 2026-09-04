@@ -269,11 +269,51 @@ export type Database = {
         };
         Relationships: [];
       };
+      canonical_response_submissions: {
+        Row: {
+          created_at: string;
+          id: string;
+          idempotency_key: string;
+          invitation_id: string;
+          response_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          idempotency_key: string;
+          invitation_id: string;
+          response_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          idempotency_key?: string;
+          invitation_id?: string;
+          response_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "canonical_response_submissions_invitation_id_fkey";
+            columns: ["invitation_id"];
+            isOneToOne: false;
+            referencedRelation: "invitations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "canonical_response_submissions_response_id_fkey";
+            columns: ["response_id"];
+            isOneToOne: true;
+            referencedRelation: "responses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       cycles: {
         Row: {
           closes_at: string | null;
           created_at: string;
           created_by: string | null;
+          data_classification: string;
           id: string;
           instrument: Database["public"]["Enums"]["cycle_instrument"];
           instrument_version_id: string | null;
@@ -287,6 +327,7 @@ export type Database = {
           closes_at?: string | null;
           created_at?: string;
           created_by?: string | null;
+          data_classification?: string;
           id?: string;
           instrument?: Database["public"]["Enums"]["cycle_instrument"];
           instrument_version_id?: string | null;
@@ -300,6 +341,7 @@ export type Database = {
           closes_at?: string | null;
           created_at?: string;
           created_by?: string | null;
+          data_classification?: string;
           id?: string;
           instrument?: Database["public"]["Enums"]["cycle_instrument"];
           instrument_version_id?: string | null;
@@ -575,25 +617,40 @@ export type Database = {
         Row: {
           help: string;
           id: string;
+          interpretation_bands: Json | null;
           key: string;
           label: string;
           polarity: Database["public"]["Enums"]["instrument_polarity"];
+          position: number | null;
+          score_max: number | null;
+          score_min: number | null;
+          special_handling: Json | null;
           version_id: string;
         };
         Insert: {
           help?: string;
           id?: string;
+          interpretation_bands?: Json | null;
           key: string;
           label: string;
           polarity: Database["public"]["Enums"]["instrument_polarity"];
+          position?: number | null;
+          score_max?: number | null;
+          score_min?: number | null;
+          special_handling?: Json | null;
           version_id: string;
         };
         Update: {
           help?: string;
           id?: string;
+          interpretation_bands?: Json | null;
           key?: string;
           label?: string;
           polarity?: Database["public"]["Enums"]["instrument_polarity"];
+          position?: number | null;
+          score_max?: number | null;
+          score_min?: number | null;
+          special_handling?: Json | null;
           version_id?: string;
         };
         Relationships: [
@@ -611,8 +668,12 @@ export type Database = {
           dimension_key: string;
           id: string;
           item_id: string;
+          position: number | null;
+          required: boolean;
           reverse_scored: boolean;
           scale_id: string;
+          score_role: string;
+          section_key: string | null;
           text: string;
           version_id: string;
         };
@@ -620,8 +681,12 @@ export type Database = {
           dimension_key: string;
           id?: string;
           item_id: string;
+          position?: number | null;
+          required?: boolean;
           reverse_scored?: boolean;
           scale_id: string;
+          score_role?: string;
+          section_key?: string | null;
           text: string;
           version_id: string;
         };
@@ -629,8 +694,12 @@ export type Database = {
           dimension_key?: string;
           id?: string;
           item_id?: string;
+          position?: number | null;
+          required?: boolean;
           reverse_scored?: boolean;
           scale_id?: string;
+          score_role?: string;
+          section_key?: string | null;
           text?: string;
           version_id?: string;
         };
@@ -651,6 +720,7 @@ export type Database = {
           points: Json;
           scale_id: string;
           type: string;
+          value_role: string;
           version_id: string;
         };
         Insert: {
@@ -659,6 +729,7 @@ export type Database = {
           points: Json;
           scale_id: string;
           type?: string;
+          value_role?: string;
           version_id: string;
         };
         Update: {
@@ -667,11 +738,47 @@ export type Database = {
           points?: Json;
           scale_id?: string;
           type?: string;
+          value_role?: string;
           version_id?: string;
         };
         Relationships: [
           {
             foreignKeyName: "instrument_scales_version_id_fkey";
+            columns: ["version_id"];
+            isOneToOne: false;
+            referencedRelation: "instrument_versions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      instrument_sections: {
+        Row: {
+          description: string;
+          id: string;
+          position: number;
+          section_key: string;
+          title: string;
+          version_id: string;
+        };
+        Insert: {
+          description?: string;
+          id?: string;
+          position: number;
+          section_key: string;
+          title: string;
+          version_id: string;
+        };
+        Update: {
+          description?: string;
+          id?: string;
+          position?: number;
+          section_key?: string;
+          title?: string;
+          version_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "instrument_sections_version_id_fkey";
             columns: ["version_id"];
             isOneToOne: false;
             referencedRelation: "instrument_versions";
@@ -709,10 +816,13 @@ export type Database = {
           definition_id: string;
           id: string;
           license: Json;
+          locale: string | null;
           manifest: Json;
           release_hash: string | null;
           scoring: Json;
           status: Database["public"]["Enums"]["instrument_status"];
+          usage_scope: string;
+          variant: string | null;
           version: string;
         };
         Insert: {
@@ -721,10 +831,13 @@ export type Database = {
           definition_id: string;
           id?: string;
           license?: Json;
+          locale?: string | null;
           manifest?: Json;
           release_hash?: string | null;
           scoring?: Json;
           status?: Database["public"]["Enums"]["instrument_status"];
+          usage_scope?: string;
+          variant?: string | null;
           version: string;
         };
         Update: {
@@ -733,10 +846,13 @@ export type Database = {
           definition_id?: string;
           id?: string;
           license?: Json;
+          locale?: string | null;
           manifest?: Json;
           release_hash?: string | null;
           scoring?: Json;
           status?: Database["public"]["Enums"]["instrument_status"];
+          usage_scope?: string;
+          variant?: string | null;
           version?: string;
         };
         Relationships: [
@@ -1267,22 +1383,37 @@ export type Database = {
       responses: {
         Row: {
           answers: Json;
+          collection_context: string | null;
+          consent_version: string | null;
+          consented_at: string | null;
           cycle_id: string;
           id: string;
+          instrument_version_id: string | null;
+          privacy_notice_version: string | null;
           submitted_at: string;
           unit_id: string | null;
         };
         Insert: {
           answers: Json;
+          collection_context?: string | null;
+          consent_version?: string | null;
+          consented_at?: string | null;
           cycle_id: string;
           id?: string;
+          instrument_version_id?: string | null;
+          privacy_notice_version?: string | null;
           submitted_at?: string;
           unit_id?: string | null;
         };
         Update: {
           answers?: Json;
+          collection_context?: string | null;
+          consent_version?: string | null;
+          consented_at?: string | null;
           cycle_id?: string;
           id?: string;
+          instrument_version_id?: string | null;
+          privacy_notice_version?: string | null;
           submitted_at?: string;
           unit_id?: string | null;
         };
@@ -1292,6 +1423,13 @@ export type Database = {
             columns: ["cycle_id"];
             isOneToOne: false;
             referencedRelation: "cycles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "responses_instrument_version_id_fkey";
+            columns: ["instrument_version_id"];
+            isOneToOne: false;
+            referencedRelation: "instrument_versions";
             referencedColumns: ["id"];
           },
           {
@@ -1653,6 +1791,22 @@ export type Database = {
         };
         Returns: string;
       };
+      copsoq_br_short_cycle_aggregate: {
+        Args: { _cycle_id: string };
+        Returns: {
+          dimension_position: number;
+          dimension_key: string;
+          dimension_label: string;
+          signal_kind: string;
+          mean_score: number | null;
+          source_min: number | null;
+          source_max: number | null;
+          interpretation: string | null;
+          occurrence_present: boolean | null;
+          guidance: string;
+          n_responses: number;
+        }[];
+      };
       compute_control_divergences: {
         Args: { _org?: string };
         Returns: {
@@ -1812,6 +1966,18 @@ export type Database = {
           _plan_interest?: string;
           _sector?: string;
           _source?: string;
+        };
+        Returns: string;
+      };
+      submit_canonical_response: {
+        Args: {
+          _answers: Json;
+          _consent_granted: boolean;
+          _consent_version: string;
+          _consented_at: string;
+          _idempotency_key: string;
+          _privacy_notice_version: string;
+          _token: string;
         };
         Returns: string;
       };
