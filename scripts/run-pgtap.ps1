@@ -30,7 +30,7 @@ $totalPlan = 0; $totalRan = 0; $totalNotOk = 0; $totalErr = 0
 
 foreach ($f in $files) {
   $out = (Get-Content -Raw -Encoding UTF8 $f.FullName) |
-    docker exec -i $Container psql -U postgres -d postgres -q -t -A 2>&1
+    docker exec -i $Container psql -X -U postgres -d postgres -q -t -A 2>&1
   $text = ($out | Out-String) -split "`r?`n"
 
   $planLine = $text | Where-Object { $_ -match '^1\.\.(\d+)' } | Select-Object -First 1

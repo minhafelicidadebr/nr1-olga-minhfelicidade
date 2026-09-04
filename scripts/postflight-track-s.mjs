@@ -10,12 +10,8 @@
 //   $env:TRACK_S_DB_URL="postgresql://postgres:<senha>@<host>:5432/postgres"
 //   node scripts/postflight-track-s.mjs
 //
-// Alternativamente, contra o stack local (útil para validar o próprio script):
-//   $env:TRACK_S_DB_URL="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
-//
-// O script NÃO tem credencial embutida e NÃO tem fallback para nenhum backend.
-// Sem TRACK_S_DB_URL explícito, ele se recusa a rodar — não existe caminho pelo
-// qual ele aponte acidentalmente para o backend persistente de produção.
+// O script NÃO tem credencial embutida e não tem fallback para nenhum backend.
+// Sem TRACK_S_DB_URL explícito ele se recusa a rodar.
 // ============================================================================
 
 import { execFileSync } from "node:child_process";
@@ -23,36 +19,54 @@ import { execFileSync } from "node:child_process";
 const DB_URL = process.env.TRACK_S_DB_URL;
 const PSQL = process.env.PSQL_BIN ?? "psql";
 const DOCKER_CONTAINER = process.env.TRACK_S_DOCKER_CONTAINER ?? null;
+// Container usado apenas como transporte do binário psql para uma URL remota.
+// Diferente de TRACK_S_DOCKER_CONTAINER, não consulta o banco local do container.
+const PSQL_CONTAINER_ARG = process.argv
+  .find((arg) => arg.startsWith("--psql-container="))
+  ?.slice("--psql-container=".length);
+const PSQL_CONTAINER = process.env.TRACK_S_PSQL_CONTAINER ?? PSQL_CONTAINER_ARG ?? null;
+if (PSQL_CONTAINER && !/^[a-zA-Z0-9_.-]+$/.test(PSQL_CONTAINER)) {
+  console.error("TRACK_S_PSQL_CONTAINER invalido.");
+  process.exit(2);
+}
+const EXPECTED_MIGRATIONS = process.env.TRACK_S_EXPECTED_MIGRATIONS ?? "42";
+const EXPECTED_SEED_COUNTS = {
+  organizations: process.env.TRACK_S_EXPECTED_SYNTHETIC_ORGANIZATIONS ?? "3",
+  units: process.env.TRACK_S_EXPECTED_UNITS ?? "7",
+  cycles: process.env.TRACK_S_EXPECTED_SYNTHETIC_CYCLES ?? "4",
+};
 
 if (!DB_URL) {
-  console.error(
-    "TRACK_S_DB_URL ausente. Este script nao tem backend padrao por design:\n" +
-      "apontar para producao por omissao seria exatamente o acidente que ele evita.",
-  );
+  console.error("TRACK_S_DB_URL ausente. Abortado sem backend padrao.");
   process.exit(2);
 }
 
-// Guarda explícita: recusa qualquer coisa que pareça ser o backend histórico.
 const FORBIDDEN_HOST_FRAGMENT = "taoxjkinvloceuoqewci";
 if (DB_URL.includes(FORBIDDEN_HOST_FRAGMENT) && !DB_URL.includes("127.0.0.1")) {
-  console.error(
-    `TRACK_S_DB_URL aponta para o projeto historico (${FORBIDDEN_HOST_FRAGMENT}). ` +
-      "O Track S exige backend NOVO e isolado. Abortado.",
-  );
+  console.error("TRACK_S_DB_URL aponta para o projeto historico. Abortado.");
   process.exit(2);
 }
 
-// Somente-leitura imposta pelo SERVIDOR, não por convenção do script:
-// `default_transaction_read_only=on` faz o próprio PostgreSQL rejeitar
-// qualquer escrita, inclusive uma que entrasse aqui por engano numa edição
-// futura. É garantia mais forte do que confiar no texto do SQL.
-const READ_ONLY_PGOPTIONS = "-c default_transaction_read_only=on";
+const QUERY_TIMEOUT_MS = Number(process.env.TRACK_S_QUERY_TIMEOUT_MS ?? 10_000);
+if (!Number.isFinite(QUERY_TIMEOUT_MS) || QUERY_TIMEOUT_MS < 1_000) {
+  console.error("TRACK_S_QUERY_TIMEOUT_MS deve ser um numero >= 1000.");
+  process.exit(2);
+}
 
-/** Executa uma consulta somente-leitura e devolve o valor escalar. */
+const STATEMENT_TIMEOUT_MS = Math.max(500, QUERY_TIMEOUT_MS - 1_000);
+const CONNECT_TIMEOUT_SECONDS = Math.max(1, Math.floor(QUERY_TIMEOUT_MS / 2_000));
+const READ_ONLY_PGOPTIONS = `-c default_transaction_read_only=on -c statement_timeout=${STATEMENT_TIMEOUT_MS}`;
+const EXEC_OPTIONS = {
+  encoding: "utf8",
+  timeout: QUERY_TIMEOUT_MS,
+  windowsHide: true,
+  maxBuffer: 1024 * 1024,
+};
+
 function q(sql) {
-  const args = ["-t", "-A", "-q", "-v", "ON_ERROR_STOP=1", "-c", sql];
+  const args = ["-X", "-t", "-A", "-q", "-v", "ON_ERROR_STOP=1", "-c", sql];
   try {
-    const out = DOCKER_CONTAINER
+    const out = PSQL_CONTAINER
       ? execFileSync(
           "docker",
           [
@@ -60,27 +74,54 @@ function q(sql) {
             "-i",
             "-e",
             `PGOPTIONS=${READ_ONLY_PGOPTIONS}`,
-            DOCKER_CONTAINER,
+            "-e",
+            `PGCONNECT_TIMEOUT=${CONNECT_TIMEOUT_SECONDS}`,
+            PSQL_CONTAINER,
             "psql",
-            "-U",
-            "postgres",
-            "-d",
-            "postgres",
+            DB_URL,
             ...args,
           ],
-          { encoding: "utf8" },
+          EXEC_OPTIONS,
         )
-      : execFileSync(PSQL, [DB_URL, ...args], {
-          encoding: "utf8",
-          env: { ...process.env, PGOPTIONS: READ_ONLY_PGOPTIONS },
-        });
+      : DOCKER_CONTAINER
+        ? execFileSync(
+            "docker",
+            [
+              "exec",
+              "-i",
+              "-e",
+              `PGOPTIONS=${READ_ONLY_PGOPTIONS}`,
+              "-e",
+              `PGCONNECT_TIMEOUT=${CONNECT_TIMEOUT_SECONDS}`,
+              DOCKER_CONTAINER,
+              "psql",
+              "-U",
+              "postgres",
+              "-d",
+              "postgres",
+              ...args,
+            ],
+            EXEC_OPTIONS,
+          )
+        : execFileSync(PSQL, [DB_URL, ...args], {
+            ...EXEC_OPTIONS,
+            env: {
+              ...process.env,
+              PGOPTIONS: READ_ONLY_PGOPTIONS,
+              PGCONNECT_TIMEOUT: String(CONNECT_TIMEOUT_SECONDS),
+            },
+          });
     const lines = out
       .trim()
       .split("\n")
       .filter((l) => l.trim().length > 0);
     return (lines[0] ?? "").trim();
-  } catch (e) {
-    return `__ERROR__ ${(e.stderr ?? e.message ?? "").toString().trim().slice(0, 200)}`;
+  } catch (error) {
+    const timedOut = error?.code === "ETIMEDOUT" || error?.signal === "SIGTERM";
+    const status = Number.isInteger(error?.status) ? error.status : "UNKNOWN";
+    const safeCode = /^[A-Z0-9_]+$/.test(String(error?.code ?? "")) ? error.code : "UNKNOWN";
+    // Não incluir command/message/stderr: podem conter a connection string.
+    return timedOut ? "__ERROR__ TIMEOUT" : `__ERROR__ CODE_${safeCode}_EXIT_${status}`;
   }
 }
 
@@ -96,11 +137,10 @@ function check(name, actual, expected) {
 }
 
 // ── 1. MIGRATION_COUNT ──────────────────────────────────────────────────────
-// O ledger remoto precisa refletir a cadeia canônica aplicada.
 check(
   "MIGRATION_COUNT",
   q("SELECT count(*) FROM supabase_migrations.schema_migrations"),
-  process.env.TRACK_S_EXPECTED_MIGRATIONS ?? "40",
+  EXPECTED_MIGRATIONS,
 );
 
 // ── 2. RLS habilitado em toda tabela de tenant ──────────────────────────────
@@ -133,10 +173,10 @@ check(
         AND p.prorettype <> 'trigger'::regtype
         AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
         AND has_function_privilege('anon', p.oid, 'EXECUTE')`),
-  "find_org_by_invite_code,invitation_lookup,submit_lead,submit_response",
+  "find_org_by_invite_code,invitation_lookup,submit_canonical_response,submit_lead,submit_response",
 );
 
-// ── 5. Helpers de policy executáveis por authenticated (correção A.2) ───────
+// ── 5. Helpers de policy executáveis por authenticated ──────────────────────
 check(
   "POLICY_HELPERS_MISSING_EXECUTE_FOR_AUTHENTICATED",
   q(`SELECT count(*) FROM pg_policies pol
@@ -166,6 +206,51 @@ check(
 );
 check("RISK_SCORES_COUNT", q("SELECT count(*) FROM public.risk_scores"), "0");
 
+// ── 7b. B-XL CANONICAL CONTRACT ─────────────────────────────────────────────
+check(
+  "CANONICAL_SHORT_ITEMS",
+  q(
+    "SELECT count(*) FROM public.instrument_items WHERE version_id='b2000000-0000-4000-8000-000000000002'",
+  ),
+  "40",
+);
+check(
+  "CANONICAL_SHORT_DIMENSIONS",
+  q(
+    "SELECT count(*) FROM public.instrument_dimensions WHERE version_id='b2000000-0000-4000-8000-000000000002'",
+  ),
+  "23",
+);
+check(
+  "CANONICAL_SHORT_SOURCE_LOCK",
+  q(
+    "SELECT release_hash FROM public.instrument_versions WHERE id='b2000000-0000-4000-8000-000000000002'",
+  ),
+  "6deb0b0a3a86366f475911e2371e1e55bc488cea66c433f1ae6e087be068ca97",
+);
+check(
+  "CANONICAL_SHORT_GOVERNANCE",
+  q(`SELECT status::text || '|' || usage_scope || '|' ||
+      (manifest #>> '{governance,automaticGroConversion}')
+      FROM public.instrument_versions
+      WHERE id='b2000000-0000-4000-8000-000000000002'`),
+  "in_review|synthetic_only|false",
+);
+check(
+  "CANONICAL_SUBMISSION_RPC",
+  q(
+    "SELECT count(*) FROM pg_proc WHERE oid=to_regprocedure('public.submit_canonical_response(text,jsonb,boolean,text,timestamptz,text,uuid)')",
+  ),
+  "1",
+);
+check(
+  "CANONICAL_AGGREGATE_RPC",
+  q(
+    "SELECT count(*) FROM pg_proc WHERE oid=to_regprocedure('public.copsoq_br_short_cycle_aggregate(uuid)')",
+  ),
+  "1",
+);
+
 // ── 8. SYNTHETIC BOUNDARY ───────────────────────────────────────────────────
 check(
   "SYNTHETIC_ENVIRONMENT_GATE",
@@ -188,7 +273,7 @@ check(
   "0",
 );
 
-// ── 9. NO_REAL_DATA ────────────────────────────────────────────────────────
+// ── 9. NO_REAL_DATA ─────────────────────────────────────────────────────────
 check(
   "REAL_ORGANIZATIONS",
   q("SELECT count(*) FROM public.organizations WHERE data_classification='REAL'"),
@@ -209,32 +294,45 @@ check(
   q("SELECT count(*) FROM auth.users WHERE email NOT LIKE '%.invalid'"),
   "0",
 );
-check("RESPONSES_COUNT", q("SELECT count(*) FROM public.responses"), "0");
-
-// ── 10. RESPONSES / USER_ROLES sem acesso direto ────────────────────────────
 check(
-  "RESPONSES_DIRECT_GRANTS",
-  q(`SELECT count(*) FROM information_schema.role_table_grants
-      WHERE table_schema='public' AND table_name='responses'
-        AND grantee IN ('anon','authenticated')`),
-  "0",
-);
-check(
-  "USER_ROLES_DIRECT_GRANTS",
-  q(`SELECT count(*) FROM information_schema.role_table_grants
-      WHERE table_schema='public' AND table_name='user_roles'
-        AND grantee IN ('anon','authenticated')`),
+  "REAL_WORKER_RESPONSES",
+  q(`SELECT count(*) FROM public.responses r
+      JOIN public.cycles c ON c.id = r.cycle_id
+     WHERE c.data_classification = 'real_worker'
+        OR r.collection_context = 'real_worker'`),
   "0",
 );
 
-// ── 11. SEED_STATE ─────────────────────────────────────────────────────────
+// ── 10. ACL exato das tabelas sensíveis (R4.1) ──────────────────────────────
+// Contrato: os sete privilégios são proibidos efetivamente para anon e
+// authenticated em responses, user_roles e leads. has_table_privilege também
+// detecta privilégios herdados de PUBLIC, não só grants diretos.
+for (const table of ["responses", "user_roles", "leads"]) {
+  check(
+    `${table.toUpperCase()}_ACL_EXACT`,
+    q(`SELECT count(*) FROM (
+        SELECT r.grantee, v.privilege_type
+          FROM (VALUES ('anon'), ('authenticated')) AS r(grantee)
+          CROSS JOIN (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'),
+                             ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) AS v(privilege_type)
+         WHERE has_table_privilege(
+           r.grantee,
+           'public.${table}',
+           v.privilege_type
+         )
+      ) unexpected`),
+    "0",
+  );
+}
+
+// ── 11. SEED_STATE ───────────────────────────────────────────────────────────
 check(
   "SYNTHETIC_ORGANIZATIONS",
   q("SELECT count(*) FROM public.organizations WHERE data_classification='SYNTHETIC'"),
-  "3",
+  EXPECTED_SEED_COUNTS.organizations,
 );
-check("SYNTHETIC_UNITS", q("SELECT count(*) FROM public.units"), "7");
-check("SYNTHETIC_CYCLES", q("SELECT count(*) FROM public.cycles"), "3");
+check("SYNTHETIC_UNITS", q("SELECT count(*) FROM public.units"), EXPECTED_SEED_COUNTS.units);
+check("SYNTHETIC_CYCLES", q("SELECT count(*) FROM public.cycles"), EXPECTED_SEED_COUNTS.cycles);
 check(
   "PAID_SUBSCRIPTIONS",
   q(`SELECT count(*) FROM public.subscriptions s
