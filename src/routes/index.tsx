@@ -29,7 +29,6 @@ import imgColaborador from "@/assets/lp/colaborador.jpg";
 import imgSst from "@/assets/lp/sst.jpg";
 import imgRh from "@/assets/lp/rh.jpg";
 import imgComite from "@/assets/lp/comite.jpg";
-import imgTexture from "@/assets/lp/texture.jpg";
 
 import { WaitlistForm } from "@/components/WaitlistForm";
 import { PublicEstrategIAChat } from "@/components/landing/PublicEstrategIAChat";
@@ -266,11 +265,11 @@ function Nav() {
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
         <Link to="/" className="flex shrink-0 items-center gap-3">
           <img src={logoMark} alt="" width={40} height={40} className="h-8 w-8" />
-          <span className="leading-tight">
+          <span className="min-w-0 leading-tight">
             <span className="block font-display text-[15px] font-semibold tracking-tight text-ink-foreground">
               Instituto Felicidade Para Todos
             </span>
-            <span className="block text-[10px] uppercase tracking-[0.18em] text-ink-muted">
+            <span className="hidden text-[10px] uppercase tracking-[0.18em] text-ink-muted sm:block">
               Governança psicossocial · NR-1
             </span>
           </span>
@@ -307,7 +306,7 @@ function Nav() {
           </Link>
           <a
             href="#conselho"
-            className="inline-flex items-center gap-1.5 rounded-full bg-gold px-4 py-2 text-[13px] font-semibold text-gold-foreground shadow-gold transition hover:brightness-105"
+            className="hidden items-center gap-1.5 rounded-full bg-gold px-4 py-2 text-[13px] font-semibold text-gold-foreground shadow-gold transition hover:brightness-105 md:inline-flex"
           >
             Falar com o Instituto
             <ArrowRight className="h-3.5 w-3.5" />
@@ -358,6 +357,13 @@ function Nav() {
               >
                 Entrar
               </Link>
+              <a
+                href="#conselho"
+                onClick={() => setOpen(false)}
+                className="rounded-full bg-gold px-4 py-2.5 text-center text-sm font-semibold text-gold-foreground"
+              >
+                Falar com o Instituto
+              </a>
             </div>
           </nav>
 
@@ -495,7 +501,7 @@ function Hero() {
 function Ticker() {
   const items = [...TICKER, ...TICKER];
   return (
-    <div className="overflow-hidden border-y border-border bg-surface-1 py-3">
+    <div className="ticker-mask overflow-hidden border-y border-border bg-surface-1 py-3">
       <div className="flex w-max animate-marquee gap-10 pr-10">
         {items.map((t, i) => (
           <span
@@ -585,27 +591,43 @@ function BoardRisk() {
 
 function Ecosystem() {
   return (
-    <section id="ecossistema" className="relative overflow-hidden bg-ink text-ink-foreground">
-      <img
-        src={imgTexture}
-        alt=""
-        aria-hidden
-        loading="lazy"
-        width={1600}
-        height={900}
-        className="pointer-events-none absolute inset-x-0 top-0 h-64 w-full object-cover opacity-25"
-      />
+    <section id="ecossistema" className="ecosystem-band relative overflow-hidden text-ink-foreground">
       <div className="relative mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
-        <Reveal>
-          <SectionHead
-            invert
-            kicker="Ecossistema operacional"
-            title="Quatro perfis, um fluxo. Cada um vê exatamente o que precisa."
-            lead="A arquitetura de papéis é o que sustenta a confiança do dado: quem responde não acessa painel, quem analisa não vê indivíduo, quem decide vê o agregado com contexto."
-          />
-        </Reveal>
+        <div className="grid gap-8 border-b border-ink-border pb-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-end">
+          <Reveal>
+            <SectionHead
+              invert
+              kicker="Ecossistema operacional"
+              title="Quatro perfis, um fluxo. Cada um vê exatamente o que precisa."
+              lead="A arquitetura de papéis sustenta a confiança do dado: quem responde não acessa painel, quem analisa não vê indivíduo e quem decide recebe contexto agregado."
+            />
+          </Reveal>
+          <Reveal delay={100}>
+            <div className="border-l border-gold/50 pl-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">
+                Separação por desenho
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                Coleta, análise, decisão e governança operam com acessos próprios e uma única trilha de evidências.
+              </p>
+            </div>
+          </Reveal>
+        </div>
 
-        <div className="mt-14 grid gap-6 md:grid-cols-2">
+        <ol className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink-border bg-ink-border lg:grid-cols-4" aria-label="Fluxo dos perfis">
+          {PERSONAS.map((persona, index) => (
+            <li key={persona.tag} className="bg-ink px-4 py-4 sm:px-5">
+              <div className="flex items-center gap-3">
+                <span className="font-display text-lg font-semibold text-gold">0{index + 1}</span>
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                  {persona.tag}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <div className="mt-8 grid gap-6 md:grid-cols-2">
           {PERSONAS.map((p, i) => (
             <Reveal key={p.tag} delay={i * 80}>
               <article className="group h-full overflow-hidden rounded-3xl border border-ink-border bg-ink-2/60 backdrop-blur transition duration-500 hover:-translate-y-1 hover:border-white/25">
