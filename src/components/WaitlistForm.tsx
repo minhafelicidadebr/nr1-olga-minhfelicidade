@@ -83,7 +83,6 @@ export function WaitlistForm({
         headers: {
           "Content-Type": "application/json",
           apikey: BACKEND_KEY,
-          Authorization: `Bearer ${BACKEND_KEY}`,
         },
         body: JSON.stringify({
           _email: trimmedEmail,

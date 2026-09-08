@@ -32,6 +32,7 @@ import imgComite from "@/assets/lp/comite.jpg";
 import imgTexture from "@/assets/lp/texture.jpg";
 
 import { WaitlistForm } from "@/components/WaitlistForm";
+import { PublicEstrategIAChat } from "@/components/landing/PublicEstrategIAChat";
 import { Reveal } from "@/components/landing/Reveal";
 import { useElapsedSince } from "@/components/landing/useCountdown";
 
@@ -242,6 +243,7 @@ function LandingPage() {
         <FinalCta />
       </main>
       <Footer />
+      <PublicEstrategIAChat />
     </div>
   );
 }
@@ -377,7 +379,7 @@ function Hero() {
         width={1600}
         height={1200}
         fetchPriority="high"
-        className="absolute inset-y-0 right-0 h-full w-full object-cover object-[70%_center] lg:w-[62%]"
+        className="absolute inset-0 h-full w-full scale-[1.015] object-cover object-[66%_center] sm:object-[62%_center] lg:object-center"
       />
       <div className="absolute inset-0 cinematic-veil" aria-hidden />
 
