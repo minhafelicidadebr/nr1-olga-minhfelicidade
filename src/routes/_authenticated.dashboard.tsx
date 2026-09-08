@@ -13,6 +13,9 @@ import {
   Sparkles,
   FileSignature,
   BarChart3,
+  Building2,
+  ClipboardCheck,
+  FileText,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SectionHeader, KpiCard, EmptyState, LoadingShimmer } from "@/components/ui/state";
@@ -264,6 +267,64 @@ function DashboardPage() {
           </Link>
         }
       />
+
+      <section
+        className="mt-8 grid overflow-hidden rounded-2xl border border-border bg-card shadow-soft lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"
+        aria-label="Prioridade e acessos rápidos"
+      >
+        <div className="relative overflow-hidden border-b border-border p-5 sm:p-6 lg:border-b-0 lg:border-r">
+          <div className="absolute inset-y-0 left-0 w-1 bg-gradient-primary" aria-hidden />
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+            Prioridade do dia
+          </p>
+          <div className="mt-3 flex items-start gap-3">
+            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${overdueCount > 0 ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success"}`}>
+              {overdueCount > 0 ? <AlertTriangle className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />}
+            </span>
+            <div>
+              <h2 className="font-display text-xl font-semibold text-foreground">
+                {overdueCount > 0
+                  ? `${overdueCount} ${overdueCount === 1 ? "ação exige" : "ações exigem"} atenção`
+                  : nextAction
+                    ? "Operação no prazo"
+                    : "Estrutura pronta para avançar"}
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                {overdueCount > 0
+                  ? "Revise responsáveis e prazos para recuperar o SLA do plano de ação."
+                  : nextAction?.due_date
+                    ? `Próximo compromisso: ${truncate(nextAction.title, 56)}, em ${formatShortDate(nextAction.due_date)}.`
+                    : "Inicie um ciclo COPSOQ ou registre o próximo compromisso operacional."}
+              </p>
+            </div>
+          </div>
+          <Link
+            to={overdueCount > 0 || nextAction ? "/actions" : "/cycles"}
+            className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-primary transition hover:opacity-75 focus-ring"
+          >
+            {overdueCount > 0 || nextAction ? "Abrir plano de ação" : "Iniciar próximo passo"}
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        </div>
+
+        <nav className="grid grid-cols-3" aria-label="Acessos rápidos">
+          {[
+            { to: "/company", label: "Empresa", hint: "Estrutura", icon: Building2 },
+            { to: "/controls", label: "Controles", hint: "NR-1", icon: ClipboardCheck },
+            { to: "/documents", label: "Documentos", hint: "Evidências", icon: FileText },
+          ].map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="group flex min-w-0 flex-col justify-center border-r border-border px-3 py-5 text-center transition last:border-r-0 hover:bg-surface-1 focus-ring sm:px-5"
+            >
+              <item.icon className="mx-auto h-5 w-5 text-primary transition group-hover:-translate-y-0.5" aria-hidden />
+              <span className="mt-2 truncate text-sm font-semibold text-foreground">{item.label}</span>
+              <span className="mt-0.5 text-[11px] text-muted-foreground">{item.hint}</span>
+            </Link>
+          ))}
+        </nav>
+      </section>
 
       {/* KPI row — 4 KPIs vivos */}
       <section

@@ -29,7 +29,6 @@ import imgColaborador from "@/assets/lp/colaborador.jpg";
 import imgSst from "@/assets/lp/sst.jpg";
 import imgRh from "@/assets/lp/rh.jpg";
 import imgComite from "@/assets/lp/comite.jpg";
-import imgTexture from "@/assets/lp/texture.jpg";
 
 import { WaitlistForm } from "@/components/WaitlistForm";
 import { PublicEstrategIAChat } from "@/components/landing/PublicEstrategIAChat";
@@ -585,27 +584,43 @@ function BoardRisk() {
 
 function Ecosystem() {
   return (
-    <section id="ecossistema" className="relative overflow-hidden bg-ink text-ink-foreground">
-      <img
-        src={imgTexture}
-        alt=""
-        aria-hidden
-        loading="lazy"
-        width={1600}
-        height={900}
-        className="pointer-events-none absolute inset-x-0 top-0 h-64 w-full object-cover opacity-25"
-      />
+    <section id="ecossistema" className="ecosystem-band relative overflow-hidden text-ink-foreground">
       <div className="relative mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
-        <Reveal>
-          <SectionHead
-            invert
-            kicker="Ecossistema operacional"
-            title="Quatro perfis, um fluxo. Cada um vê exatamente o que precisa."
-            lead="A arquitetura de papéis é o que sustenta a confiança do dado: quem responde não acessa painel, quem analisa não vê indivíduo, quem decide vê o agregado com contexto."
-          />
-        </Reveal>
+        <div className="grid gap-8 border-b border-ink-border pb-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-end">
+          <Reveal>
+            <SectionHead
+              invert
+              kicker="Ecossistema operacional"
+              title="Quatro perfis, um fluxo. Cada um vê exatamente o que precisa."
+              lead="A arquitetura de papéis sustenta a confiança do dado: quem responde não acessa painel, quem analisa não vê indivíduo e quem decide recebe contexto agregado."
+            />
+          </Reveal>
+          <Reveal delay={100}>
+            <div className="border-l border-gold/50 pl-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold">
+                Separação por desenho
+              </p>
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                Coleta, análise, decisão e governança operam com acessos próprios e uma única trilha de evidências.
+              </p>
+            </div>
+          </Reveal>
+        </div>
 
-        <div className="mt-14 grid gap-6 md:grid-cols-2">
+        <ol className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink-border bg-ink-border lg:grid-cols-4" aria-label="Fluxo dos perfis">
+          {PERSONAS.map((persona, index) => (
+            <li key={persona.tag} className="bg-ink px-4 py-4 sm:px-5">
+              <div className="flex items-center gap-3">
+                <span className="font-display text-lg font-semibold text-gold">0{index + 1}</span>
+                <span className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                  {persona.tag}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <div className="mt-8 grid gap-6 md:grid-cols-2">
           {PERSONAS.map((p, i) => (
             <Reveal key={p.tag} delay={i * 80}>
               <article className="group h-full overflow-hidden rounded-3xl border border-ink-border bg-ink-2/60 backdrop-blur transition duration-500 hover:-translate-y-1 hover:border-white/25">
