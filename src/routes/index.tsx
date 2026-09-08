@@ -265,11 +265,11 @@ function Nav() {
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
         <Link to="/" className="flex shrink-0 items-center gap-3">
           <img src={logoMark} alt="" width={40} height={40} className="h-8 w-8" />
-          <span className="leading-tight">
+          <span className="min-w-0 leading-tight">
             <span className="block font-display text-[15px] font-semibold tracking-tight text-ink-foreground">
               Instituto Felicidade Para Todos
             </span>
-            <span className="block text-[10px] uppercase tracking-[0.18em] text-ink-muted">
+            <span className="hidden text-[10px] uppercase tracking-[0.18em] text-ink-muted sm:block">
               Governança psicossocial · NR-1
             </span>
           </span>
@@ -306,7 +306,7 @@ function Nav() {
           </Link>
           <a
             href="#conselho"
-            className="inline-flex items-center gap-1.5 rounded-full bg-gold px-4 py-2 text-[13px] font-semibold text-gold-foreground shadow-gold transition hover:brightness-105"
+            className="hidden items-center gap-1.5 rounded-full bg-gold px-4 py-2 text-[13px] font-semibold text-gold-foreground shadow-gold transition hover:brightness-105 md:inline-flex"
           >
             Falar com o Instituto
             <ArrowRight className="h-3.5 w-3.5" />
@@ -357,6 +357,13 @@ function Nav() {
               >
                 Entrar
               </Link>
+              <a
+                href="#conselho"
+                onClick={() => setOpen(false)}
+                className="rounded-full bg-gold px-4 py-2.5 text-center text-sm font-semibold text-gold-foreground"
+              >
+                Falar com o Instituto
+              </a>
             </div>
           </nav>
 
@@ -494,7 +501,7 @@ function Hero() {
 function Ticker() {
   const items = [...TICKER, ...TICKER];
   return (
-    <div className="overflow-hidden border-y border-border bg-surface-1 py-3">
+    <div className="ticker-mask overflow-hidden border-y border-border bg-surface-1 py-3">
       <div className="flex w-max animate-marquee gap-10 pr-10">
         {items.map((t, i) => (
           <span
