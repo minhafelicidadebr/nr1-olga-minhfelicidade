@@ -1270,6 +1270,73 @@ export type Database = {
           },
         ]
       }
+      public_lead_chat_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          ordinal: number
+          role: string
+          session_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          ordinal: number
+          role: string
+          session_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          ordinal?: number
+          role?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "public_lead_chat_messages_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "public_lead_chat_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      public_lead_chat_sessions: {
+        Row: {
+          created_at: string
+          id: string
+          lead_id: string | null
+          updated_at: string
+          visitor_token_hash: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          lead_id?: string | null
+          updated_at?: string
+          visitor_token_hash: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lead_id?: string | null
+          updated_at?: string
+          visitor_token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "public_lead_chat_sessions_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       responses: {
         Row: {
           answers: Json
