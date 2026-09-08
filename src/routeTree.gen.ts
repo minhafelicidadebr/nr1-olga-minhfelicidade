@@ -36,6 +36,7 @@ import { Route as SignupIndexRouteImport } from './routes/signup.index'
 import { Route as SignupCollaboratorRouteImport } from './routes/signup.collaborator'
 import { Route as SignupManagerRouteImport } from './routes/signup.manager'
 import { Route as SignupSstRouteImport } from './routes/signup.sst'
+import { Route as ApiPublicEstrategiaChatRouteImport } from './routes/api/public/estrategia-chat'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -171,6 +172,11 @@ const SignupSstRoute = SignupSstRouteImport.update({
   path: '/signup/sst',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicEstrategiaChatRoute = ApiPublicEstrategiaChatRouteImport.update({
+  id: '/api/public/estrategia-chat',
+  path: '/api/public/estrategia-chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -199,6 +205,7 @@ export interface FileRoutesByFullPath {
   '/signup/manager': typeof SignupManagerRoute
   '/signup/sst': typeof SignupSstRoute
   '/signup/': typeof SignupIndexRoute
+  '/api/public/estrategia-chat': typeof ApiPublicEstrategiaChatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -227,6 +234,7 @@ export interface FileRoutesByTo {
   '/signup/manager': typeof SignupManagerRoute
   '/signup/sst': typeof SignupSstRoute
   '/signup': typeof SignupIndexRoute
+  '/api/public/estrategia-chat': typeof ApiPublicEstrategiaChatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -257,6 +265,7 @@ export interface FileRoutesById {
   '/signup/manager': typeof SignupManagerRoute
   '/signup/sst': typeof SignupSstRoute
   '/signup/': typeof SignupIndexRoute
+  '/api/public/estrategia-chat': typeof ApiPublicEstrategiaChatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -287,6 +296,7 @@ export interface FileRouteTypes {
     | '/signup/manager'
     | '/signup/sst'
     | '/signup/'
+    | '/api/public/estrategia-chat'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -315,6 +325,7 @@ export interface FileRouteTypes {
     | '/signup/manager'
     | '/signup/sst'
     | '/signup'
+    | '/api/public/estrategia-chat'
   id:
     | '__root__'
     | '/'
@@ -344,6 +355,7 @@ export interface FileRouteTypes {
     | '/signup/manager'
     | '/signup/sst'
     | '/signup/'
+    | '/api/public/estrategia-chat'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -361,6 +373,7 @@ export interface RootRouteChildren {
   SignupManagerRoute: typeof SignupManagerRoute
   SignupSstRoute: typeof SignupSstRoute
   SignupIndexRoute: typeof SignupIndexRoute
+  ApiPublicEstrategiaChatRoute: typeof ApiPublicEstrategiaChatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -554,6 +567,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupSstRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/estrategia-chat': {
+      id: '/api/public/estrategia-chat'
+      path: '/api/public/estrategia-chat'
+      fullPath: '/api/public/estrategia-chat'
+      preLoaderRoute: typeof ApiPublicEstrategiaChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -608,6 +628,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignupManagerRoute: SignupManagerRoute,
   SignupSstRoute: SignupSstRoute,
   SignupIndexRoute: SignupIndexRoute,
+  ApiPublicEstrategiaChatRoute: ApiPublicEstrategiaChatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
