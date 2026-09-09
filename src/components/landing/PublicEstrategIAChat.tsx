@@ -59,6 +59,7 @@ export function PublicEstrategIAChat() {
   const [input, setInput] = useState("");
   const [historyReady, setHistoryReady] = useState(false);
   const [showContact, setShowContact] = useState(false);
+  const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const transport = useMemo(
@@ -102,6 +103,24 @@ export function PublicEstrategIAChat() {
     if (open && historyReady) window.setTimeout(() => textareaRef.current?.focus(), 80);
   }, [open, historyReady]);
 
+  useEffect(() => {
+    const onOpen = (event: Event) => {
+      const detail = (event as CustomEvent<{ prompt?: string }>).detail;
+      setOpen(true);
+      if (detail?.prompt) setPendingPrompt(detail.prompt);
+    };
+    window.addEventListener(ESTRATEGIA_OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(ESTRATEGIA_OPEN_EVENT, onOpen);
+  }, []);
+
+  useEffect(() => {
+    if (!pendingPrompt || !historyReady || !visitorToken || isBusy) return;
+    const prompt = pendingPrompt;
+    setPendingPrompt(null);
+    void submit(prompt);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingPrompt, historyReady, visitorToken, isBusy]);
+
   async function submit(text: string) {
     const clean = text.trim().slice(0, 2000);
     if (!clean || isBusy || !visitorToken) return;
@@ -110,6 +129,7 @@ export function PublicEstrategIAChat() {
     await sendMessage({ text: clean });
     window.setTimeout(() => textareaRef.current?.focus(), 50);
   }
+
 
   return (
     <>
