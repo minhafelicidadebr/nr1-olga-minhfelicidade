@@ -19,6 +19,7 @@ import {
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { WaitlistForm } from "@/components/WaitlistForm";
 import { Button } from "@/components/ui/button";
+import { ESTRATEGIA_OPEN_EVENT } from "@/components/landing/ConversionKit";
 
 const STORAGE_KEY = "ifpt-public-estrategia-visitor";
 const QUICK_PROMPTS = [
@@ -27,6 +28,15 @@ const QUICK_PROMPTS = [
   { label: "Conselho e ROI", prompt: "Como apresentar ao conselho o valor e o retorno de um programa de governança psicossocial?" },
   { label: "Próximo passo", prompt: "Qual seria o primeiro passo seguro para uma empresa iniciar esse trabalho?" },
 ];
+const FOLLOW_UPS = [
+  { label: "Como começar em 30 dias", prompt: "Como seria um plano realista de 30 dias para começar esse trabalho na minha empresa?" },
+  { label: "O que levar ao conselho", prompt: "O que eu deveria levar ao conselho na primeira apresentação sobre riscos psicossociais?" },
+  { label: "Riscos de não agir", prompt: "Quais são os riscos concretos de não estruturar isso agora, sem exagero e sem promessa?" },
+  { label: "Como protege a privacidade", prompt: "Como a privacidade dos trabalhadores é protegida no diagnóstico psicossocial?" },
+];
+const SUMMARY_PROMPT =
+  "Faça um resumo executivo desta conversa: contexto percebido, prioridades, riscos e próximos passos sugeridos, em tópicos, pronto para levar a uma reunião de diretoria.";
+
 
 function getVisitorToken() {
   const stored = window.localStorage.getItem(STORAGE_KEY);
