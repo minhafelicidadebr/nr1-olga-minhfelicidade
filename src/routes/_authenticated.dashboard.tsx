@@ -17,6 +17,7 @@ import {
   ClipboardCheck,
   FileText,
 } from "lucide-react";
+import { DashboardQuickBar } from "@/components/DashboardQuickBar";
 import { supabase } from "@/integrations/supabase/client";
 import { SectionHeader, KpiCard, EmptyState, LoadingShimmer } from "@/components/ui/state";
 import { computeMaturity, radarPath, type MaturityAxis } from "@/lib/maturity";
@@ -252,6 +253,8 @@ function DashboardPage() {
 
   return (
     <div className="px-6 py-10 sm:px-10 animate-fade-in">
+      <DashboardQuickBar />
+
       <SectionHeader
         eyebrow="Visão geral · NR-1"
         title="Status NR-1 hoje"
