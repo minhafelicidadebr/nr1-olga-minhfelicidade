@@ -8,10 +8,12 @@ export function WaitlistForm({
   planInterest,
   serviceInterest,
   source = "pricing_page",
+  contextNote,
 }: {
   planInterest?: string;
   serviceInterest?: string;
   source?: string;
+  contextNote?: string;
 }) {
   const [email, setEmail] = useState("");
   const [org, setOrg] = useState("");
