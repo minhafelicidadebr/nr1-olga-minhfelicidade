@@ -607,7 +607,15 @@ function BoardRisk() {
           </Reveal>
         ))}
       </div>
+
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        <AskEstrategiaInline prompt="Como quantificar, para o conselho, o custo da inação em riscos psicossociais na minha empresa?" />
+        <span className="text-xs text-muted-foreground">
+          Resposta orientativa em segundos, sem cadastro.
+        </span>
+      </div>
     </section>
+
   );
 }
 
