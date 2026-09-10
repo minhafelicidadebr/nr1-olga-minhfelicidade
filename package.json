@@ -7,6 +7,9 @@
     "dev": "vite dev",
     "build": "vite build",
     "build:dev": "vite build --mode development",
+    "build:track-s": "vite build --mode track-s",
+    "dev:track-s": "vite dev --mode track-s",
+    "preflight:track-s": "node scripts/preflight-track-s-env.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -16,12 +19,13 @@
     "pilot-gate": "node scripts/pilot-gate.mjs",
     "release:check": "node scripts/release-check.mjs",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "rehearsal:oxl:local": "node scripts/rehearsal-oxl-local.mjs",
+    "rehearsal:oxl:track-s": "node scripts/rehearsal-oxl-track-s.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.62",
     "@ai-sdk/react": "^4.0.97",
-    "@cloudflare/vite-plugin": "^1.25.5",
     "@hookform/resolvers": "^5.2.2",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.15",
@@ -54,11 +58,9 @@
     "@streamdown/math": "^1.0.2",
     "@streamdown/mermaid": "^1.0.2",
     "@supabase/supabase-js": "^2.105.4",
-    "@tailwindcss/vite": "^4.2.1",
     "@tanstack/react-query": "^5.83.0",
-    "@tanstack/react-router": "^1.170.27",
-    "@tanstack/react-start": "^1.168.44",
-    "@tanstack/router-plugin": "^1.168.30",
+    "@tanstack/react-router": "^1.170.32",
+    "@tanstack/react-start": "^1.168.49",
     "ai": "^7.0.94",
     "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.1",
@@ -71,7 +73,6 @@
     "lucide-react": "^0.575.0",
     "motion": "^13.2.0",
     "nanoid": "^6.0.1",
-    "nitro": "3.0.260603-beta",
     "pdf-lib": "^1.17.1",
     "react": "^19.2.0",
     "react-day-picker": "^9.14.0",
@@ -82,17 +83,18 @@
     "sonner": "^2.0.7",
     "streamdown": "^2.6.0",
     "tailwind-merge": "^3.5.0",
-    "tailwindcss": "^4.2.1",
     "tw-animate-css": "^1.3.4",
     "use-stick-to-bottom": "^1.1.6",
     "vaul": "^1.1.2",
-    "vite-tsconfig-paths": "^6.0.2",
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.25.5",
     "@eslint/js": "^9.32.0",
     "@lovable.dev/vite-tanstack-config": "2.13.1",
     "@playwright/test": "1.61.1",
+    "@tailwindcss/vite": "^4.2.1",
+    "@tanstack/router-plugin": "^1.168.35",
     "@types/canvas-confetti": "^1.9.0",
     "@types/node": "^22.16.5",
     "@types/react": "^19.2.0",
@@ -104,10 +106,23 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
+    "nitro": "3.0.260603-beta",
     "prettier": "^3.7.3",
+    "tailwindcss": "^4.2.1",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
     "vite": "^7.3.1",
+    "vite-tsconfig-paths": "^6.0.2",
     "vitest": "^4.1.10"
+  },
+  "overrides": {
+    "browserslist": "4.28.8",
+    "js-yaml": "4.3.2",
+    "vite": {
+      "postcss": {
+        "nanoid": "3.3.18"
+      }
+    },
+    "postcss": "8.5.27"
   }
 }
