@@ -1,5 +1,26 @@
-﻿{
-  "totalFiles": 26,
+{
+  "totalFiles": 43,
   "duplicatesRemoved": 13,
-  "note": "As 13 removidas eram regeneracoes do agente Lovable, semanticamente identicas as 13 nomeadas (Ondas 0-4). Ja aplicadas no banco do projeto correto."
+  "note": "As 13 removidas eram regeneracoes do agente Lovable, semanticamente identicas as 13 nomeadas (Ondas 0-4). Ja aplicadas no banco do projeto correto.",
+  "lastReconciliation": {
+    "date": "2026-09-03",
+    "wave": "ORC-1",
+    "totalBefore": 40,
+    "added": [
+      "20260831100000_sensitive_table_acl_convergence.sql",
+      "20260902120000_copsoq2_br_short_canonical_pipeline.sql",
+      "20260903120000_operational_gro_evidence_chain.sql"
+    ],
+    "note": "Convergencia forward-only da ACL de tabelas sensiveis, pipeline canonico COPSOQ II-Br SHORT e cadeia operacional GRO. Nenhuma migration historica foi reescrita."
+  },
+  "previousReconciliation": {
+    "date": "2026-08-24",
+    "wave": "A",
+    "totalBefore": 30,
+    "added": [
+      "20260824120000_secdef_execute_allowlist_convergence.sql",
+      "20260824130000_synthetic_boundary.sql",
+      "20260824140000_synthetic_seed_rc1.sql"
+    ]
+  }
 }

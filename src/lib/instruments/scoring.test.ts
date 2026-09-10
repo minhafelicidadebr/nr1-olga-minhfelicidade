@@ -98,7 +98,11 @@ describe("scoreResponses — golden", () => {
   it("respeita minItemsPerDimension > 1", () => {
     const strict: InstrumentManifest = {
       ...M,
-      scoring: { ...M.scoring, missingData: { minItemsPerDimension: 2, policy: "exclude" } },
+      scoring: {
+        method: "mean_by_dimension",
+        normalizedRange: [0, 100],
+        missingData: { minItemsPerDimension: 2, policy: "exclude" },
+      },
     };
     const r = scoreResponses(strict, { apoio_1: 100 });
     const apoio = r.dimensions.find((d) => d.key === "apoio")!;
