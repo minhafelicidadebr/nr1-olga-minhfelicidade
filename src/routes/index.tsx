@@ -32,6 +32,13 @@ import imgComite from "@/assets/lp/comite.jpg";
 
 import { WaitlistForm } from "@/components/WaitlistForm";
 import { PublicEstrategIAChat } from "@/components/landing/PublicEstrategIAChat";
+import {
+  AskEstrategiaInline,
+  ExitInvite,
+  ReadinessQuiz,
+  ReadingProgress,
+  StickyConversionBar,
+} from "@/components/landing/ConversionKit";
 import { Reveal } from "@/components/landing/Reveal";
 import { useElapsedSince } from "@/components/landing/useCountdown";
 
@@ -226,6 +233,7 @@ const FAQ = [
 function LandingPage() {
   return (
     <div className="min-h-screen bg-background">
+      <ReadingProgress />
       <SkipLink />
       <Nav />
       <main id="conteudo">
@@ -236,6 +244,7 @@ function LandingPage() {
         <Method />
         <Evidence />
         <Institutional />
+        <Readiness />
         <Roi />
         <Limits />
         <Faq />
@@ -243,9 +252,22 @@ function LandingPage() {
       </main>
       <Footer />
       <PublicEstrategIAChat />
+      <StickyConversionBar />
+      <ExitInvite />
     </div>
   );
 }
+
+function Readiness() {
+  return (
+    <section id="prontidao" className="mx-auto max-w-3xl px-5 py-20 sm:px-8 lg:py-24">
+      <Reveal>
+        <ReadinessQuiz />
+      </Reveal>
+    </section>
+  );
+}
+
 
 function SkipLink() {
   return (
@@ -585,7 +607,15 @@ function BoardRisk() {
           </Reveal>
         ))}
       </div>
+
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        <AskEstrategiaInline prompt="Como quantificar, para o conselho, o custo da inação em riscos psicossociais na minha empresa?" />
+        <span className="text-xs text-muted-foreground">
+          Resposta orientativa em segundos, sem cadastro.
+        </span>
+      </div>
     </section>
+
   );
 }
 

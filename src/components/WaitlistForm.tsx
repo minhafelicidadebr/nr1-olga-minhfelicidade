@@ -8,10 +8,12 @@ export function WaitlistForm({
   planInterest,
   serviceInterest,
   source = "pricing_page",
+  contextNote,
 }: {
   planInterest?: string;
   serviceInterest?: string;
   source?: string;
+  contextNote?: string;
 }) {
   const [email, setEmail] = useState("");
   const [org, setOrg] = useState("");
@@ -72,11 +74,13 @@ export function WaitlistForm({
 
       const note = [
         serviceInterest ? `Serviço: ${serviceInterest}` : "",
+        contextNote ? `Contexto: ${contextNote.replace(/[\r\n]+/g, " ").slice(0, 400)}` : "",
         utm ? `UTM: ${utm}` : "",
         `Consent: ${consentTimestamp} | terms=${TERMS_VERSION} | privacy=${PRIVACY_VERSION}`,
       ]
         .filter(Boolean)
         .join(" | ");
+
 
       const res = await fetch(`${BACKEND_URL}/rest/v1/rpc/submit_lead`, {
         method: "POST",
