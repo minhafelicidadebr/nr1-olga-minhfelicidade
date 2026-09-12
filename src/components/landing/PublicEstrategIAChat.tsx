@@ -53,6 +53,33 @@ function messageText(message: UIMessage) {
     .join("");
 }
 
+const SECTORS = [
+  "saúde", "hospital", "indústria", "industria", "logística", "logistica", "varejo", "financeiro",
+  "banco", "tecnologia", "educação", "educacao", "construção", "construcao", "energia",
+  "agronegócio", "agronegocio", "telecom", "transporte", "call center", "mineração", "mineracao",
+];
+
+function extractLeadData(userText: string) {
+  const email = userText.match(/[\w.+-]+@[\w-]+\.[\w.-]{2,}/)?.[0] ?? "";
+  const headMatch =
+    userText.match(/(\d[\d.\s]{2,7})\s*(?:colaboradores|funcion[áa]rios|empregados|pessoas|trabalhadores)/i) ??
+    userText.match(/(?:somos|temos)\s*(?:cerca de\s*)?(\d[\d.\s]{2,7})/i);
+  const headcount = headMatch ? headMatch[1].replace(/[.\s]/g, "") : "";
+  const orgMatch =
+    userText.match(/(?:empresa|organiza[çc][ãa]o|companhia)\s*(?:é|e|se chama|:)?\s*([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\w&.\- ]{2,40})/) ??
+    userText.match(/(?:sou|trabalho)\s+(?:da|na|do|no)\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\w&.\- ]{2,40})/);
+  const org = orgMatch ? orgMatch[1].trim().replace(/[.,;]$/, "") : "";
+  const lower = userText.toLowerCase();
+  const sector = SECTORS.find((item) => lower.includes(item)) ?? "";
+  return {
+    email,
+    org,
+    headcount,
+    sector: sector ? sector.charAt(0).toUpperCase() + sector.slice(1) : "",
+  };
+}
+
+
 export function PublicEstrategIAChat() {
   const [open, setOpen] = useState(false);
   const [visitorToken, setVisitorToken] = useState("");
