@@ -255,7 +255,16 @@ export function PublicEstrategIAChat() {
                 {showContact && (
                   <div className="rounded-lg border border-border bg-card p-4">
                     <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground"><MessageCircleMore className="h-4 w-4 text-primary" />Contato institucional</div>
-                    <WaitlistForm source="estrategia_chat" serviceInterest="diagnostico-prontidao" />
+                    <WaitlistForm
+                      source="estrategia_chat"
+                      serviceInterest="diagnostico-prontidao"
+                      contextNote={messages
+                        .filter((message) => message.role === "user")
+                        .slice(-3)
+                        .map((message) => messageText(message))
+                        .join(" · ")}
+                    />
+
                   </div>
                 )}
               </ConversationContent>
