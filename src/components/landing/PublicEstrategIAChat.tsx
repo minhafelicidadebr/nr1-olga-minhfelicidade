@@ -112,6 +112,18 @@ export function PublicEstrategIAChat() {
   );
   const contactAvailable = assistantTurns >= 2 || inviteDetected;
   const isBusy = status === "submitted" || status === "streaming";
+  const userText = messages
+    .filter((message) => message.role === "user")
+    .map((message) => messageText(message))
+    .join("\n");
+  const lead = useMemo(() => extractLeadData(userText), [userText]);
+  const detected = [
+    lead.org ? `empresa ${lead.org}` : "",
+    lead.headcount ? `${lead.headcount} colaboradores` : "",
+    lead.sector ? `setor ${lead.sector}` : "",
+    lead.email ? "e-mail" : "",
+  ].filter(Boolean);
+
 
   useEffect(() => {
     const token = getVisitorToken();
