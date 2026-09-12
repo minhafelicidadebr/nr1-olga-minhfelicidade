@@ -220,11 +220,29 @@ export function PublicEstrategIAChat() {
                     <Shimmer>Estruturando uma orientação para o seu contexto…</Shimmer>
                   </div>
                 )}
+                {!isBusy && assistantTurns > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Continuar por aqui</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {FOLLOW_UPS.map((item) => (
+                        <button key={item.label} type="button" onClick={() => submit(item.prompt)} className="rounded-full border border-border bg-card px-3 py-1.5 text-[11px] font-medium text-foreground transition hover:border-primary/40 hover:bg-secondary">
+                          {item.label}
+                        </button>
+                      ))}
+                      {assistantTurns >= 2 && (
+                        <button type="button" onClick={() => submit(SUMMARY_PROMPT)} className="rounded-full border border-gold/50 bg-gold/10 px-3 py-1.5 text-[11px] font-semibold text-foreground transition hover:bg-gold/20">
+                          Gerar resumo executivo
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
                 {error && (
                   <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
                     {error.message || "Não foi possível responder agora."}
                   </div>
                 )}
+
                 {contactAvailable && !showContact && (
                   <div className="border-l-2 border-gold pl-4">
                     <p className="text-sm font-semibold text-foreground">Quer transformar a orientação em um próximo passo?</p>
@@ -237,7 +255,16 @@ export function PublicEstrategIAChat() {
                 {showContact && (
                   <div className="rounded-lg border border-border bg-card p-4">
                     <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground"><MessageCircleMore className="h-4 w-4 text-primary" />Contato institucional</div>
-                    <WaitlistForm source="estrategia_chat" serviceInterest="diagnostico-prontidao" />
+                    <WaitlistForm
+                      source="estrategia_chat"
+                      serviceInterest="diagnostico-prontidao"
+                      contextNote={messages
+                        .filter((message) => message.role === "user")
+                        .slice(-3)
+                        .map((message) => messageText(message))
+                        .join(" · ")}
+                    />
+
                   </div>
                 )}
               </ConversationContent>
