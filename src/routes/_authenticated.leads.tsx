@@ -87,10 +87,16 @@ function LeadsBackofficePage() {
                 <th className="px-4 py-3">Setor</th>
                 <th className="px-4 py-3">Interesse</th>
                 <th className="px-4 py-3">Origem</th>
+                <th className="px-4 py-3">Contexto da conversa</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {leads.map((lead) => (
+              {leads.map((lead) => {
+                const context = (lead.note ?? "")
+                  .split(" | ")
+                  .find((part) => part.startsWith("Contexto: "))
+                  ?.replace("Contexto: ", "");
+                return (
                 <tr key={lead.id} className="hover:bg-muted/30">
                   <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
                     {new Date(lead.created_at).toLocaleDateString("pt-BR", {
@@ -104,9 +110,22 @@ function LeadsBackofficePage() {
                   <td className="px-4 py-3">{lead.headcount ?? "—"}</td>
                   <td className="px-4 py-3">{lead.sector ?? "—"}</td>
                   <td className="px-4 py-3">{lead.plan_interest ?? "—"}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{lead.source}</td>
+                  <td className="px-4 py-3">
+                    {lead.source === "estrategia_chat" ? (
+                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                        Sra. EstratégIA
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">{lead.source}</span>
+                    )}
+                  </td>
+                  <td className="max-w-[22rem] px-4 py-3 text-xs text-muted-foreground">
+                    {context ? <span title={context}>{context.slice(0, 160)}</span> : "—"}
+                  </td>
                 </tr>
-              ))}
+                );
+              })}
+
             </tbody>
           </table>
         </div>
