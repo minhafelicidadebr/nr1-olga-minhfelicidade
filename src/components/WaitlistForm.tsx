@@ -140,7 +140,13 @@ export function WaitlistForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
+      {prefilled && (
+        <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-foreground">
+          Preenchemos o que você já contou na conversa. Revise e ajuste antes de enviar.
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
+
         <input
           type="email"
           required
