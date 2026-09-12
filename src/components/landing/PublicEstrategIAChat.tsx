@@ -285,7 +285,11 @@ export function PublicEstrategIAChat() {
                 {contactAvailable && !showContact && (
                   <div className="border-l-2 border-gold pl-4">
                     <p className="text-sm font-semibold text-foreground">Quer transformar a orientação em um próximo passo?</p>
-                    <p className="mt-1 text-xs text-muted-foreground">Abra um contato institucional. A conversa continua disponível aqui.</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {detected.length > 0
+                        ? `Já anotei: ${detected.join(", ")}. Levo esses dados para o pedido e você só confirma.`
+                        : "Abra um contato institucional. A conversa continua disponível aqui."}
+                    </p>
                     <Button type="button" onClick={() => setShowContact(true)} className="mt-3 bg-gold text-gold-foreground hover:bg-gold/90">
                       Solicitar conversa institucional <ArrowRight />
                     </Button>
@@ -297,15 +301,19 @@ export function PublicEstrategIAChat() {
                     <WaitlistForm
                       source="estrategia_chat"
                       serviceInterest="diagnostico-prontidao"
+                      initialEmail={lead.email}
+                      initialOrg={lead.org}
+                      initialHeadcount={lead.headcount}
+                      initialSector={lead.sector}
                       contextNote={messages
                         .filter((message) => message.role === "user")
                         .slice(-3)
                         .map((message) => messageText(message))
                         .join(" · ")}
                     />
-
                   </div>
                 )}
+
               </ConversationContent>
               <ConversationScrollButton />
             </Conversation>
