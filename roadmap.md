@@ -5,3 +5,6 @@
 - [x] Sugestões de continuidade e resumo executivo no chat
 - [x] Contexto da conversa enviado junto do contato institucional
 - [x] Atalhos rápidos no painel
+- [ ] Ampliar a Sra. EstratégIA como hub com abas, tags inteligentes e conteúdo visual
+- [ ] Aplicar cinco melhorias de experiência no dashboard executivo
+- [ ] Validar chat e dashboard em desktop e celular
