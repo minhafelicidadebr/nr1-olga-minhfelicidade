@@ -16,6 +16,8 @@ import {
   Building2,
   ClipboardCheck,
   FileText,
+  ArrowUpRight,
+  Target,
 } from "lucide-react";
 import { DashboardQuickBar } from "@/components/DashboardQuickBar";
 import { supabase } from "@/integrations/supabase/client";
@@ -255,11 +257,17 @@ function DashboardPage() {
     <div className="px-6 py-10 sm:px-10 animate-fade-in">
       <DashboardQuickBar />
 
-      <SectionHeader
-        eyebrow="Visão geral · NR-1"
-        title="Status NR-1 hoje"
-        subtitle="Acompanhe ciclos COPSOQ, riscos psicossociais e o plano de ação em tempo real — auditável fim a fim."
-        action={
+      <header className="flex flex-col gap-5 border-b border-border pb-7 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Visão geral · NR-1</p>
+            <span className="rounded-full border border-success/30 bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">Operação monitorada</span>
+          </div>
+          <h1 className="mt-2 font-display text-3xl font-semibold text-foreground sm:text-4xl">Status NR-1 hoje</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">Decisões prioritárias, maturidade e evidências em uma única visão executiva.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="text-left lg:text-right"><p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Atualizado</p><p className="text-xs font-medium text-foreground">{new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}</p></div>
           <Link
             to="/cycles"
             className="inline-flex items-center gap-2 rounded-full bg-gradient-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 focus-ring"
@@ -268,11 +276,11 @@ function DashboardPage() {
             Iniciar ciclo COPSOQ
             <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
-        }
-      />
+        </div>
+      </header>
 
       <section
-        className="mt-8 grid overflow-hidden rounded-2xl border border-border bg-card shadow-soft lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"
+        className="mt-8 grid overflow-hidden rounded-2xl border border-border bg-card shadow-soft lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]"
         aria-label="Prioridade e acessos rápidos"
       >
         <div className="relative overflow-hidden border-b border-border p-5 sm:p-6 lg:border-b-0 lg:border-r">
@@ -280,7 +288,7 @@ function DashboardPage() {
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
             Prioridade do dia
           </p>
-          <div className="mt-3 flex items-start gap-3">
+           <div className="mt-3 flex items-start gap-3">
             <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${overdueCount > 0 ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success"}`}>
               {overdueCount > 0 ? <AlertTriangle className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />}
             </span>
@@ -301,13 +309,12 @@ function DashboardPage() {
               </p>
             </div>
           </div>
-          <Link
-            to={overdueCount > 0 || nextAction ? "/actions" : "/cycles"}
-            className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-primary transition hover:opacity-75 focus-ring"
-          >
-            {overdueCount > 0 || nextAction ? "Abrir plano de ação" : "Iniciar próximo passo"}
-            <ArrowRight className="h-4 w-4" aria-hidden />
-          </Link>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <Link to={overdueCount > 0 || nextAction ? "/actions" : "/cycles"} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-ring">
+              {overdueCount > 0 || nextAction ? "Resolver agora" : "Iniciar próximo passo"}<ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+            {nextAction?.due_date && <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarClock className="h-3.5 w-3.5" />Prazo {formatShortDate(nextAction.due_date)}</span>}
+          </div>
         </div>
 
         <nav className="grid grid-cols-3" aria-label="Acessos rápidos">
@@ -329,51 +336,42 @@ function DashboardPage() {
         </nav>
       </section>
 
-      {/* KPI row — 4 KPIs vivos */}
+      {/* KPI row — contexto, leitura visual e acesso direto */}
       <section
         className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
         aria-label="Indicadores-chave"
       >
-        <KpiCard
+        <ExecutiveMetricCard
           label="Maturidade NR-1"
           value={`${maturity.score}%`}
           hint={`Nível ${maturity.level} · ${maturity.levelLabel}`}
-          tone={
-            maturity.score >= 68
-              ? "green"
-              : maturity.score >= 50
-                ? "primary"
-                : maturity.score >= 30
-                  ? "gold"
-                  : "danger"
-          }
           icon={ShieldCheck}
+          progress={maturity.score}
+          to="/readiness"
         />
-        <KpiCard
+        <ExecutiveMetricCard
           label="Ciclos ativos"
           value={activeCycles}
-          hint="status = aberto"
-          tone="primary"
+          hint={`${cycles?.length ?? 0} ciclos no histórico`}
           icon={Activity}
+          progress={(cycles?.length ?? 0) > 0 ? Math.round((activeCycles / (cycles?.length ?? 1)) * 100) : 0}
+          to="/cycles"
         />
-        <KpiCard
+        <ExecutiveMetricCard
           label="Trabalhadores elegíveis"
           value={totalHeadcount.toLocaleString("pt-BR")}
           hint={`${units?.length ?? 0} unidades cadastradas`}
-          tone="teal"
           icon={Users}
+          to="/company"
         />
-        <KpiCard
+        <ExecutiveMetricCard
           label="Ações atrasadas"
           value={overdueCount}
           hint={overdueCount === 0 ? "tudo no prazo" : "requer atenção"}
-          tone={overdueCount > 0 ? "danger" : "green"}
           icon={overdueCount > 0 ? AlertTriangle : CheckCircle2}
-          trend={
-            overdueCount > 0
-              ? { dir: "down", label: "fora do SLA" }
-              : { dir: "flat", label: "no prazo" }
-          }
+          progress={actions?.length ? Math.round(((actions.length - overdueCount) / actions.length) * 100) : 100}
+          critical={overdueCount > 0}
+          to="/actions"
         />
       </section>
 
@@ -588,6 +586,36 @@ function Card({
   );
 }
 
+function ExecutiveMetricCard({
+  label,
+  value,
+  hint,
+  icon: Icon,
+  progress,
+  critical = false,
+  to,
+}: {
+  label: string;
+  value: string | number;
+  hint: string;
+  icon: React.ComponentType<{ className?: string }>;
+  progress?: number;
+  critical?: boolean;
+  to: string;
+}) {
+  const safeProgress = progress === undefined ? undefined : Math.min(100, Math.max(0, progress));
+  return (
+    <Link to={to} className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-elegant focus-ring">
+      <div className="flex items-start justify-between gap-3">
+        <div><p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{label}</p><p className={`mt-2 font-display text-3xl font-semibold ${critical ? "text-destructive" : "text-foreground"}`}>{value}</p></div>
+        <span className={`grid h-10 w-10 place-items-center rounded-xl ${critical ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}><Icon className="h-5 w-5" /></span>
+      </div>
+      <div className="mt-4 flex items-center justify-between gap-2"><p className="truncate text-[11px] text-muted-foreground">{hint}</p><ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100" /></div>
+      {safeProgress !== undefined && <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary"><div className={`h-full rounded-full transition-all ${critical ? "bg-destructive" : "bg-primary"}`} style={{ width: `${safeProgress}%` }} /></div>}
+    </Link>
+  );
+}
+
 function PendingItem({
   n,
   done,
@@ -680,6 +708,7 @@ function MaturityRadarCard({
   const cy = size / 2;
   const r = size / 2 - 8;
   const path = radarPath(maturity.axes, size);
+  const weakestAxis = [...maturity.axes].sort((a, b) => a.score - b.score)[0];
 
   return (
     <section className="rounded-2xl border border-border bg-card p-6 shadow-soft transition hover:shadow-elegant">
@@ -695,6 +724,8 @@ function MaturityRadarCard({
             Referência: Guia Oficial MTE 2026 — 6 eixos ponderados sobre dados vivos.
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        {weakestAxis && <span className="inline-flex items-center gap-2 rounded-full border border-warning/30 bg-warning/10 px-3 py-1.5 text-xs font-semibold text-foreground"><Target className="h-3.5 w-3.5 text-warning" />Foco: {weakestAxis.label} · {weakestAxis.score}%</span>}
         {nextAction?.due_date && (
           <Link
             to="/actions"
@@ -704,6 +735,7 @@ function MaturityRadarCard({
             Próxima ação: {formatShortDate(nextAction.due_date)} · {truncate(nextAction.title, 28)}
           </Link>
         )}
+        </div>
       </header>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[auto_1fr] lg:items-center">
