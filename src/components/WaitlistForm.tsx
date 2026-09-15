@@ -9,19 +9,29 @@ export function WaitlistForm({
   serviceInterest,
   source = "pricing_page",
   contextNote,
+  initialEmail = "",
+  initialOrg = "",
+  initialHeadcount = "",
+  initialSector = "",
 }: {
   planInterest?: string;
   serviceInterest?: string;
   source?: string;
   contextNote?: string;
+  initialEmail?: string;
+  initialOrg?: string;
+  initialHeadcount?: string;
+  initialSector?: string;
 }) {
-  const [email, setEmail] = useState("");
-  const [org, setOrg] = useState("");
-  const [headcount, setHeadcount] = useState("");
-  const [sector, setSector] = useState("");
+  const [email, setEmail] = useState(initialEmail);
+  const [org, setOrg] = useState(initialOrg);
+  const [headcount, setHeadcount] = useState(initialHeadcount);
+  const [sector, setSector] = useState(initialSector);
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<"idle" | "sending" | "ok" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const prefilled = [initialEmail, initialOrg, initialHeadcount, initialSector].some(Boolean);
+
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -130,7 +140,13 @@ export function WaitlistForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
+      {prefilled && (
+        <p className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-foreground">
+          Preenchemos o que você já contou na conversa. Revise e ajuste antes de enviar.
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
+
         <input
           type="email"
           required
