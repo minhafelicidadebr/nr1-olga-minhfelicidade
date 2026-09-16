@@ -22,6 +22,7 @@ import { SRQ20_ITEMS, SRQ20_CITATION, CARE_CHANNELS, type Srq20Answers } from "@
 import { DEMO_INSTRUMENT } from "@/lib/instruments/demo-instrument";
 import { getInstrumentByVersionId } from "@/lib/instruments/registry";
 import { deriveRendererModel } from "@/lib/instruments/deriveRendererModel";
+import { CanonicalInstrumentFlow } from "@/components/CanonicalInstrumentFlow";
 import type { InstrumentManifest } from "@/lib/instruments/types";
 
 export const Route = createFileRoute("/respond/$token")({
@@ -99,6 +100,18 @@ function RespondPage() {
       );
     }
     manifest = resolved;
+  }
+
+  if (manifest.scoring.method === "sum_by_dimension") {
+    return (
+      <CanonicalInstrumentFlow
+        token={token}
+        cycleName={lookup.cycle_name}
+        organizationName={lookup.organization_name}
+        manifest={manifest}
+        onDone={() => setDone(true)}
+      />
+    );
   }
 
   return (

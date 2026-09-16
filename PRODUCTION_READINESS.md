@@ -183,3 +183,40 @@ Onda 5 (piloto) e Onda 6 (escala/billing live) exigem, além do código,
 decisões operacionais e integrações externas — ver `docs/PILOT_GATE.md` e
 `docs/RUNBOOK.md`. O billing real está atrás de `VITE_FLAG_BILLING` (fail-closed);
 o scaffolding provider-agnóstico está em `src/lib/saas/billing.ts`.
+
+
+## O-XL operational boundary (2026-09)
+
+O-XL remains **DEMO SINTÉTICA**. `risk_engine=false`, `LICENSE_STATUS=GOVERNANCE_PENDING`, and `synthetic_only` remain mandatory. The canonical COPSOQ II-Br SHORT produces immutable cycle-level signals only; it never supplies probability, severity, classification, legal conclusion, diagnosis, or an automatic GRO risk. Qualified human review and explicit context are required before an approved decision can originate an action.
+
+### Operational error taxonomy and retry policy
+
+Application-facing errors are normalized by `src/lib/observability/error-taxonomy.ts` into stable codes such as `VALIDATION_FAILED`, `CONSENT_REQUIRED`, `K_ANONYMITY_NOT_MET`, `STALE_VERSION`, `FORBIDDEN`, `TIMEOUT`, and `DEPENDENCY_UNAVAILABLE`. User-facing messages contain the code only; tokens, emails, answers, tenant payloads, and database details are not emitted. Retry is allowed only for `TIMEOUT`, `DEPENDENCY_UNAVAILABLE`, and `RATE_LIMITED`, with bounded exponential backoff and the original idempotency key. Validation, consent, authorization, tenant, closed-cycle, k-anonymity, and stale-version failures are not retried automatically.
+
+### Backup verification and restore rehearsal
+
+Before any authorized environment promotion, an operator records the managed Postgres backup identifier, timestamp, retention window, and checksum/export receipt in the release evidence. A quarterly restore rehearsal uses an isolated database, restores the latest synthetic backup, runs all migrations and the complete pgTAP suite from zero, verifies `risk_engine=false`, RLS/ACL invariants, the canonical source lock, and zero real-worker rows, then destroys the isolated database. No production or real-worker data is used in this gate.
+
+### Incident response
+
+1. Stop the affected synthetic workflow and keep all real-worker/production flags disabled.
+2. Preserve request correlation IDs, sanitized error codes, migration version, and audit-chain verification output; never copy request bodies, answers, tokens, emails, or tenant identifiers into tickets.
+3. Classify the event as availability, authorization/tenant isolation, privacy, data integrity, or governance breach.
+4. For isolation/privacy/integrity incidents, revoke affected access, freeze exports, and require independent review before rollback or re-enable.
+5. Record containment, evidence, corrective migration or code change, regression results, and explicit reopening approval.
+
+### Retention, deletion, and tenant lifecycle
+
+Raw responses remain inaccessible to client roles and are never used for client-side differencing. Frozen signals are cycle-level, k-anonymous, immutable evidence tied to a synthetic closed cycle. Deletion requests and tenant teardown are operator-reviewed operations: revoke invitations, remove storage artifacts, preserve only the minimum audit evidence required by the approved retention policy, and verify cascade results without exposing individual responses. Real-worker retention/deletion policy is **not approved** and therefore cannot be activated.
+
+### Rollback and release gate
+
+Database changes are forward-only; historical migrations are immutable. Rollback means disabling the feature path, keeping `risk_engine=false`, and applying a tested corrective forward migration, not remote reset or migration repair. A release candidate must pass full local replay, pgTAP, unit/integration checks, typecheck, lint, build, secret scan, `git diff --check`, Track S read-only postflight, and synthetic API rehearsal. The real-worker/public/commercial gate remains closed.
+
+### Current automated release-gate dependency result (2026-09-03)
+
+`npm audit --omit=dev` now reports **0 vulnerabilities** after moving build-only packages to `devDependencies` and applying the four exact patch-level overrides documented in `docs/ORC-1_DEPENDENCY_RISK_MATRIX.md` (`browserslist`, `js-yaml`, `nanoid`, and `postcss`). The full development graph still reports six high findings in Cloudflare/emulation, image/HTTP tooling, and lint/type-analysis transitive paths (`@cloudflare/vite-plugin`, `brace-expansion`, `miniflare`, `sharp`, `undici`, and `wrangler`). They are marked `dev: true`, are not bundled into the current runtime artifact, and remain a maintenance requirement before any real-worker gate—not a production-reachable vulnerability waiver.
+
+No `npm audit fix --force` or major dependency upgrade was applied. Any future dev-tool remediation must preserve the synthetic boundary and rerun typecheck, lint, unit tests, production/Track S builds, local O-XL rehearsal, and release check.
+
+The deterministic local O-XL rehearsal is available as `npm run rehearsal:oxl:local`. It is local-only, refuses existing fixture IDs and remote URLs, uses real PostgREST/RPC paths, and must pass before any authorized Track S promotion. The real-worker/public/commercial gate remains closed.

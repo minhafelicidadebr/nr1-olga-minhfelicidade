@@ -26,8 +26,12 @@ export function DashboardQuickBar() {
             <action.icon className="h-4 w-4" />
           </span>
           <span className="min-w-0 flex-1 text-left">
-            <span className="block truncate text-xs font-semibold text-foreground">{action.label}</span>
-            <span className="hidden truncate text-[10px] font-normal text-muted-foreground sm:block">{action.hint}</span>
+            <span className="block truncate text-xs font-semibold text-foreground">
+              {action.label}
+            </span>
+            <span className="hidden truncate text-[10px] font-normal text-muted-foreground sm:block">
+              {action.hint}
+            </span>
           </span>
           <ArrowUpRight className="hidden h-3.5 w-3.5 shrink-0 opacity-0 transition group-hover:opacity-100 lg:block" />
         </Link>
