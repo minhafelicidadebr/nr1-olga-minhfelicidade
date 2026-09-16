@@ -164,7 +164,8 @@ SELECT is(
       AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')),
   ARRAY['crr_compute_levels','crr_guard_approval','document_stamp_classification',
         'generate_invite_code','handle_new_user','org_apply_environment_classification',
-        'org_guard_classification','touch_runtime_gate','touch_updated_at']::text[],
+        'org_guard_classification','touch_public_lead_chat_session','touch_runtime_gate',
+        'touch_updated_at']::text[],
   'conjunto de trigger functions e o esperado (nao invocaveis diretamente)'
 );
 

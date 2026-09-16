@@ -86,8 +86,15 @@ SELECT ok((SELECT bool_and(n_responses=5) FROM public.psychosocial_signals
   WHERE cycle_id='00000000-0000-4000-8000-0000000d3001'),'frozen cohort size is fixed');
 SELECT is((SELECT count(*)::int FROM public.psychosocial_signals WHERE cycle_id='00000000-0000-4000-8000-0000000d3001'
   AND signal_kind='offensive_occurrence' AND mean_score IS NULL),4,'offensive signals never receive scores');
+-- risk_scores has no direct GRANT for authenticated (only its own RLS policy,
+-- scoped by organization); sibling tests 05_kanon_aggregates and
+-- 13_a1_promotion_convergence reset role before reading it for the same
+-- reason. Mirror that established pattern instead of changing table grants.
+RESET ROLE;
 SELECT is((SELECT count(*)::int FROM public.risk_scores WHERE cycle_id='00000000-0000-4000-8000-0000000d3001'),0,
   'signal freeze creates no final legacy risk');
+SET LOCAL ROLE authenticated;
+SET LOCAL "request.jwt.claims"='{"sub":"00000000-0000-4000-8000-0000000d1001","role":"authenticated"}';
 
 CREATE TEMP TABLE oxl_ids(kind text PRIMARY KEY,id uuid);
 INSERT INTO oxl_ids VALUES ('signal',(SELECT id FROM public.psychosocial_signals

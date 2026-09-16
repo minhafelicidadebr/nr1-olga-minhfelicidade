@@ -294,7 +294,9 @@ export function ExitInvite() {
             type="button"
             onClick={() => {
               setOpen(false);
-              askEstrategia("Quero entender o primeiro passo para minha empresa na NR-1 psicossocial.");
+              askEstrategia(
+                "Quero entender o primeiro passo para minha empresa na NR-1 psicossocial.",
+              );
             }}
             className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-gold-foreground transition hover:bg-gold/90"
           >

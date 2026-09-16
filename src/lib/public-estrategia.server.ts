@@ -33,14 +33,23 @@ export function sanitizeMessages(input: unknown): UIMessage[] {
     const text = candidate.parts
       .filter(
         (part): part is { type: "text"; text: string } =>
-          Boolean(part) && typeof part === "object" && part.type === "text" && typeof part.text === "string",
+          Boolean(part) &&
+          typeof part === "object" &&
+          part.type === "text" &&
+          typeof part.text === "string",
       )
       .map((part) => part.text)
       .join("")
       .trim()
       .slice(0, 4000);
     if (!text) return [];
-    return [{ id: typeof candidate.id === "string" ? candidate.id : crypto.randomUUID(), role: candidate.role, parts: [{ type: "text", text }] }];
+    return [
+      {
+        id: typeof candidate.id === "string" ? candidate.id : crypto.randomUUID(),
+        role: candidate.role,
+        parts: [{ type: "text", text }],
+      },
+    ];
   });
 
   if (safe.length === 0 || safe.at(-1)?.role !== "user") {

@@ -268,7 +268,6 @@ function Readiness() {
   );
 }
 
-
 function SkipLink() {
   return (
     <a
@@ -343,7 +342,6 @@ function Nav() {
           >
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
-
         </div>
       </div>
 
@@ -388,7 +386,6 @@ function Nav() {
               </a>
             </div>
           </nav>
-
         </div>
       )}
     </header>
@@ -486,7 +483,6 @@ function Hero() {
                   { v: since?.m, l: "min" },
                   { v: since?.s, l: "seg" },
                 ].map((c) => (
-
                   <div
                     key={c.l}
                     className="rounded-xl border border-ink-border bg-black/25 px-2 py-3 text-center"
@@ -615,13 +611,15 @@ function BoardRisk() {
         </span>
       </div>
     </section>
-
   );
 }
 
 function Ecosystem() {
   return (
-    <section id="ecossistema" className="ecosystem-band relative overflow-hidden text-ink-foreground">
+    <section
+      id="ecossistema"
+      className="ecosystem-band relative overflow-hidden text-ink-foreground"
+    >
       <div className="relative mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
         <div className="grid gap-8 border-b border-ink-border pb-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-end">
           <Reveal>
@@ -638,13 +636,17 @@ function Ecosystem() {
                 Separação por desenho
               </p>
               <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                Coleta, análise, decisão e governança operam com acessos próprios e uma única trilha de evidências.
+                Coleta, análise, decisão e governança operam com acessos próprios e uma única trilha
+                de evidências.
               </p>
             </div>
           </Reveal>
         </div>
 
-        <ol className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink-border bg-ink-border lg:grid-cols-4" aria-label="Fluxo dos perfis">
+        <ol
+          className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink-border bg-ink-border lg:grid-cols-4"
+          aria-label="Fluxo dos perfis"
+        >
           {PERSONAS.map((persona, index) => (
             <li key={persona.tag} className="bg-ink px-4 py-4 sm:px-5">
               <div className="flex items-center gap-3">
@@ -822,7 +824,10 @@ function Institutional() {
         height={1008}
         className="absolute inset-0 h-full w-full object-cover opacity-35"
       />
-      <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/85 to-ink/40" aria-hidden />
+      <div
+        className="absolute inset-0 bg-gradient-to-r from-ink via-ink/85 to-ink/40"
+        aria-hidden
+      />
       <div className="relative mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
         <Reveal>
           <SectionHead
@@ -1155,7 +1160,10 @@ function FinalCta() {
               Resposta em até 2 dias úteis. Seus dados são usados apenas para este contato.
             </p>
             <div className="mt-6">
-              <WaitlistForm source="landing_institucional" serviceInterest="diagnostico-prontidao" />
+              <WaitlistForm
+                source="landing_institucional"
+                serviceInterest="diagnostico-prontidao"
+              />
             </div>
           </div>
         </Reveal>
@@ -1220,13 +1228,7 @@ function Footer() {
   );
 }
 
-function FooterCol({
-  title,
-  links,
-}: {
-  title: string;
-  links: { to: string; label: string }[];
-}) {
+function FooterCol({ title, links }: { title: string; links: { to: string; label: string }[] }) {
   return (
     <div>
       <h3 className="text-[11px] font-semibold uppercase tracking-widest text-foreground">
