@@ -8,6 +8,13 @@ against the live URL; no automation is prescribed here beyond what already
 exists in the repo (e.g. `scripts/postflight-track-s.mjs` for read-only DB
 checks, reused against the public project only with explicit authorization).
 
+**Canonical public URL:** `https://nr1-ia.lovable.app/`
+
+The previous public URL, `https://nr1-olga-minhfelicidade.lovable.app/`, is
+historical only. It is not the current app and must not be used for this
+smoke pass. Backend project ref (`taoxjkinvloceuoqewci`) is unchanged by this
+URL rename — the rename is a frontend/hosting-alias change only.
+
 Check items top-to-bottom in order; a failure partway through does not
 invalidate the items already checked, but does trigger the rollback decision
 in `docs/ORC2_H2_PROMOTION_PACKET.md` Step 10 before continuing further.

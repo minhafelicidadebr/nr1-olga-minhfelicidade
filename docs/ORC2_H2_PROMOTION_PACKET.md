@@ -8,6 +8,12 @@ Precondition for opening this packet at all: `docs/ORC2_H1_SQL_EDITOR_PACKET.md`
 (commit `fc3e319`) has been executed in the Lovable Cloud SQL Editor and its
 H1-POST invariants have been verified `PASS` by the human operator.
 
+**Canonical public URL:** `https://nr1-ia.lovable.app/`. The previous public
+URL, `https://nr1-olga-minhfelicidade.lovable.app/`, is historical only and
+must not be used as the target for any smoke check or verification step
+below. The backend project ref (`taoxjkinvloceuoqewci`) that H1 already
+bridged is unaffected by this frontend/hosting-alias rename.
+
 ## Non-negotiable invariants carried through H2
 
 These must remain true at every step below, and are re-checked at each gate,
@@ -200,10 +206,12 @@ applies) pending explicit operator confirmation at that exact moment.
 ## Step 9 — Post-publication smoke
 
 Immediately after the cutover (merge/deploy), run the smoke checklist in
-`docs/ORC2_PUBLIC_SMOKE_CHECKLIST.md` against the live public URL. This is
-the same class of check as the H1 backward-compatibility verification,
-extended to confirm the newly promoted frontend source actually renders and
-functions against the already-bridged backend.
+`docs/ORC2_PUBLIC_SMOKE_CHECKLIST.md` against `https://nr1-ia.lovable.app/`
+(the canonical public URL — not the historical
+`nr1-olga-minhfelicidade.lovable.app`). This is the same class of check as
+the H1 backward-compatibility verification, extended to confirm the newly
+promoted frontend source actually renders and functions against the
+already-bridged backend.
 
 **Gate:** any smoke failure triggers the rollback/recovery decision in Step 10
 before any further action (no "fix forward in production" without going
