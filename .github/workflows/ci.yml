@@ -30,6 +30,15 @@ jobs:
 
       - name: Build
         run: npm run build
+        env:
+          # The production bundle (mermaid, shiki grammars/themes, pdf-lib,
+          # katex, etc.) drives Vite/Rollup/Nitro past the default V8 heap
+          # ceiling on ubuntu-latest's 7GB runner, aborting with "JavaScript
+          # heap out of memory" (SIGABRT, exit 134) — a CI resource-limit
+          # failure, not a build/code defect (the same build completes
+          # locally without this flag). Raise the heap ceiling for this step
+          # only.
+          NODE_OPTIONS: --max-old-space-size=6144
 
   # Gate de banco/segurança — os invariantes de privacidade e da fronteira
   # sintética precisam ser EXECUTADOS, não declarados. Ver
