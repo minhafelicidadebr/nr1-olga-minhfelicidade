@@ -441,13 +441,13 @@ function Hero() {
                 Solicitar Diagnóstico Executivo
                 <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
               </a>
-              <Link
-                to="/como-funciona"
+              <a
+                href="#metodo"
                 className="inline-flex items-center justify-center gap-2 rounded-full border border-ink-border bg-white/5 px-7 py-4 text-sm font-semibold text-ink-foreground backdrop-blur transition hover:bg-white/10"
               >
                 Ver a metodologia
                 <ArrowUpRight className="h-4 w-4" />
-              </Link>
+              </a>
             </div>
           </Reveal>
 
