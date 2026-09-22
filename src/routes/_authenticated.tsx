@@ -28,6 +28,13 @@ const navItems: NavItem[] = [
   { to: "/risk-review", label: "Revisão contextual", icon: "⚖", access: ["sst", "manager"] },
   { to: "/readiness", label: "Prontidão GRO", icon: "✦", access: ["sst", "manager"] },
   { to: "/actions", label: "Plano de ação", icon: "✓", access: ["sst", "manager"] },
+  {
+    to: "/pilot-activation",
+    label: "Ativação de piloto real",
+    icon: "⚑",
+    access: ["sst", "manager"],
+  },
+  { to: "/retention", label: "Retenção e exclusão", icon: "⌛", access: ["sst", "manager"] },
   { to: "/documents", label: "Documentos", icon: "▤", access: ["sst", "manager", "viewer"] },
   { to: "/estrategia", label: "Sra. EstratégIA", icon: "✦", access: ["sst", "manager"] },
 ];
