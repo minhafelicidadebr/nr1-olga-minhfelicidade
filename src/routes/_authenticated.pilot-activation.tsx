@@ -351,16 +351,23 @@ function PilotActivationPage() {
                 />
                 Confirmo a promoção de governança deste instrumento para produção e uso real-worker.
               </label>
+              <p className="text-[11px] text-muted-foreground">
+                Este instrumento é compartilhado por todas as organizações da plataforma. A promoção
+                requer um administrador de plataforma — não basta ser owner/admin/DPO apenas desta
+                organização.
+              </p>
               <button
                 onClick={() => promoteInstrument.mutate()}
                 disabled={!promoteConfirm || promoteInstrument.isPending}
                 className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
               >
-                Aprovar governança do instrumento (DPO/admin/owner)
+                Aprovar governança do instrumento (administrador de plataforma)
               </button>
               {promoteInstrument.error && (
                 <p className="text-sm text-destructive">
-                  {(promoteInstrument.error as Error).message}
+                  {(promoteInstrument.error as Error).message.includes("forbidden")
+                    ? "Você não tem permissão de administrador de plataforma para esta ação."
+                    : (promoteInstrument.error as Error).message}
                 </p>
               )}
             </div>

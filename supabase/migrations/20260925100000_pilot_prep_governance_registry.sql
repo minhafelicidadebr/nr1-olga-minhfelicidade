@@ -122,7 +122,7 @@ CREATE OR REPLACE FUNCTION public.promote_instrument_governance(
 ) RETURNS void
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
 AS $$
-DECLARE ver record; v_org uuid;
+DECLARE ver record;
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'forbidden'; END IF;
   IF _confirm IS NOT TRUE THEN RAISE EXCEPTION 'confirmation_required'; END IF;
@@ -137,11 +137,15 @@ BEGIN
     FROM public.instrument_versions WHERE id = _instrument_version_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'instrument_version_not_found'; END IF;
 
-  -- Any authenticated org-scoped privileged role may promote; this is a
-  -- platform-level instrument governance action, not tenant-scoped, so it
-  -- requires ownership/admin/dpo role in at least one organization.
-  SELECT organization_id INTO v_org FROM public.profiles WHERE id = auth.uid();
-  IF v_org IS NULL OR NOT public.has_any_role(auth.uid(), v_org, ARRAY['owner','admin','dpo']::app_role[]) THEN
+  -- instrument_versions/instrument_definitions have no organization_id and
+  -- are shared platform-wide (every tenant's cycles reference the same
+  -- canonical rows; instrument_versions_read has no org filter). A single
+  -- org's owner/admin/dpo role must NOT be sufficient to promote a
+  -- platform-shared instrument every other tenant's real-worker eligibility
+  -- depends on. This requires the existing platform-level authority
+  -- (platform_admins / is_platform_admin), the same primitive already used
+  -- for other non-tenant-scoped actions, not a tenant role check.
+  IF NOT public.is_platform_admin(auth.uid()) THEN
     RAISE EXCEPTION 'forbidden';
   END IF;
 

@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(20);
+SELECT plan(21);
 
 -- ── Fixtures ──────────────────────────────────────────────────────────────────
 INSERT INTO auth.users (id, email) VALUES
@@ -60,7 +60,21 @@ INSERT INTO prep_ids VALUES ('privacy_doc', public.create_governance_document(
 UPDATE public.governance_documents SET status='published', effective_at=now()
   WHERE id = (SELECT id FROM prep_ids WHERE kind='privacy_doc');
 
--- ── promote_instrument_governance: role gate, confirm gate, metadata-only ───
+-- ── promote_instrument_governance: platform-level gate, confirm gate, metadata-only ──
+-- instrument_versions/instrument_definitions have no organization_id and are
+-- shared across every tenant; promotion must require platform_admins
+-- membership (is_platform_admin), NOT a tenant owner/admin/dpo role. A DPO
+-- who is only privileged inside their own organization must NOT be able to
+-- promote a platform-shared instrument that every other tenant's real-worker
+-- eligibility also depends on.
+INSERT INTO auth.users (id, email) VALUES
+  ('00000000-0000-4000-8000-0000000c1004', 'prep-platform-admin@test.invalid');
+INSERT INTO public.profiles (id, organization_id) VALUES
+  ('00000000-0000-4000-8000-0000000c1004', '00000000-0000-4000-8000-0000000c0001')
+ON CONFLICT (id) DO UPDATE SET organization_id = EXCLUDED.organization_id;
+INSERT INTO public.platform_admins (user_id, note) VALUES
+  ('00000000-0000-4000-8000-0000000c1004', 'PREP platform admin fixture');
+
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-0000000c1003","role":"authenticated"}';
 SELECT throws_ok(
@@ -68,6 +82,9 @@ SELECT throws_ok(
   'P0001', NULL, 'manager cannot promote instrument governance (scenario H: unauthorized role)');
 
 SET LOCAL "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-0000000c1002","role":"authenticated"}';
+SELECT throws_ok(
+  $$SELECT public.promote_instrument_governance('b2000000-0000-4000-8000-000000000002','production_approved','real_worker_approved',true)$$,
+  'P0001', NULL, 'a tenant DPO (not a platform admin) cannot promote a platform-shared instrument');
 SELECT throws_ok(
   $$SELECT public.promote_instrument_governance('b2000000-0000-4000-8000-000000000002','production_approved','real_worker_approved',false)$$,
   'P0001', NULL, 'promotion requires explicit confirmation');
@@ -82,12 +99,12 @@ SELECT is((SELECT status::text FROM public.instrument_versions WHERE id='b200000
   'in_review', 'canonical instrument starts in_review (scenario C precondition)');
 
 SET LOCAL ROLE authenticated;
-SET LOCAL "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-0000000c1002","role":"authenticated"}';
+SET LOCAL "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-0000000c1004","role":"authenticated"}';
 SELECT public.promote_instrument_governance(
   'b2000000-0000-4000-8000-000000000002','production_approved','real_worker_approved',true);
 RESET ROLE;
 SELECT is((SELECT status::text FROM public.instrument_versions WHERE id='b2000000-0000-4000-8000-000000000002'),
-  'production_approved', 'dpo can promote the instrument to production_approved');
+  'production_approved', 'a platform admin can promote the instrument to production_approved');
 SELECT is((SELECT usage_scope FROM public.instrument_versions WHERE id='b2000000-0000-4000-8000-000000000002'),
   'real_worker_approved', 'usage_scope promotes to real_worker_approved in the same call');
 -- Regression: promotion never touches scientific content.
