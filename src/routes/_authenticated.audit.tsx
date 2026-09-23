@@ -17,7 +17,6 @@ type AuditEvent = {
 };
 
 type LineageRow = {
-  id: string;
   signal_id: string;
   cycle_id: string;
   dimension_label: string;
@@ -53,7 +52,7 @@ function AuditPage() {
       const { data, error } = await (supabase as any)
         .from("gro_evidence_lineage")
         .select(
-          "id,signal_id,cycle_id,dimension_label,review_id,review_status,action_id,action_status,evidence_id,evidence_hash,effectiveness_review_id,effectiveness_result,reassessment_id",
+          "signal_id,cycle_id,dimension_label,review_id,review_status,action_id,action_status,evidence_id,evidence_hash,effectiveness_review_id,effectiveness_result,reassessment_id",
         )
         .order("cycle_id", { ascending: false })
         .limit(100);
@@ -197,7 +196,10 @@ function Lineage({ rows, loading }: { rows: LineageRow[]; loading: boolean }) {
       ) : (
         <ul className="mt-4 space-y-3">
           {rows.map((row) => (
-            <li key={row.id} className="rounded-xl border border-border bg-background p-3 text-xs">
+            <li
+              key={row.signal_id}
+              className="rounded-xl border border-border bg-background p-3 text-xs"
+            >
               <div className="flex items-center justify-between gap-3">
                 <p className="font-semibold">{row.dimension_label}</p>
                 <span className="text-muted-foreground">ciclo {row.cycle_id.slice(0, 8)}</span>
