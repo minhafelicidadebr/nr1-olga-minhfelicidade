@@ -107,6 +107,8 @@ RESET ROLE;
 -- Funções de extensão (pgvector vive em public) e trigger functions ficam fora
 -- do universo, como na allowlist da Wave A. A quinta RPC é o caminho público
 -- sintético e governado de submissão do COPSOQ II-Br SHORT.
+-- REAL-PILOT-ACTIVATION: sexta RPC publica, mesmo padrao de autenticacao por
+-- token de convite que submit_canonical_response; ver nota espelhada em 10.
 SELECT is(
   (SELECT array_agg(DISTINCT p.proname::text ORDER BY p.proname::text)
      FROM pg_proc p
@@ -116,8 +118,8 @@ SELECT is(
       AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
       AND has_function_privilege('anon', p.oid, 'EXECUTE')),
   ARRAY['find_org_by_invite_code','invitation_lookup','submit_canonical_response',
-        'submit_lead','submit_response']::text[],
-  'superficie anon de negocio contem exatamente as 5 RPCs governadas'
+        'submit_lead','submit_real_pilot_response','submit_response']::text[],
+  'superficie anon de negocio contem exatamente as 6 RPCs governadas'
 );
 
 -- ═══════════════════════════════════════════════════════════════════════════

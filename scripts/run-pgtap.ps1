@@ -24,7 +24,15 @@ $root = Split-Path -Parent $PSScriptRoot
 $dir = Join-Path $root "supabase\tests\database"
 
 $files = Get-ChildItem -Path $dir -Filter "$Filter.sql" | Sort-Object Name
-if ($files.Count -eq 0) { Write-Error "nenhum arquivo de teste encontrado para filtro '$Filter'"; }
+if ($files.Count -eq 0) {
+  Write-Error "nenhum arquivo de teste encontrado para filtro '$Filter'"
+  "files=0 plan=0 ran=0 not_ok=0 err=0"
+  # Fail-closed: um filtro que não casa nenhum arquivo nunca deve ser lido como
+  # sucesso silencioso. Sem isto, um typo no -Filter produz RESULT=PASS com
+  # files=0, indistinguível de uma suíte executada e aprovada.
+  "RESULT=FAIL"
+  exit 1
+}
 
 $totalPlan = 0; $totalRan = 0; $totalNotOk = 0; $totalErr = 0
 

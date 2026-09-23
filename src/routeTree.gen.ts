@@ -29,7 +29,9 @@ import { Route as AuthenticatedDocumentsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedEstrategiaRouteImport } from './routes/_authenticated.estrategia'
 import { Route as AuthenticatedExecutiveRouteImport } from './routes/_authenticated.executive'
 import { Route as AuthenticatedLeadsRouteImport } from './routes/_authenticated.leads'
+import { Route as AuthenticatedPilotActivationRouteImport } from './routes/_authenticated.pilot-activation'
 import { Route as AuthenticatedReadinessRouteImport } from './routes/_authenticated.readiness'
+import { Route as AuthenticatedRetentionRouteImport } from './routes/_authenticated.retention'
 import { Route as AuthenticatedRiskRouteImport } from './routes/_authenticated.risk'
 import { Route as AuthenticatedRiskReviewRouteImport } from './routes/_authenticated.risk-review'
 import { Route as RespondTokenRouteImport } from './routes/respond.$token'
@@ -138,9 +140,20 @@ const AuthenticatedLeadsRoute = AuthenticatedLeadsRouteImport.update({
   path: '/leads',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedPilotActivationRoute =
+  AuthenticatedPilotActivationRouteImport.update({
+    id: '/pilot-activation',
+    path: '/pilot-activation',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedReadinessRoute = AuthenticatedReadinessRouteImport.update({
   id: '/readiness',
   path: '/readiness',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedRetentionRoute = AuthenticatedRetentionRouteImport.update({
+  id: '/retention',
+  path: '/retention',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedRiskRoute = AuthenticatedRiskRouteImport.update({
@@ -204,7 +217,9 @@ export interface FileRoutesByFullPath {
   '/estrategia': typeof AuthenticatedEstrategiaRoute
   '/executive': typeof AuthenticatedExecutiveRoute
   '/leads': typeof AuthenticatedLeadsRoute
+  '/pilot-activation': typeof AuthenticatedPilotActivationRoute
   '/readiness': typeof AuthenticatedReadinessRoute
+  '/retention': typeof AuthenticatedRetentionRoute
   '/risk': typeof AuthenticatedRiskRoute
   '/risk-review': typeof AuthenticatedRiskReviewRoute
   '/respond/$token': typeof RespondTokenRoute
@@ -234,7 +249,9 @@ export interface FileRoutesByTo {
   '/estrategia': typeof AuthenticatedEstrategiaRoute
   '/executive': typeof AuthenticatedExecutiveRoute
   '/leads': typeof AuthenticatedLeadsRoute
+  '/pilot-activation': typeof AuthenticatedPilotActivationRoute
   '/readiness': typeof AuthenticatedReadinessRoute
+  '/retention': typeof AuthenticatedRetentionRoute
   '/risk': typeof AuthenticatedRiskRoute
   '/risk-review': typeof AuthenticatedRiskReviewRoute
   '/respond/$token': typeof RespondTokenRoute
@@ -266,7 +283,9 @@ export interface FileRoutesById {
   '/_authenticated/estrategia': typeof AuthenticatedEstrategiaRoute
   '/_authenticated/executive': typeof AuthenticatedExecutiveRoute
   '/_authenticated/leads': typeof AuthenticatedLeadsRoute
+  '/_authenticated/pilot-activation': typeof AuthenticatedPilotActivationRoute
   '/_authenticated/readiness': typeof AuthenticatedReadinessRoute
+  '/_authenticated/retention': typeof AuthenticatedRetentionRoute
   '/_authenticated/risk': typeof AuthenticatedRiskRoute
   '/_authenticated/risk-review': typeof AuthenticatedRiskReviewRoute
   '/respond/$token': typeof RespondTokenRoute
@@ -298,7 +317,9 @@ export interface FileRouteTypes {
     | '/estrategia'
     | '/executive'
     | '/leads'
+    | '/pilot-activation'
     | '/readiness'
+    | '/retention'
     | '/risk'
     | '/risk-review'
     | '/respond/$token'
@@ -328,7 +349,9 @@ export interface FileRouteTypes {
     | '/estrategia'
     | '/executive'
     | '/leads'
+    | '/pilot-activation'
     | '/readiness'
+    | '/retention'
     | '/risk'
     | '/risk-review'
     | '/respond/$token'
@@ -359,7 +382,9 @@ export interface FileRouteTypes {
     | '/_authenticated/estrategia'
     | '/_authenticated/executive'
     | '/_authenticated/leads'
+    | '/_authenticated/pilot-activation'
     | '/_authenticated/readiness'
+    | '/_authenticated/retention'
     | '/_authenticated/risk'
     | '/_authenticated/risk-review'
     | '/respond/$token'
@@ -530,11 +555,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLeadsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/pilot-activation': {
+      id: '/_authenticated/pilot-activation'
+      path: '/pilot-activation'
+      fullPath: '/pilot-activation'
+      preLoaderRoute: typeof AuthenticatedPilotActivationRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/readiness': {
       id: '/_authenticated/readiness'
       path: '/readiness'
       fullPath: '/readiness'
       preLoaderRoute: typeof AuthenticatedReadinessRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/retention': {
+      id: '/_authenticated/retention'
+      path: '/retention'
+      fullPath: '/retention'
+      preLoaderRoute: typeof AuthenticatedRetentionRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/risk': {
@@ -608,7 +647,9 @@ interface AuthenticatedRouteChildren {
   AuthenticatedEstrategiaRoute: typeof AuthenticatedEstrategiaRoute
   AuthenticatedExecutiveRoute: typeof AuthenticatedExecutiveRoute
   AuthenticatedLeadsRoute: typeof AuthenticatedLeadsRoute
+  AuthenticatedPilotActivationRoute: typeof AuthenticatedPilotActivationRoute
   AuthenticatedReadinessRoute: typeof AuthenticatedReadinessRoute
+  AuthenticatedRetentionRoute: typeof AuthenticatedRetentionRoute
   AuthenticatedRiskRoute: typeof AuthenticatedRiskRoute
   AuthenticatedRiskReviewRoute: typeof AuthenticatedRiskReviewRoute
 }
@@ -625,7 +666,9 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedEstrategiaRoute: AuthenticatedEstrategiaRoute,
   AuthenticatedExecutiveRoute: AuthenticatedExecutiveRoute,
   AuthenticatedLeadsRoute: AuthenticatedLeadsRoute,
+  AuthenticatedPilotActivationRoute: AuthenticatedPilotActivationRoute,
   AuthenticatedReadinessRoute: AuthenticatedReadinessRoute,
+  AuthenticatedRetentionRoute: AuthenticatedRetentionRoute,
   AuthenticatedRiskRoute: AuthenticatedRiskRoute,
   AuthenticatedRiskReviewRoute: AuthenticatedRiskReviewRoute,
 }
