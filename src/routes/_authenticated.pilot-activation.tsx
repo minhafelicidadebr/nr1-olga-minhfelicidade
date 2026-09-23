@@ -281,10 +281,18 @@ function PilotActivationPage() {
             {cycles.data?.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name} · {c.status}
+                {c.status !== "open" && c.status !== "draft" ? " (encerrado para coleta real)" : ""}
               </option>
             ))}
           </select>
         </label>
+        {selectedCycle && selectedCycle.status !== "open" && selectedCycle.status !== "draft" && (
+          <p className="mt-2 text-xs text-amber-700">
+            Este ciclo está {selectedCycle.status} e não pode receber respostas reais. Um piloto
+            real-worker precisa de um ciclo próprio em draft/open — não reaproveite um ciclo já
+            usado para ensaio sintético e encerrado.
+          </p>
+        )}
 
         {cycleId && runtime.data && (
           <>
