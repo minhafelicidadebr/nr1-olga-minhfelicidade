@@ -7,6 +7,8 @@ import {
   usePilotRuntimeState,
   RUNTIME_STATE_LABEL,
   BLOCKING_REASON_LABEL,
+  deriveReadinessChecklist,
+  nextBestAction,
 } from "@/lib/pilot-runtime-state";
 
 type Props = { mode: "cockpit" | "executive" };
@@ -296,15 +298,8 @@ function PilotReadinessCard({ cycleId }: { cycleId: string | undefined }) {
     );
   }
   const r = runtime.data;
-  const checks: { label: string; ok: boolean }[] = [
-    { label: "Instrumento", ok: r.instrument_status === "production_approved" },
-    {
-      label: "Aprovação DPO",
-      ok: r.activation_status === "approved" || r.activation_status === "activated",
-    },
-    { label: "Retenção", ok: r.retention_policy_present },
-    { label: "Ativação", ok: r.activation_status === "activated" },
-  ];
+  const checks = deriveReadinessChecklist(r);
+  const readyCount = checks.filter((c) => c.status === "READY").length;
   const collecting = r.runtime_state === "PILOT_ACTIVE";
 
   return (
@@ -317,6 +312,9 @@ function PilotReadinessCard({ cycleId }: { cycleId: string | undefined }) {
           <h2 className="mt-1 font-display text-xl font-semibold">
             {RUNTIME_STATE_LABEL[r.runtime_state]}
           </h2>
+          <p className="text-xs text-muted-foreground">
+            Readiness: {readyCount} / {checks.length}
+          </p>
         </div>
         <span
           className={`rounded-full px-3 py-1 text-xs font-semibold ${
@@ -328,14 +326,18 @@ function PilotReadinessCard({ cycleId }: { cycleId: string | undefined }) {
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {checks.map((c) => (
-          <span key={c.label} className="flex items-center gap-1.5 text-xs">
-            <span className={c.ok ? "text-emerald-600" : "text-muted-foreground"}>
-              {c.ok ? "✓" : "—"}
+          <span key={c.key} className="flex items-center gap-1.5 text-xs">
+            <span className={c.status === "READY" ? "text-emerald-600" : "text-muted-foreground"}>
+              {c.status === "READY" ? "✓" : c.status === "PENDING" ? "!" : "—"}
             </span>
             {c.label}
           </span>
         ))}
       </div>
+      <p className="mt-3 text-xs">
+        <span className="font-semibold text-foreground">Próxima ação: </span>
+        <span className="text-muted-foreground">{nextBestAction(r)}</span>
+      </p>
       <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-muted-foreground sm:grid-cols-4">
         <span>Respostas: {r.response_count}</span>
         <span>k≥5: {r.k_threshold_reached ? "atingido" : "aguardando"}</span>

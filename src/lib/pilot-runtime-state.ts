@@ -124,6 +124,91 @@ export const BLOCKING_REASON_LABEL: Record<BlockingReasonCode, string> = {
   CYCLE_NOT_OPEN: "O ciclo não está aberto (draft/open) para coleta.",
 };
 
+export type ReadinessItemStatus = "READY" | "PENDING" | "BLOCKED" | "NOT_CONFIGURED";
+
+export type ReadinessItem = {
+  key: string;
+  label: string;
+  status: ReadinessItemStatus;
+};
+
+/**
+ * Deriva a checklist visual de prontidão a partir do MESMO estado retornado
+ * por get_pilot_runtime_state. Nunca inventa conclusão no frontend — cada
+ * item aqui é uma leitura direta de um campo já persistido/derivado no banco.
+ */
+export function deriveReadinessChecklist(state: PilotRuntimeState): ReadinessItem[] {
+  const hasActivation = state.activation_status !== null;
+  return [
+    { key: "organization", label: "Organização", status: "READY" },
+    { key: "cycle", label: "Ciclo", status: state.cycle_status === "open" ? "READY" : "PENDING" },
+    {
+      key: "instrument",
+      label: "Instrumento",
+      status:
+        state.instrument_status === "production_approved" &&
+        state.usage_scope === "real_worker_approved"
+          ? "READY"
+          : state.instrument_version_id
+            ? "PENDING"
+            : "NOT_CONFIGURED",
+    },
+    {
+      key: "retention",
+      label: "Política de retenção",
+      status: state.retention_policy_present ? "READY" : "NOT_CONFIGURED",
+    },
+    {
+      key: "consent",
+      label: "Consentimento",
+      status: hasActivation ? "READY" : "NOT_CONFIGURED",
+    },
+    {
+      key: "privacy",
+      label: "Aviso de privacidade",
+      status: hasActivation ? "READY" : "NOT_CONFIGURED",
+    },
+    {
+      key: "approval",
+      label: "Aprovação DPO",
+      status:
+        state.activation_status === "approved" || state.activation_status === "activated"
+          ? "READY"
+          : state.activation_status === "requested"
+            ? "PENDING"
+            : "NOT_CONFIGURED",
+    },
+  ];
+}
+
+/** Uma única ação contextual — nunca várias CTAs competindo. */
+export function nextBestAction(state: PilotRuntimeState): string {
+  switch (state.runtime_state) {
+    case "DEMO_SYNTHETIC":
+      return "Nenhuma ação de piloto real pendente neste ciclo sintético.";
+    case "PILOT_PREPARATION":
+      return "Solicite o contrato de ativação do piloto.";
+    case "PILOT_REQUESTED":
+      return "Aguardando aprovação DPO.";
+    case "PILOT_APPROVED":
+      if (!state.retention_policy_present) return "Configure uma política de retenção.";
+      if (state.instrument_status !== "production_approved")
+        return "Conclua a aprovação de produção do instrumento.";
+      if (state.usage_scope !== "real_worker_approved")
+        return "Conclua a aprovação para uso com trabalhador real do instrumento.";
+      return "Revise as pendências restantes.";
+    case "PILOT_READY":
+      return "Piloto pronto para ativação — aguardando autorização humana explícita.";
+    case "PILOT_ACTIVE":
+      return "Coleta ativa. Nenhuma ação de preparação pendente.";
+    case "PILOT_REVOKED":
+    case "PILOT_CLOSED":
+      return "Ciclo encerrado para coleta real.";
+    default:
+      return "—";
+  }
+}
+
 export function usePilotRuntimeState(cycleId: string | undefined) {
   return useQuery({
     queryKey: ["pilot-runtime-state", cycleId],

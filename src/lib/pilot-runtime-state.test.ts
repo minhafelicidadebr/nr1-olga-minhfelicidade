@@ -5,7 +5,30 @@ import {
   RUNTIME_STATE_BANNER,
   RUNTIME_STATE_LABEL,
   BLOCKING_REASON_LABEL,
+  deriveReadinessChecklist,
+  nextBestAction,
+  type PilotRuntimeState,
 } from "./pilot-runtime-state";
+
+function makeState(overrides: Partial<PilotRuntimeState> = {}): PilotRuntimeState {
+  return {
+    organization_id: "org-1",
+    cycle_id: "cycle-1",
+    cycle_status: "open",
+    data_classification: "synthetic",
+    instrument_version_id: null,
+    instrument_status: null,
+    usage_scope: null,
+    activation_status: null,
+    retention_policy_present: false,
+    response_count: 0,
+    k_threshold_reached: false,
+    risk_engine: false,
+    runtime_state: "DEMO_SYNTHETIC",
+    blocking_reasons: [],
+    ...overrides,
+  };
+}
 
 describe("pilot-runtime-state — mapping completeness", () => {
   it("has a banner entry for every runtime state", () => {
@@ -54,5 +77,86 @@ describe("pilot-runtime-state — mapping completeness", () => {
       expect(RUNTIME_STATE_BANNER[state].tone).toBe("preparing");
       expect(RUNTIME_STATE_BANNER[state].message).toMatch(/bloqueada/i);
     }
+  });
+});
+
+describe("deriveReadinessChecklist — derived from persisted state only", () => {
+  it("scenario A: synthetic demo cycle shows no accidental readiness beyond org/cycle", () => {
+    const items = deriveReadinessChecklist(makeState());
+    const byKey = Object.fromEntries(items.map((i) => [i.key, i.status]));
+    expect(byKey.organization).toBe("READY");
+    expect(byKey.cycle).toBe("READY");
+    expect(byKey.instrument).toBe("NOT_CONFIGURED");
+    expect(byKey.retention).toBe("NOT_CONFIGURED");
+    expect(byKey.approval).toBe("NOT_CONFIGURED");
+  });
+
+  it("scenario B: missing retention policy is reported as NOT_CONFIGURED, not READY", () => {
+    const items = deriveReadinessChecklist(
+      makeState({ activation_status: "approved", retention_policy_present: false }),
+    );
+    expect(items.find((i) => i.key === "retention")?.status).toBe("NOT_CONFIGURED");
+  });
+
+  it("scenario C: instrument bound but not governed shows PENDING, not READY", () => {
+    const items = deriveReadinessChecklist(
+      makeState({
+        instrument_version_id: "instr-1",
+        instrument_status: "in_review",
+        usage_scope: "synthetic_only",
+      }),
+    );
+    expect(items.find((i) => i.key === "instrument")?.status).toBe("PENDING");
+  });
+
+  it("instrument fully governed shows READY", () => {
+    const items = deriveReadinessChecklist(
+      makeState({
+        instrument_version_id: "instr-1",
+        instrument_status: "production_approved",
+        usage_scope: "real_worker_approved",
+      }),
+    );
+    expect(items.find((i) => i.key === "instrument")?.status).toBe("READY");
+  });
+
+  it("scenario E: requested activation shows PENDING approval, not READY", () => {
+    const items = deriveReadinessChecklist(makeState({ activation_status: "requested" }));
+    expect(items.find((i) => i.key === "approval")?.status).toBe("PENDING");
+  });
+
+  it("scenario F: approved activation shows READY approval", () => {
+    const items = deriveReadinessChecklist(makeState({ activation_status: "approved" }));
+    expect(items.find((i) => i.key === "approval")?.status).toBe("READY");
+  });
+});
+
+describe("nextBestAction — single contextual CTA, never competing options", () => {
+  it("scenario A: synthetic demo has no real-pilot action to suggest", () => {
+    expect(nextBestAction(makeState({ runtime_state: "DEMO_SYNTHETIC" }))).not.toMatch(/ativa/i);
+  });
+
+  it("scenario B: approved but missing retention names that specific gap", () => {
+    const action = nextBestAction(
+      makeState({ runtime_state: "PILOT_APPROVED", retention_policy_present: false }),
+    );
+    expect(action).toMatch(/retenção/i);
+  });
+
+  it("scenario C: approved with retention but instrument not production-approved names that gap", () => {
+    const action = nextBestAction(
+      makeState({
+        runtime_state: "PILOT_APPROVED",
+        retention_policy_present: true,
+        instrument_status: "in_review",
+      }),
+    );
+    expect(action).toMatch(/produção/i);
+  });
+
+  it("scenario G: PILOT_READY explicitly names activation as a pending human gate, not an automatic step", () => {
+    const action = nextBestAction(makeState({ runtime_state: "PILOT_READY" }));
+    expect(action).toMatch(/pronto para ativação/i);
+    expect(action).toMatch(/autorização humana/i);
   });
 });
