@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { PilotStateBanner } from "@/components/PilotStateBanner";
+import { usePilotRuntimeState, BLOCKING_REASON_LABEL } from "@/lib/pilot-runtime-state";
 
 export const Route = createFileRoute("/_authenticated/retention")({
   component: RetentionPage,
@@ -23,6 +25,8 @@ type PreviewRow = {
   legal_hold: boolean;
 };
 
+type Cycle = { id: string; name: string; status: string };
+
 function RetentionPage() {
   const qc = useQueryClient();
   const [orgId, setOrgId] = useState("");
@@ -30,6 +34,7 @@ function RetentionPage() {
   const [days, setDays] = useState("365");
   const [legalBasis, setLegalBasis] = useState("");
   const [confirmPurge, setConfirmPurge] = useState(false);
+  const [selectedCycleId, setSelectedCycleId] = useState("");
 
   const org = useQuery({
     queryKey: ["my-organization"],
@@ -47,6 +52,21 @@ function RetentionPage() {
       return data;
     },
   });
+
+  const cycles = useQuery({
+    queryKey: ["retention-cycles"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("cycles")
+        .select("id,name,status")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      const rows = (data ?? []) as Cycle[];
+      if (rows[0] && !selectedCycleId) setSelectedCycleId(rows[0].id);
+      return rows;
+    },
+  });
+  const runtime = usePilotRuntimeState(selectedCycleId || undefined);
 
   const policies = useQuery({
     queryKey: ["retention-policies"],
@@ -101,7 +121,8 @@ function RetentionPage() {
 
   return (
     <div className="px-6 py-10 sm:px-10">
-      <header>
+      <PilotStateBanner cycleId={selectedCycleId || undefined} />
+      <header className="mt-4">
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">
           Retenção e exclusão auditável
         </p>
@@ -112,6 +133,30 @@ function RetentionPage() {
           vencidas. Esta é uma operação manual, sempre precedida de uma pré-visualização sem efeito.
         </p>
       </header>
+
+      <section className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-soft">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="text-xs">
+            Ciclo de referência para prontidão
+            <select
+              value={selectedCycleId}
+              onChange={(e) => setSelectedCycleId(e.target.value)}
+              className="mt-1 w-full min-w-[16rem] rounded-xl border border-border bg-background px-3 py-2"
+            >
+              {cycles.data?.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} · {c.status}
+                </option>
+              ))}
+            </select>
+          </label>
+          {runtime.data && !runtime.data.retention_policy_present && (
+            <p className="text-xs text-muted-foreground">
+              {BLOCKING_REASON_LABEL.RETENTION_POLICY_REQUIRED}
+            </p>
+          )}
+        </div>
+      </section>
 
       <section className="mt-8 rounded-2xl border border-border bg-card p-5 shadow-soft">
         <h2 className="font-display font-semibold">Nova política de retenção</h2>

@@ -2,6 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { PilotStateBanner } from "@/components/PilotStateBanner";
+import {
+  usePilotRuntimeState,
+  RUNTIME_STATE_LABEL,
+  BLOCKING_REASON_LABEL,
+} from "@/lib/pilot-runtime-state";
 
 export const Route = createFileRoute("/_authenticated/pilot-activation")({
   component: PilotActivationPage,
@@ -133,7 +139,8 @@ function PilotActivationPage() {
 
   return (
     <div className="px-6 py-10 sm:px-10">
-      <header>
+      <PilotStateBanner cycleId={cycleId || activations.data?.[0]?.cycle_id} />
+      <header className="mt-4">
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">
           Contrato governado · piloto real controlado
         </p>
@@ -199,6 +206,8 @@ function PilotActivationPage() {
                 <p className="mt-1 font-display font-semibold">{STATUS_LABEL[activation.status]}</p>
               </div>
             </div>
+
+            <ActivationRuntimeSummary cycleId={activation.cycle_id} />
 
             {activation.status === "requested" && (
               <div className="mt-4 space-y-2">
@@ -295,6 +304,32 @@ function PilotActivationPage() {
           </p>
         )}
       </section>
+    </div>
+  );
+}
+
+/**
+ * Resumo do estado derivado (get_pilot_runtime_state) para o ciclo desta
+ * ativação — a mesma fonte de verdade usada no cockpit e no banner global.
+ * Nunca recalcula o estado localmente.
+ */
+function ActivationRuntimeSummary({ cycleId }: { cycleId: string }) {
+  const runtime = usePilotRuntimeState(cycleId);
+  if (runtime.isLoading || !runtime.data) return null;
+  const r = runtime.data;
+  return (
+    <div className="mt-2 rounded-lg bg-secondary/40 p-2 text-[11px] text-muted-foreground">
+      <p>
+        Estado derivado: <strong>{RUNTIME_STATE_LABEL[r.runtime_state]}</strong> · respostas:{" "}
+        {r.response_count} · k≥5: {r.k_threshold_reached ? "atingido" : "aguardando"}
+      </p>
+      {r.blocking_reasons.length > 0 && (
+        <ul className="mt-1 space-y-0.5">
+          {r.blocking_reasons.map((reason) => (
+            <li key={reason}>• {BLOCKING_REASON_LABEL[reason]}</li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

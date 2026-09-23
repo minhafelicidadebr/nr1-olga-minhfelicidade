@@ -2,6 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { COPSOQ2_BR_SHORT_VERSION_ID } from "@/lib/instruments/copsoq2-br-short";
+import { PilotStateBanner } from "@/components/PilotStateBanner";
+import {
+  usePilotRuntimeState,
+  RUNTIME_STATE_LABEL,
+  BLOCKING_REASON_LABEL,
+} from "@/lib/pilot-runtime-state";
 
 type Props = { mode: "cockpit" | "executive" };
 type Signal = {
@@ -121,13 +127,15 @@ export function OperationalOverview({ mode }: Props) {
 
   return (
     <div className="px-6 py-10 sm:px-10">
-      <header>
+      <PilotStateBanner cycleId={latestCycle?.id} />
+      <header className="mt-4">
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">
           GRO operacional · synthetic-only
         </p>
         <h1 className="mt-2 font-display text-4xl font-semibold">{title}</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">{subtitle}</p>
       </header>
+      <PilotReadinessCard cycleId={latestCycle?.id} />
       <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Metric
           label="Sinais congelados"
@@ -261,6 +269,92 @@ function Metric({ label, value, hint }: { label: string; value: string | number;
       <p className="mt-2 font-display text-3xl font-semibold">{value}</p>
       <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
     </div>
+  );
+}
+
+/**
+ * PILOTO READINESS — consome exclusivamente get_pilot_runtime_state.
+ * Nunca exibe conteúdo de resposta individual; apenas status, contagens e
+ * booleanos derivados. Reutiliza a mesma fonte de verdade que
+ * /pilot-activation e /retention (src/lib/pilot-runtime-state.ts).
+ */
+function PilotReadinessCard({ cycleId }: { cycleId: string | undefined }) {
+  const runtime = usePilotRuntimeState(cycleId);
+  if (!cycleId) return null;
+  if (runtime.isLoading) {
+    return (
+      <section className="mt-8 rounded-2xl border border-border bg-card p-5 shadow-soft">
+        <div className="h-24 animate-pulse rounded-xl bg-secondary/60" />
+      </section>
+    );
+  }
+  if (runtime.error || !runtime.data) {
+    return (
+      <section className="mt-8 rounded-2xl border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive">
+        Não foi possível carregar a prontidão do piloto. Nenhum dado foi alterado.
+      </section>
+    );
+  }
+  const r = runtime.data;
+  const checks: { label: string; ok: boolean }[] = [
+    { label: "Instrumento", ok: r.instrument_status === "production_approved" },
+    {
+      label: "Aprovação DPO",
+      ok: r.activation_status === "approved" || r.activation_status === "activated",
+    },
+    { label: "Retenção", ok: r.retention_policy_present },
+    { label: "Ativação", ok: r.activation_status === "activated" },
+  ];
+  const collecting = r.runtime_state === "PILOT_ACTIVE";
+
+  return (
+    <section className="mt-8 rounded-2xl border border-border bg-card p-5 shadow-soft">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            Piloto
+          </p>
+          <h2 className="mt-1 font-display text-xl font-semibold">
+            {RUNTIME_STATE_LABEL[r.runtime_state]}
+          </h2>
+        </div>
+        <span
+          className={`rounded-full px-3 py-1 text-xs font-semibold ${
+            collecting ? "bg-emerald-100 text-emerald-800" : "bg-secondary text-muted-foreground"
+          }`}
+        >
+          Coleta: {collecting ? "HABILITADA" : "BLOQUEADA"}
+        </span>
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {checks.map((c) => (
+          <span key={c.label} className="flex items-center gap-1.5 text-xs">
+            <span className={c.ok ? "text-emerald-600" : "text-muted-foreground"}>
+              {c.ok ? "✓" : "—"}
+            </span>
+            {c.label}
+          </span>
+        ))}
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-muted-foreground sm:grid-cols-4">
+        <span>Respostas: {r.response_count}</span>
+        <span>k≥5: {r.k_threshold_reached ? "atingido" : "aguardando"}</span>
+        <span>Risk engine: {r.risk_engine ? "ON" : "OFF"}</span>
+        <span>Ciclo: {r.cycle_status}</span>
+      </div>
+      {r.blocking_reasons.length > 0 && (
+        <div className="mt-4 rounded-xl border border-dashed border-border p-3">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+            Pendências para habilitar a coleta
+          </p>
+          <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+            {r.blocking_reasons.map((reason) => (
+              <li key={reason}>• {BLOCKING_REASON_LABEL[reason]}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
   );
 }
 
