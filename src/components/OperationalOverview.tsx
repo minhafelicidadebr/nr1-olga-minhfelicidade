@@ -3,10 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { COPSOQ2_BR_SHORT_VERSION_ID } from "@/lib/instruments/copsoq2-br-short";
 import { PilotStateBanner } from "@/components/PilotStateBanner";
+import { verifyAuditChain } from "@/lib/audit.functions";
+import { useServerFn } from "@tanstack/react-start";
 import {
   usePilotRuntimeState,
   RUNTIME_STATE_LABEL,
   BLOCKING_REASON_LABEL,
+  deriveReadinessChecklist,
+  nextBestAction,
 } from "@/lib/pilot-runtime-state";
 
 type Props = { mode: "cockpit" | "executive" };
@@ -36,6 +40,22 @@ type Action = {
   due_date: string;
   approved_review_id: string;
 };
+type EvidenceRow = { id: string; action_id: string };
+type EffectivenessRow = {
+  id: string;
+  action_id: string;
+  result: string;
+  next_review_date: string | null;
+};
+type Activation = {
+  id: string;
+  cycle_id: string;
+  status: string;
+  consent_version: string;
+  privacy_notice_version: string;
+  retention_policy_id: string | null;
+};
+type AttentionItem = { label: string; to?: string };
 
 const statusLabels: Record<string, string> = {
   draft: "Rascunho",
@@ -49,6 +69,9 @@ const statusLabels: Record<string, string> = {
   effectiveness_reviewed: "Eficácia revisada",
   closed: "Encerrada",
   blocked: "Bloqueada",
+  requested: "Solicitado — aguardando aprovação DPO",
+  activated: "Ativado — coleta habilitada",
+  revoked: "Revogado",
 };
 
 export function OperationalOverview({ mode }: Props) {
@@ -110,15 +133,107 @@ export function OperationalOverview({ mode }: Props) {
       };
     },
   });
+  const evidence = useQuery({
+    queryKey: ["operational-overview-evidence"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("gro_action_evidence")
+        .select("id,action_id");
+      if (error) throw error;
+      return (data ?? []) as EvidenceRow[];
+    },
+  });
+  const effectiveness = useQuery({
+    queryKey: ["operational-overview-effectiveness"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("gro_effectiveness_reviews")
+        .select("id,action_id,result,next_review_date");
+      if (error) throw error;
+      return (data ?? []) as EffectivenessRow[];
+    },
+  });
+  const activations = useQuery({
+    queryKey: ["operational-overview-activations"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("pilot_activations")
+        .select("id,cycle_id,status,consent_version,privacy_notice_version,retention_policy_id");
+      if (error) throw error;
+      return (data ?? []) as Activation[];
+    },
+  });
+  const verifyChainFn = useServerFn(verifyAuditChain);
+  const auditIntegrity = useQuery({
+    queryKey: ["operational-overview-audit"],
+    queryFn: () => verifyChainFn({ data: {} as never }),
+    staleTime: 60_000,
+  });
 
   const latestCycle = cycles.data?.[0];
   const cycleSignals = latestCycle
     ? (signals.data ?? []).filter((signal) => signal.cycle_id === latestCycle.id)
     : [];
   const approved = (reviews.data ?? []).filter((review) => review.status === "approved");
+  const pendingReviews = (reviews.data ?? []).filter(
+    (review) => review.status !== "approved" && review.status !== "superseded",
+  );
   const activeActions = (actions.data ?? []).filter(
     (action) => !["closed"].includes(action.status),
   );
+  const actionsAwaitingEvidence = activeActions.filter(
+    (action) =>
+      action.status === "in_progress" &&
+      !(evidence.data ?? []).some((e) => e.action_id === action.id),
+  );
+  const today = new Date();
+  const effectivenessDue = (effectiveness.data ?? []).filter(
+    (e) => e.next_review_date && new Date(e.next_review_date) <= today,
+  );
+  const latestActivation = latestCycle
+    ? activations.data?.find((a) => a.cycle_id === latestCycle.id)
+    : undefined;
+  const auditOk =
+    !!auditIntegrity.data && auditIntegrity.data.total > 0 && auditIntegrity.data.broken === 0;
+
+  const attentionItems: AttentionItem[] = [];
+  if (pendingReviews.length > 0) {
+    attentionItems.push({
+      label: `${pendingReviews.length} revisão(ões) profissional(is) pendente(s)`,
+      to: "/risk-review",
+    });
+  }
+  if (actionsAwaitingEvidence.length > 0) {
+    attentionItems.push({
+      label: `${actionsAwaitingEvidence.length} ação(ões) em implementação sem evidência anexada`,
+      to: "/actions",
+    });
+  }
+  if (effectivenessDue.length > 0) {
+    attentionItems.push({
+      label: `${effectivenessDue.length} revisão(ões) de eficácia vencida(s) ou a vencer`,
+      to: "/actions",
+    });
+  }
+  if (latestCycle && !latestActivation) {
+    attentionItems.push({
+      label: "Nenhum contrato de ativação de piloto solicitado para o ciclo atual",
+      to: "/pilot-activation",
+    });
+  }
+  if (latestActivation && !latestActivation.retention_policy_id) {
+    attentionItems.push({
+      label: "Política de retenção ainda não anexada ao contrato de ativação",
+      to: "/retention",
+    });
+  }
+  if (auditIntegrity.data && auditIntegrity.data.broken > 0) {
+    attentionItems.push({
+      label: `${auditIntegrity.data.broken} elo(s) da cadeia de auditoria quebrado(s)`,
+      to: "/audit",
+    });
+  }
+
   const title = mode === "executive" ? "Visão executiva operacional" : "Cockpit operacional NR-1";
   const subtitle =
     mode === "executive"
@@ -135,6 +250,26 @@ export function OperationalOverview({ mode }: Props) {
         <h1 className="mt-2 font-display text-4xl font-semibold">{title}</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">{subtitle}</p>
       </header>
+      {attentionItems.length > 0 && (
+        <section className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-4">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-amber-800">
+            Fila de atenção
+          </p>
+          <ul className="mt-2 space-y-1.5 text-sm text-amber-900">
+            {attentionItems.map((item) =>
+              item.to ? (
+                <li key={item.label}>
+                  <Link to={item.to} className="underline underline-offset-2 hover:opacity-80">
+                    {item.label}
+                  </Link>
+                </li>
+              ) : (
+                <li key={item.label}>{item.label}</li>
+              ),
+            )}
+          </ul>
+        </section>
+      )}
       <PilotReadinessCard cycleId={latestCycle?.id} />
       <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Metric
@@ -199,6 +334,66 @@ export function OperationalOverview({ mode }: Props) {
           Nenhum ciclo disponível.
         </p>
       )}
+      <section className="mt-8 rounded-2xl border border-border bg-card p-5 shadow-soft">
+        <h2 className="font-display text-lg font-semibold">Governança</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <GovernanceStat
+            label="Consentimento"
+            value={latestActivation?.consent_version ?? "não solicitado"}
+          />
+          <GovernanceStat
+            label="Aviso de privacidade"
+            value={latestActivation?.privacy_notice_version ?? "não solicitado"}
+          />
+          <GovernanceStat
+            label="Retenção"
+            value={latestActivation?.retention_policy_id ? "anexada" : "pendente"}
+          />
+          <GovernanceStat
+            label="Integridade da auditoria"
+            value={
+              auditIntegrity.isLoading
+                ? "verificando…"
+                : auditOk
+                  ? `${auditIntegrity.data?.total ?? 0} eventos íntegros`
+                  : auditIntegrity.data
+                    ? `${auditIntegrity.data.broken} elo(s) quebrado(s)`
+                    : "sem eventos"
+            }
+          />
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">
+          Estado da ativação:{" "}
+          {latestActivation
+            ? (statusLabels[latestActivation.status] ?? latestActivation.status)
+            : "nenhum contrato de ativação solicitado"}
+        </p>
+      </section>
+
+      <section className="mt-8 rounded-2xl border border-border bg-card p-5 shadow-soft">
+        <h2 className="font-display text-lg font-semibold">Operação GRO</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Metric label="Sinais disponíveis" value={cycleSignals.length} hint="coorte fechada" />
+          <Metric
+            label="Revisões pendentes"
+            value={pendingReviews.length}
+            hint="ainda sem aprovação humana"
+          />
+          <Metric label="Revisões aprovadas" value={approved.length} hint="decisão registrada" />
+          <Metric
+            label="Ações sem evidência"
+            value={actionsAwaitingEvidence.length}
+            hint="em implementação"
+          />
+          <Metric
+            label="Eficácia a revisar"
+            value={effectivenessDue.length}
+            hint="vencida ou a vencer"
+          />
+          <Metric label="Ações abertas" value={activeActions.length} hint="ciclo PDCA em curso" />
+        </div>
+      </section>
+
       <section className="mt-8 grid gap-6 lg:grid-cols-2">
         <StatusPanel
           title="Revisões profissionais"
@@ -255,7 +450,36 @@ export function OperationalOverview({ mode }: Props) {
         >
           Ações e evidência
         </Link>
+        <Link
+          to="/pilot-activation"
+          className="rounded-full border border-border px-4 py-2 text-sm font-semibold"
+        >
+          Preparação do piloto
+        </Link>
+        <Link
+          to="/retention"
+          className="rounded-full border border-border px-4 py-2 text-sm font-semibold"
+        >
+          Retenção
+        </Link>
+        <Link
+          to="/audit"
+          className="rounded-full border border-border px-4 py-2 text-sm font-semibold"
+        >
+          Auditoria
+        </Link>
       </nav>
+    </div>
+  );
+}
+
+function GovernanceStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-border bg-background p-3">
+      <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+        {label}
+      </p>
+      <p className="mt-1 text-sm font-medium">{value}</p>
     </div>
   );
 }
@@ -296,15 +520,8 @@ function PilotReadinessCard({ cycleId }: { cycleId: string | undefined }) {
     );
   }
   const r = runtime.data;
-  const checks: { label: string; ok: boolean }[] = [
-    { label: "Instrumento", ok: r.instrument_status === "production_approved" },
-    {
-      label: "Aprovação DPO",
-      ok: r.activation_status === "approved" || r.activation_status === "activated",
-    },
-    { label: "Retenção", ok: r.retention_policy_present },
-    { label: "Ativação", ok: r.activation_status === "activated" },
-  ];
+  const checks = deriveReadinessChecklist(r);
+  const readyCount = checks.filter((c) => c.status === "READY").length;
   const collecting = r.runtime_state === "PILOT_ACTIVE";
 
   return (
@@ -317,6 +534,9 @@ function PilotReadinessCard({ cycleId }: { cycleId: string | undefined }) {
           <h2 className="mt-1 font-display text-xl font-semibold">
             {RUNTIME_STATE_LABEL[r.runtime_state]}
           </h2>
+          <p className="text-xs text-muted-foreground">
+            Readiness: {readyCount} / {checks.length}
+          </p>
         </div>
         <span
           className={`rounded-full px-3 py-1 text-xs font-semibold ${
@@ -328,14 +548,18 @@ function PilotReadinessCard({ cycleId }: { cycleId: string | undefined }) {
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {checks.map((c) => (
-          <span key={c.label} className="flex items-center gap-1.5 text-xs">
-            <span className={c.ok ? "text-emerald-600" : "text-muted-foreground"}>
-              {c.ok ? "✓" : "—"}
+          <span key={c.key} className="flex items-center gap-1.5 text-xs">
+            <span className={c.status === "READY" ? "text-emerald-600" : "text-muted-foreground"}>
+              {c.status === "READY" ? "✓" : c.status === "PENDING" ? "!" : "—"}
             </span>
             {c.label}
           </span>
         ))}
       </div>
+      <p className="mt-3 text-xs">
+        <span className="font-semibold text-foreground">Próxima ação: </span>
+        <span className="text-muted-foreground">{nextBestAction(r)}</span>
+      </p>
       <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-muted-foreground sm:grid-cols-4">
         <span>Respostas: {r.response_count}</span>
         <span>k≥5: {r.k_threshold_reached ? "atingido" : "aguardando"}</span>

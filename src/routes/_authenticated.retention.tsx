@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -89,12 +89,16 @@ function RetentionPage() {
     },
   });
 
+  const daysValue = Number(days);
+  const daysValid = Number.isInteger(daysValue) && daysValue > 0;
   const createPolicy = useMutation({
     mutationFn: async () => {
+      if (!daysValid)
+        throw new Error("Período de retenção deve ser um número inteiro maior que zero.");
       const { error } = await (supabase.rpc as any)("create_retention_policy", {
         _organization_id: orgId,
         _policy_version: policyVersion,
-        _retention_period: `${Number(days)} days`,
+        _retention_period: `${daysValue} days`,
         _legal_basis: legalBasis,
       });
       if (error) throw error;
@@ -152,7 +156,12 @@ function RetentionPage() {
           </label>
           {runtime.data && !runtime.data.retention_policy_present && (
             <p className="text-xs text-muted-foreground">
-              {BLOCKING_REASON_LABEL.RETENTION_POLICY_REQUIRED}
+              {BLOCKING_REASON_LABEL.RETENTION_POLICY_REQUIRED} Crie a política abaixo, depois
+              anexe-a ao contrato em{" "}
+              <Link to="/pilot-activation" className="underline underline-offset-2">
+                Preparação do piloto
+              </Link>
+              .
             </p>
           )}
         </div>
@@ -191,9 +200,14 @@ function RetentionPage() {
         {createPolicy.error && (
           <p className="mt-3 text-sm text-destructive">{(createPolicy.error as Error).message}</p>
         )}
+        {!daysValid && days !== "" && (
+          <p className="mt-2 text-xs text-destructive">
+            Informe um número inteiro de dias maior que zero.
+          </p>
+        )}
         <button
           onClick={() => createPolicy.mutate()}
-          disabled={!orgId || !policyVersion || !legalBasis || createPolicy.isPending}
+          disabled={!orgId || !policyVersion || !legalBasis || !daysValid || createPolicy.isPending}
           className="mt-4 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
         >
           Criar política
