@@ -11,6 +11,7 @@ import {
   instrumentShortLabel,
   listInstrumentOptions,
 } from "@/lib/instruments/display";
+import { COPSOQ2_BR_SHORT_VERSION_ID } from "@/lib/instruments/copsoq2-br-short";
 
 import {
   Search,
@@ -638,13 +639,24 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
         .maybeSingle();
       if (!profile?.organization_id)
         throw new Error("Sua conta ainda não tem organização vinculada.");
+      // FAIL-CLOSED binding (ADR-0001): the selected instrument's identity
+      // must be explicit on the row it's actually saved with — never derived
+      // from a separate hardcoded branch that could silently disagree with
+      // what the user picked. Only "copsoq_short" has a governed, DB-backed
+      // canonical version today (COPSOQ2_BR_SHORT_VERSION_ID, 40 items/23
+      // dimensions, in_review/synthetic_only). Any other selection has no
+      // governed version to bind to, so instrument_version_id stays null —
+      // which correctly falls back to the demo instrument (display.ts) and
+      // is never silently presented as the canonical Brazilian instrument.
+      const instrumentVersionId =
+        instrument === "copsoq_short" ? COPSOQ2_BR_SHORT_VERSION_ID : null;
       const { error: insErr } = await supabase.from("cycles").insert(
         syntheticDemo
           ? {
               organization_id: profile.organization_id,
               name,
-              instrument: "copsoq_short",
-              instrument_version_id: "b2000000-0000-4000-8000-000000000002",
+              instrument,
+              instrument_version_id: instrumentVersionId,
               data_classification: "synthetic",
               opens_at: opensAt || null,
               closes_at: closesAt || null,
@@ -654,6 +666,7 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
               organization_id: profile.organization_id,
               name,
               instrument,
+              instrument_version_id: instrumentVersionId,
               opens_at: opensAt || null,
               closes_at: closesAt || null,
               created_by: user!.id,
