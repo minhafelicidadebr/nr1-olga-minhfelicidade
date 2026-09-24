@@ -8,6 +8,7 @@ import {
 } from "./display";
 import { DEMO_INSTRUMENT } from "./demo-instrument";
 import { getInstrument } from "./registry";
+import { COPSOQ2_BR_SHORT_VERSION_ID } from "./copsoq2-br-short";
 
 describe("mapeamento enum → Registry", () => {
   it("copsoq_short resolve um manifesto real no Registry", () => {
@@ -180,5 +181,34 @@ describe("listInstrumentOptions / instrumentShortLabel", () => {
   it("copsoq_iii_brasil não é confundido com a versão média", () => {
     expect(instrumentShortLabel("copsoq_iii_brasil")).not.toMatch(/m[ée]di/i);
     expect(instrumentShortLabel("copsoq_iii_brasil")).toMatch(/III/);
+  });
+});
+
+describe("MICRO-WAVE 28 — UI truth for the canonical BR Short binding", () => {
+  it("copsoq_short bound to COPSOQ2_BR_SHORT_VERSION_ID shows 40 items / 23 dimensions, never 16", () => {
+    const d = describeInstrument("copsoq_short", COPSOQ2_BR_SHORT_VERSION_ID);
+    expect(d.effectiveItemCount).toBe(40);
+    expect(d.effectiveDimensionCount).toBe(23);
+    expect(d.effectiveItemCount).not.toBe(DEMO_INSTRUMENT.items.length);
+  });
+
+  it("copsoq_short bound to the canonical version is never presented as nominal/demo", () => {
+    const d = describeInstrument("copsoq_short", COPSOQ2_BR_SHORT_VERSION_ID);
+    expect(d.nominalOnly).toBe(false);
+    expect(d.hint).not.toMatch(/Responde \d+ itens \(demonstra/i);
+    expect(d.effectiveManifestName).not.toBe(DEMO_INSTRUMENT.name);
+  });
+
+  it("the canonical binding is still not usable for a real campaign (in_review, no promotion)", () => {
+    const d = describeInstrument("copsoq_short", COPSOQ2_BR_SHORT_VERSION_ID);
+    expect(d.usableForRealCampaign).toBe(false);
+    expect(d.status).toBe("in_review");
+  });
+
+  it("without a binding, copsoq_short still falls back honestly to the demo's own 16-item metadata", () => {
+    const d = describeInstrument("copsoq_short", null);
+    expect(d.nominalOnly).toBe(true);
+    expect(d.effectiveItemCount).toBe(DEMO_INSTRUMENT.items.length);
+    expect(d.effectiveItemCount).toBe(16);
   });
 });
