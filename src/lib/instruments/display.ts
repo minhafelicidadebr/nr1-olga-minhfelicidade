@@ -23,6 +23,7 @@
 import { DEMO_INSTRUMENT } from "./demo-instrument";
 import { getInstrument, listInstruments } from "./registry";
 import type { InstrumentManifest, InstrumentStatus } from "./types";
+import { COPSOQ2_BR_SHORT_VERSION_ID as COPSOQ2_BR_SHORT_CANONICAL_VERSION_ID } from "./copsoq2-br-short";
 
 /** Valores do enum `cycle_instrument` no banco. */
 export const CYCLE_INSTRUMENTS = [
@@ -174,6 +175,56 @@ export function describeInstrument(
 /** Lista completa de opções para os seletores da UI. */
 export function listInstrumentOptions(boundVersionId?: string | null): InstrumentDisplay[] {
   return CYCLE_INSTRUMENTS.map((v) => describeInstrument(v, boundVersionId));
+}
+
+/**
+ * View-model da carta de instrumento em "Nova avaliação"
+ * (`_authenticated.cycles.tsx`). Existe para que a decisão "este card
+ * representa o COPSOQ II-Br canônico (40 itens/23 dimensões) ou o
+ * fallback demo (16 itens)?" seja computada em UM lugar, testável sem
+ * DOM, em vez de depender de um valor `boundVersionId` calculado
+ * separadamente no componente e passado por fora — que é exatamente o
+ * tipo de divergência entre a intenção do código e o que o componente
+ * de fato renderiza que motivou esta função (MICRO-WAVE 29).
+ *
+ * A decisão de vínculo é interna a esta função: ela sempre resolve
+ * `copsoq_short` contra `COPSOQ2_BR_SHORT_VERSION_ID`, nunca contra um
+ * valor externo que o chamador poderia esquecer de repassar ou passar
+ * incorretamente.
+ */
+export type InstrumentCardViewModel = {
+  title: string;
+  itemsLabel: string;
+  dimensionsLabel: string;
+  showDuration: boolean;
+  durationLabel: string | null;
+  description: string;
+  nominalOnly: boolean;
+  statusBadge: InstrumentStatus | null;
+};
+
+export function describeInstrumentCard(value: CycleInstrument): InstrumentCardViewModel {
+  const isCanonicalBrShortOption = value === "copsoq_short";
+  const boundVersionId = isCanonicalBrShortOption ? COPSOQ2_BR_SHORT_CANONICAL_VERSION_ID : null;
+  const d = describeInstrument(value, boundVersionId);
+  const isCanonicalBrShort = isCanonicalBrShortOption && !d.nominalOnly;
+
+  return {
+    title: isCanonicalBrShort ? "COPSOQ II-Br — Curto" : d.label,
+    itemsLabel: `${d.effectiveItemCount} itens`,
+    dimensionsLabel: `${d.effectiveDimensionCount} dimensões`,
+    // Nenhuma evidência governada de tempo de preenchimento existe para o
+    // canônico BR-40/23 especificamente — a heurística genérica
+    // (itemCount*9s) não é exibida para não inventar um número. Opções
+    // nominais/demo mantêm a estimativa, como antes desta correção.
+    showDuration: !isCanonicalBrShort,
+    durationLabel: isCanonicalBrShort ? null : `~${estimateMinutes(d.effectiveItemCount)}min`,
+    description: isCanonicalBrShort
+      ? "Versão brasileira curta configurada para esta avaliação. Ambiente permanece sintético enquanto a governança científica e de licenciamento não estiver concluída."
+      : d.hint,
+    nominalOnly: d.nominalOnly,
+    statusBadge: d.status,
+  };
 }
 
 /** Rótulo curto para exibir em cards e tabelas de ciclo. */

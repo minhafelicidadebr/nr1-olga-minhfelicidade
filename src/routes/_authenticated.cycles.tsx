@@ -7,7 +7,7 @@ import { recordAuditEvent } from "@/lib/audit.functions";
 import { flags } from "@/lib/flags";
 import { SectionHeader, EmptyState, LoadingShimmer } from "@/components/ui/state";
 import {
-  estimateMinutes,
+  describeInstrumentCard,
   instrumentShortLabel,
   listInstrumentOptions,
 } from "@/lib/instruments/display";
@@ -731,26 +731,17 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
               respondente sempre recebe o DEMO_INSTRUMENT enquanto o ciclo não
               estiver vinculado a uma versão governada (ADR-0001). */}
           <div className="grid gap-2 sm:grid-cols-2">
-            {listInstrumentOptions(
-              // "copsoq_short" is what the create mutation below actually
-              // binds to COPSOQ2_BR_SHORT_VERSION_ID (see instrumentVersionId
-              // in the mutation). Passing that same binding here means this
-              // card shows the real 40-item/23-dimension canonical instead
-              // of silently falling back to DEMO_INSTRUMENT's 16-item
-              // metadata — the exact contradiction this fix closes.
-              instrument === "copsoq_short" ? COPSOQ2_BR_SHORT_VERSION_ID : null,
-            )
+            {listInstrumentOptions()
               .filter((opt) => flags.realCampaigns || opt.value === "copsoq_short")
               .map((opt) => {
                 const active = instrument === (opt.value as Instrument);
-                // Only the canonical BR Short binding has objective evidence
-                // for item/dimension counts. No governed completion-time
-                // estimate exists for it, so the generic itemCount*9s
-                // heuristic is not shown here — it would be an invented
-                // number, not sourced evidence. Nominal/demo options keep
-                // their own estimate, since that heuristic already applied
-                // there before this fix.
-                const showsCanonicalBrShort = opt.value === "copsoq_short" && !opt.nominalOnly;
+                // describeInstrumentCard resolves the copsoq_short binding
+                // internally (always against COPSOQ2_BR_SHORT_VERSION_ID) —
+                // this render never depends on a boundVersionId computed
+                // separately and passed in from here, which is exactly what
+                // silently regressed to the demo fallback before this fix
+                // (MICRO-WAVE 29).
+                const card = describeInstrumentCard(opt.value);
                 return (
                   <button
                     type="button"
@@ -766,28 +757,25 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
                       <span
                         className={`font-display text-sm font-semibold ${active ? "text-primary" : "text-foreground"}`}
                       >
-                        {showsCanonicalBrShort ? "COPSOQ II-Br — Curto" : opt.label}
+                        {card.title}
                       </span>
                       <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
-                        {opt.effectiveItemCount} itens · {opt.effectiveDimensionCount} dimensões
-                        {!showsCanonicalBrShort &&
-                          ` · ~${estimateMinutes(opt.effectiveItemCount)}min`}
+                        {card.itemsLabel} · {card.dimensionsLabel}
+                        {card.showDuration && ` · ${card.durationLabel}`}
                       </span>
-                      {opt.nominalOnly && (
+                      {card.nominalOnly && (
                         <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-warning">
                           rótulo nominal
                         </span>
                       )}
-                      {opt.status && (
+                      {card.statusBadge && (
                         <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary">
-                          {opt.status}
+                          {card.statusBadge}
                         </span>
                       )}
                     </span>
                     <span className="mt-1 block text-[10px] leading-relaxed text-muted-foreground">
-                      {showsCanonicalBrShort
-                        ? "Versão brasileira curta configurada para esta avaliação. Ambiente permanece sintético enquanto a governança científica e de licenciamento não estiver concluída."
-                        : opt.hint}
+                      {card.description}
                     </span>
                   </button>
                 );
