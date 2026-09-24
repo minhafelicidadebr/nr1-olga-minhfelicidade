@@ -14,7 +14,7 @@
 -- must happen BEFORE instrument governance promotion, not after.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(23);
+SELECT plan(24);
 
 -- ── Fixtures: one org, full role set ─────────────────────────────────────────
 INSERT INTO auth.users (id, email) VALUES
@@ -162,8 +162,77 @@ RESET ROLE;
 UPDATE public.pilot_activations SET retention_policy_id = (SELECT id FROM e2e_ids WHERE kind='policy')
   WHERE id = (SELECT id FROM e2e_ids WHERE kind='activation');
 
+-- ── STEP: scientific-governance evidence (WAVE 31B fail-closed contract) ────
+-- promote_instrument_governance now requires >=2 distinct current-release
+-- scientific approvals, a published methodological rationale reference, and
+-- a PERMITTED license decision before it will grant production/real-worker
+-- status. This rehearsal fixture records synthetic evidence bound to the
+-- canonical row's actual release_hash so the existing end-to-end promotion
+-- step below can still be exercised — entirely inside this test's own
+-- transaction, which rolls back and never persists past this file.
+SET LOCAL ROLE authenticated;
+SET LOCAL "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-0000000f1004","role":"authenticated"}';
+-- Bound to the canonical row's known, authoritative source-lock hash
+-- (same literal already asserted as invariant in 23_pilot_prep_governance.
+-- test.sql) rather than a caller-side subquery: authenticated has no direct
+-- table grant on instrument_versions (reads only via SECURITY DEFINER
+-- functions), so a subquery in an RPC argument position would fail closed
+-- for the wrong reason (missing GRANT) instead of proving the intended
+-- scientific-governance behavior.
+INSERT INTO e2e_ids VALUES ('sci_approval_a', public.record_scientific_approval(
+  'b2000000-0000-4000-8000-000000000002',
+  '6deb0b0a3a86366f475911e2371e1e55bc488cea66c433f1ae6e087be068ca97',
+  NULL, 'Dr E2E Reviewer A', 'E2E Rehearsal University',
+  'occupational_health_researcher', 'evidence://e2e/reviewer-a-cv',
+  'approved', now(), 'evidence://e2e/review-a', 'rehearsal fixture only'));
+INSERT INTO e2e_ids VALUES ('sci_approval_b', public.record_scientific_approval(
+  'b2000000-0000-4000-8000-000000000002',
+  '6deb0b0a3a86366f475911e2371e1e55bc488cea66c433f1ae6e087be068ca97',
+  NULL, 'Dr E2E Reviewer B', 'E2E Rehearsal Institute',
+  'psychometrics_specialist', 'evidence://e2e/reviewer-b-cv',
+  'approved', now(), 'evidence://e2e/review-b', 'rehearsal fixture only'));
+RESET ROLE;
+-- The rationale reference is created in its own dedicated org by its own
+-- dedicated user, not the rehearsal org/owner: create_governance_document
+-- only accepts document_type IN ('consent','privacy_notice'), and this
+-- file's own CHECKPOINT reporting assertion below expects exactly one
+-- 'consent'-type document scoped to the rehearsal org. A second same-org
+-- 'consent' row would break that pre-existing, unrelated assertion.
+INSERT INTO auth.users (id, email) VALUES
+  ('00000000-0000-4000-8000-0000000f1005', 'e2e-rationale-owner@test.invalid');
+INSERT INTO public.organizations (id, name) VALUES
+  ('00000000-0000-4000-8000-0000000f0002', 'E2E Rehearsal Rationale Org (scientific governance evidence only)');
+INSERT INTO public.profiles (id, organization_id) VALUES
+  ('00000000-0000-4000-8000-0000000f1005', '00000000-0000-4000-8000-0000000f0002')
+ON CONFLICT (id) DO UPDATE SET organization_id = EXCLUDED.organization_id;
+INSERT INTO public.user_roles (user_id, organization_id, role) VALUES
+  ('00000000-0000-4000-8000-0000000f1005','00000000-0000-4000-8000-0000000f0002','owner')
+ON CONFLICT DO NOTHING;
+SET LOCAL ROLE authenticated;
+SET LOCAL "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-0000000f1005","role":"authenticated"}';
+INSERT INTO e2e_ids VALUES ('rationale_doc', public.create_governance_document(
+  '00000000-0000-4000-8000-0000000f0002', 'consent', 'e2e-methodological-rationale-v1', 'evidence://e2e/methodology'));
+RESET ROLE;
+-- create_governance_document only accepts document_type IN ('consent',
+-- 'privacy_notice'); reused strictly as a version-reference row, consistent
+-- with the reconciled architecture (governance_documents is reused, not
+-- redesigned, for the rationale reference).
+UPDATE public.governance_documents SET status='published', effective_at=now()
+  WHERE id = (SELECT id FROM e2e_ids WHERE kind='rationale_doc');
+UPDATE public.instrument_versions
+   SET methodological_rationale_document_id = (SELECT id FROM e2e_ids WHERE kind='rationale_doc')
+ WHERE id = 'b2000000-0000-4000-8000-000000000002';
+SET LOCAL ROLE authenticated;
+SET LOCAL "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-0000000f1004","role":"authenticated"}';
+SELECT public.record_license_decision(
+  'b2000000-0000-4000-8000-000000000002', 'PERMITTED', 'evidence://e2e/license-permitted', 'rehearsal fixture only');
+RESET ROLE;
+SELECT ok((SELECT eligible FROM public.is_instrument_promotion_eligible('b2000000-0000-4000-8000-000000000002')),
+  'STEP scientific governance: rehearsal fixture evidence satisfies is_instrument_promotion_eligible before promotion');
+
 -- ── STEP: instrument governance promotion (platform admin), now that the ────
--- synthetic rehearsal on this version is complete ────────────────────────────
+-- synthetic rehearsal on this version AND its scientific-governance evidence
+-- are both complete ──────────────────────────────────────────────────────────
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-0000000f1004","role":"authenticated"}';
 SELECT public.promote_instrument_governance(
