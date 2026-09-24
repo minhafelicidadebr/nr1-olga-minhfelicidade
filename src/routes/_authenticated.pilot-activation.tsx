@@ -102,6 +102,7 @@ function PilotActivationPage() {
   const [privacyDocId, setPrivacyDocId] = useState("");
   const [retentionDays, setRetentionDays] = useState("365");
   const [revokeReason, setRevokeReason] = useState("");
+  const [showConsentSetup, setShowConsentSetup] = useState(false);
 
   const org = useQuery({
     queryKey: ["my-organization-for-pilot-prep"],
@@ -203,6 +204,34 @@ function PilotActivationPage() {
     qc.invalidateQueries({ queryKey: ["pilot-runtime-state"] });
   };
 
+  // Register-a-version-reference is the customer action. This never drafts
+  // or approves legal text itself — it only records that a version the
+  // organization already reviewed exists and lets the DPO/owner/admin mark
+  // it as the one in effect. Role gate is enforced by the backend
+  // (create_governance_document / publish_governance_document); this UI does
+  // not broaden it.
+  const createAndPublish = useMutation({
+    mutationFn: async (input: {
+      documentType: "consent" | "privacy_notice";
+      version: string;
+      reference: string;
+    }) => {
+      if (!org.data) throw new Error("Empresa não encontrada.");
+      const { data: newId, error } = await (supabase.rpc as any)("create_governance_document", {
+        _organization_id: org.data.id,
+        _document_type: input.documentType,
+        _version: input.version,
+        _reference: input.reference || null,
+      });
+      if (error) throw error;
+      const { error: publishError } = await (supabase.rpc as any)("publish_governance_document", {
+        _document_id: newId,
+      });
+      if (publishError) throw publishError;
+    },
+    onSuccess: refresh,
+  });
+
   // Adopt-a-published-document is the customer action; drafting/publishing
   // legal text stays on /company or a future legal workspace, out of scope
   // here — this page never fabricates or auto-publishes legal text.
@@ -286,6 +315,12 @@ function PilotActivationPage() {
   const companyReady = !!org.data && org.data.headcount > 0 && (org.data.sectors?.length ?? 0) > 0;
   const evaluationReady = !!selectedCycle;
   const consentPublished = consentDocs.length > 0 && privacyDocs.length > 0;
+  // Once at least one of each type is published, collapse the setup panel
+  // automatically so the customer lands back on the selection UI without an
+  // extra click — a natural return to pilot preparation.
+  useEffect(() => {
+    if (consentPublished) setShowConsentSetup(false);
+  }, [consentPublished]);
   const consentAdopted = !!activation;
   const retentionReady = !!r?.retention_policy_present;
   const instrumentReady =
@@ -394,53 +429,84 @@ function PilotActivationPage() {
               ? `Consentimento ${activation?.consent_version} e aviso de privacidade ${activation?.privacy_notice_version} adotados para este ciclo.`
               : consentPublished
                 ? "Selecione as versões de consentimento e de aviso de privacidade que serão usadas nesta avaliação."
-                : "Nenhuma versão de consentimento ou de aviso de privacidade publicada ainda. Publique-as na sua área jurídica/DPO antes de continuar."
+                : "Falta registrar e publicar as versões de consentimento e de aviso de privacidade da sua empresa. Você mesmo (owner, admin ou encarregado/DPO) pode fazer isso agora, sem sair desta tela."
           }
         >
-          {step3Status === "current" && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-xs">
-                Consentimento
-                <select
-                  value={consentDocId}
-                  onChange={(e) => setConsentDocId(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2"
+          {(step3Status === "blocked" || step3Status === "current") && (
+            <div className="space-y-4">
+              {!showConsentSetup ? (
+                <button
+                  onClick={() => setShowConsentSetup(true)}
+                  className="inline-flex rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
                 >
-                  <option value="">Selecione</option>
-                  {consentDocs.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.version}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-xs">
-                Aviso de privacidade
-                <select
-                  value={privacyDocId}
-                  onChange={(e) => setPrivacyDocId(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2"
-                >
-                  <option value="">Selecione</option>
-                  {privacyDocs.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.version}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {adoptDocs.error && (
-                <p className="col-span-full text-sm text-destructive">
-                  {(adoptDocs.error as Error).message}
-                </p>
+                  Configurar privacidade e consentimento
+                </button>
+              ) : (
+                <ConsentSetupPanel
+                  onCreate={(input) => createAndPublish.mutate(input)}
+                  isPending={createAndPublish.isPending}
+                  error={(createAndPublish.error as Error | null)?.message ?? null}
+                  onClose={() => setShowConsentSetup(false)}
+                />
               )}
-              <button
-                onClick={() => adoptDocs.mutate()}
-                disabled={!consentDocId || !privacyDocId || adoptDocs.isPending}
-                className="col-span-full inline-flex w-fit rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-              >
-                Confirmar versões e continuar
-              </button>
+
+              {step3Status === "current" && (
+                <div className="grid gap-3 rounded-xl border border-dashed border-border p-4 sm:grid-cols-2">
+                  <p className="col-span-full text-xs text-muted-foreground">
+                    Versões já publicadas — selecione as que valem para esta avaliação:
+                  </p>
+                  <p className="col-span-full text-[11px] text-muted-foreground">
+                    Isto é diferente do TCLE COPSOQ gerado em{" "}
+                    <Link to="/documents" className="underline underline-offset-2">
+                      Documentos
+                    </Link>
+                    : o TCLE é um PDF de apoio à coleta; a versão registrada aqui é o pré-requisito
+                    de governança para a ativação do piloto real.
+                  </p>
+                  <label className="text-xs">
+                    Consentimento
+                    <select
+                      value={consentDocId}
+                      onChange={(e) => setConsentDocId(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2"
+                    >
+                      <option value="">Selecione</option>
+                      {consentDocs.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.version}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="text-xs">
+                    Aviso de privacidade
+                    <select
+                      value={privacyDocId}
+                      onChange={(e) => setPrivacyDocId(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2"
+                    >
+                      <option value="">Selecione</option>
+                      {privacyDocs.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.version}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {adoptDocs.error && (
+                    <p className="col-span-full text-sm text-destructive">
+                      {(adoptDocs.error as Error).message}
+                    </p>
+                  )}
+                  <button
+                    onClick={() => adoptDocs.mutate()}
+                    disabled={!consentDocId || !privacyDocId || adoptDocs.isPending}
+                    className="col-span-full inline-flex w-fit rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+                  >
+                    Confirmar versões e continuar
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </Step>
@@ -498,8 +564,11 @@ function PilotActivationPage() {
                   {(oneClickRetention.error as Error).message}
                 </p>
               )}
-              <Link to="/retention" className="text-xs text-primary underline underline-offset-2">
-                Configuração avançada de retenção
+              <Link
+                to="/retention"
+                className="inline-flex rounded-full border border-border px-4 py-2 text-sm font-semibold"
+              >
+                Configurar retenção de dados
               </Link>
             </div>
           )}
@@ -576,6 +645,90 @@ function PilotActivationPage() {
           {r.runtime_state === "PILOT_ACTIVE" ? "habilitada" : "bloqueada"}
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * Registro de versão/referência de consentimento e aviso de privacidade.
+ * Cria como rascunho e publica em um único passo — o sistema nunca redige
+ * texto legal nem afirma aprovação jurídica; apenas registra que uma versão
+ * já revisada pela organização existe e passa a valer. Autorização é
+ * garantida pelo backend (owner/admin/dpo); esta tela não amplia isso.
+ */
+function ConsentSetupPanel({
+  onCreate,
+  isPending,
+  error,
+  onClose,
+}: {
+  onCreate: (input: {
+    documentType: "consent" | "privacy_notice";
+    version: string;
+    reference: string;
+  }) => void;
+  isPending: boolean;
+  error: string | null;
+  onClose: () => void;
+}) {
+  const [documentType, setDocumentType] = useState<"consent" | "privacy_notice">("consent");
+  const [version, setVersion] = useState("");
+  const [reference, setReference] = useState("");
+
+  return (
+    <div className="space-y-3 rounded-xl border border-dashed border-border bg-secondary/30 p-4">
+      <p className="text-xs text-muted-foreground">
+        Registre aqui apenas a versão/referência de documentos previamente revisados pela sua
+        organização. O sistema não redige nem substitui a revisão jurídica ou do encarregado/DPO.
+      </p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="text-xs">
+          Tipo de documento
+          <select
+            value={documentType}
+            onChange={(e) => setDocumentType(e.target.value as "consent" | "privacy_notice")}
+            className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2"
+          >
+            <option value="consent">Consentimento</option>
+            <option value="privacy_notice">Aviso de privacidade</option>
+          </select>
+        </label>
+        <label className="text-xs">
+          Identificador da versão
+          <input
+            value={version}
+            onChange={(e) => setVersion(e.target.value)}
+            placeholder="Ex: v1-2026"
+            className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2"
+          />
+        </label>
+        <label className="text-xs">
+          Referência da revisão (opcional)
+          <input
+            value={reference}
+            onChange={(e) => setReference(e.target.value)}
+            placeholder="Ex: link ou código interno"
+            className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2"
+          />
+        </label>
+      </div>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button
+          onClick={() => onCreate({ documentType, version, reference })}
+          disabled={!version.trim() || isPending}
+          className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+        >
+          Registrar e publicar esta versão
+        </button>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-full border border-border px-4 py-2 text-sm font-semibold"
+        >
+          Cancelar
+        </button>
+      </div>
     </div>
   );
 }
