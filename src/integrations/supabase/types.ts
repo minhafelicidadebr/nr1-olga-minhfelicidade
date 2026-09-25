@@ -2024,6 +2024,76 @@ export type Database = {
           source_url: string;
         }[];
       };
+      create_scientific_review_invite: {
+        Args: {
+          _expires_in_days?: number;
+          _instrument_version_id: string;
+          _reviewer_affiliation_hint?: string | null;
+          _reviewer_name_hint?: string | null;
+        };
+        Returns: { invite_id: string; raw_token: string; expires_at: string }[];
+      };
+      list_scientific_review_state: {
+        Args: { _instrument_version_id?: string | null };
+        Returns: {
+          invite_id: string;
+          instrument_version_id: string;
+          reviewer_name_hint: string | null;
+          reviewer_affiliation_hint: string | null;
+          expires_at: string;
+          created_at: string;
+          submitted_at: string | null;
+          revoked_at: string | null;
+          invite_release_hash: string;
+          current_release_hash: string | null;
+          submission_id: string | null;
+          reviewer_external_name: string | null;
+          reviewer_external_affiliation: string | null;
+          reviewer_qualification_category:
+            Database["public"]["Enums"]["scientific_reviewer_qualification"] | null;
+          qualification_evidence_reference: string | null;
+          decision: Database["public"]["Enums"]["scientific_review_submission_decision"] | null;
+          justification: string | null;
+          submission_submitted_at: string | null;
+          registered_approval_id: string | null;
+          registered_by: string | null;
+          registered_at: string | null;
+        }[];
+      };
+      register_scientific_review_submission: {
+        Args: { _submission_id: string };
+        Returns: string;
+      };
+      revoke_scientific_review_invite: {
+        Args: { _invite_id: string };
+        Returns: undefined;
+      };
+      scientific_review_lookup: {
+        Args: { _token: string };
+        Returns: {
+          invite_id: string;
+          instrument_version_id: string;
+          version: string;
+          locale: string;
+          release_hash: string;
+          expires_at: string;
+        }[];
+      };
+      submit_scientific_review: {
+        Args: {
+          _token: string;
+          _reviewer_external_name: string;
+          _reviewer_external_affiliation: string;
+          _reviewer_qualification_category: Database["public"]["Enums"]["scientific_reviewer_qualification"];
+          _qualification_evidence_reference: string;
+          _decision: Database["public"]["Enums"]["scientific_review_submission_decision"];
+          _review_checks: Json;
+          _justification?: string | null;
+          _attestation_name: string;
+          _attestation_confirmed: boolean;
+        };
+        Returns: string;
+      };
       submit_lead: {
         Args: {
           _email: string;
@@ -2087,6 +2157,12 @@ export type Database = {
         | "suspended"
         | "terminated";
       risk_review_status: "draft" | "in_review" | "approved" | "rejected";
+      scientific_reviewer_qualification:
+        | "occupational_health_researcher"
+        | "psychometrics_specialist"
+        | "licensed_psychologist"
+        | "other_scientific_qualification";
+      scientific_review_submission_decision: "approved" | "request_changes" | "rejected";
       subscription_status: "trial" | "active" | "past_due" | "paused" | "canceled";
     };
     CompositeTypes: {

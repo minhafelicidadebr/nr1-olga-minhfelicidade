@@ -34,7 +34,9 @@ import { Route as AuthenticatedReadinessRouteImport } from './routes/_authentica
 import { Route as AuthenticatedRetentionRouteImport } from './routes/_authenticated.retention'
 import { Route as AuthenticatedRiskRouteImport } from './routes/_authenticated.risk'
 import { Route as AuthenticatedRiskReviewRouteImport } from './routes/_authenticated.risk-review'
+import { Route as AuthenticatedScientificReviewsRouteImport } from './routes/_authenticated.scientific-reviews'
 import { Route as RespondTokenRouteImport } from './routes/respond.$token'
+import { Route as ScientificReviewTokenRouteImport } from './routes/scientific-review.$token'
 import { Route as SignupIndexRouteImport } from './routes/signup.index'
 import { Route as SignupCollaboratorRouteImport } from './routes/signup.collaborator'
 import { Route as SignupManagerRouteImport } from './routes/signup.manager'
@@ -166,9 +168,20 @@ const AuthenticatedRiskReviewRoute = AuthenticatedRiskReviewRouteImport.update({
   path: '/risk-review',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedScientificReviewsRoute =
+  AuthenticatedScientificReviewsRouteImport.update({
+    id: '/scientific-reviews',
+    path: '/scientific-reviews',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const RespondTokenRoute = RespondTokenRouteImport.update({
   id: '/respond/$token',
   path: '/respond/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScientificReviewTokenRoute = ScientificReviewTokenRouteImport.update({
+  id: '/scientific-review/$token',
+  path: '/scientific-review/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignupIndexRoute = SignupIndexRouteImport.update({
@@ -222,7 +235,9 @@ export interface FileRoutesByFullPath {
   '/retention': typeof AuthenticatedRetentionRoute
   '/risk': typeof AuthenticatedRiskRoute
   '/risk-review': typeof AuthenticatedRiskReviewRoute
+  '/scientific-reviews': typeof AuthenticatedScientificReviewsRoute
   '/respond/$token': typeof RespondTokenRoute
+  '/scientific-review/$token': typeof ScientificReviewTokenRoute
   '/signup/collaborator': typeof SignupCollaboratorRoute
   '/signup/manager': typeof SignupManagerRoute
   '/signup/sst': typeof SignupSstRoute
@@ -254,7 +269,9 @@ export interface FileRoutesByTo {
   '/retention': typeof AuthenticatedRetentionRoute
   '/risk': typeof AuthenticatedRiskRoute
   '/risk-review': typeof AuthenticatedRiskReviewRoute
+  '/scientific-reviews': typeof AuthenticatedScientificReviewsRoute
   '/respond/$token': typeof RespondTokenRoute
+  '/scientific-review/$token': typeof ScientificReviewTokenRoute
   '/signup/collaborator': typeof SignupCollaboratorRoute
   '/signup/manager': typeof SignupManagerRoute
   '/signup/sst': typeof SignupSstRoute
@@ -288,7 +305,9 @@ export interface FileRoutesById {
   '/_authenticated/retention': typeof AuthenticatedRetentionRoute
   '/_authenticated/risk': typeof AuthenticatedRiskRoute
   '/_authenticated/risk-review': typeof AuthenticatedRiskReviewRoute
+  '/_authenticated/scientific-reviews': typeof AuthenticatedScientificReviewsRoute
   '/respond/$token': typeof RespondTokenRoute
+  '/scientific-review/$token': typeof ScientificReviewTokenRoute
   '/signup/collaborator': typeof SignupCollaboratorRoute
   '/signup/manager': typeof SignupManagerRoute
   '/signup/sst': typeof SignupSstRoute
@@ -322,7 +341,9 @@ export interface FileRouteTypes {
     | '/retention'
     | '/risk'
     | '/risk-review'
+    | '/scientific-reviews'
     | '/respond/$token'
+    | '/scientific-review/$token'
     | '/signup/collaborator'
     | '/signup/manager'
     | '/signup/sst'
@@ -354,7 +375,9 @@ export interface FileRouteTypes {
     | '/retention'
     | '/risk'
     | '/risk-review'
+    | '/scientific-reviews'
     | '/respond/$token'
+    | '/scientific-review/$token'
     | '/signup/collaborator'
     | '/signup/manager'
     | '/signup/sst'
@@ -387,7 +410,9 @@ export interface FileRouteTypes {
     | '/_authenticated/retention'
     | '/_authenticated/risk'
     | '/_authenticated/risk-review'
+    | '/_authenticated/scientific-reviews'
     | '/respond/$token'
+    | '/scientific-review/$token'
     | '/signup/collaborator'
     | '/signup/manager'
     | '/signup/sst'
@@ -406,6 +431,7 @@ export interface RootRouteChildren {
   ServicesRoute: typeof ServicesRoute
   TermsRoute: typeof TermsRoute
   RespondTokenRoute: typeof RespondTokenRoute
+  ScientificReviewTokenRoute: typeof ScientificReviewTokenRoute
   SignupCollaboratorRoute: typeof SignupCollaboratorRoute
   SignupManagerRoute: typeof SignupManagerRoute
   SignupSstRoute: typeof SignupSstRoute
@@ -590,11 +616,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRiskReviewRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/scientific-reviews': {
+      id: '/_authenticated/scientific-reviews'
+      path: '/scientific-reviews'
+      fullPath: '/scientific-reviews'
+      preLoaderRoute: typeof AuthenticatedScientificReviewsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/respond/$token': {
       id: '/respond/$token'
       path: '/respond/$token'
       fullPath: '/respond/$token'
       preLoaderRoute: typeof RespondTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/scientific-review/$token': {
+      id: '/scientific-review/$token'
+      path: '/scientific-review/$token'
+      fullPath: '/scientific-review/$token'
+      preLoaderRoute: typeof ScientificReviewTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/signup/': {
@@ -652,6 +692,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedRetentionRoute: typeof AuthenticatedRetentionRoute
   AuthenticatedRiskRoute: typeof AuthenticatedRiskRoute
   AuthenticatedRiskReviewRoute: typeof AuthenticatedRiskReviewRoute
+  AuthenticatedScientificReviewsRoute: typeof AuthenticatedScientificReviewsRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -671,6 +712,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedRetentionRoute: AuthenticatedRetentionRoute,
   AuthenticatedRiskRoute: AuthenticatedRiskRoute,
   AuthenticatedRiskReviewRoute: AuthenticatedRiskReviewRoute,
+  AuthenticatedScientificReviewsRoute: AuthenticatedScientificReviewsRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
@@ -688,6 +730,7 @@ const rootRouteChildren: RootRouteChildren = {
   ServicesRoute: ServicesRoute,
   TermsRoute: TermsRoute,
   RespondTokenRoute: RespondTokenRoute,
+  ScientificReviewTokenRoute: ScientificReviewTokenRoute,
   SignupCollaboratorRoute: SignupCollaboratorRoute,
   SignupManagerRoute: SignupManagerRoute,
   SignupSstRoute: SignupSstRoute,
