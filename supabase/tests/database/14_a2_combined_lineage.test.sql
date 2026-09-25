@@ -109,6 +109,9 @@ RESET ROLE;
 -- sintético e governado de submissão do COPSOQ II-Br SHORT.
 -- REAL-PILOT-ACTIVATION: sexta RPC publica, mesmo padrao de autenticacao por
 -- token de convite que submit_canonical_response; ver nota espelhada em 10.
+-- SCIENTIFIC_REVIEW_LINKS (SRL-1): setima e oitava RPCs publicas — token
+-- bearer hash-only para o link de revisao cientifica externa; ver nota
+-- espelhada em 10_execute_allowlist.test.sql.
 SELECT is(
   (SELECT array_agg(DISTINCT p.proname::text ORDER BY p.proname::text)
      FROM pg_proc p
@@ -117,9 +120,10 @@ SELECT is(
       AND p.prorettype <> 'trigger'::regtype
       AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
       AND has_function_privilege('anon', p.oid, 'EXECUTE')),
-  ARRAY['find_org_by_invite_code','invitation_lookup','submit_canonical_response',
-        'submit_lead','submit_real_pilot_response','submit_response']::text[],
-  'superficie anon de negocio contem exatamente as 6 RPCs governadas'
+  ARRAY['find_org_by_invite_code','invitation_lookup','scientific_review_lookup',
+        'submit_canonical_response','submit_lead','submit_real_pilot_response',
+        'submit_response','submit_scientific_review']::text[],
+  'superficie anon de negocio contem exatamente as 8 RPCs governadas'
 );
 
 -- ═══════════════════════════════════════════════════════════════════════════
