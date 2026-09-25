@@ -2053,7 +2053,10 @@ export type Database = {
             Database["public"]["Enums"]["scientific_reviewer_qualification"] | null;
           qualification_evidence_reference: string | null;
           decision: Database["public"]["Enums"]["scientific_review_submission_decision"] | null;
+          review_checks: Json | null;
           justification: string | null;
+          attestation_name: string | null;
+          attestation_confirmed: boolean | null;
           submission_submitted_at: string | null;
           registered_approval_id: string | null;
           registered_by: string | null;

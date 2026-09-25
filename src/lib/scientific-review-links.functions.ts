@@ -28,7 +28,10 @@ export type ScientificReviewState = {
     | null;
   qualification_evidence_reference: string | null;
   decision: "approved" | "request_changes" | "rejected" | null;
+  review_checks: Record<string, string> | null;
   justification: string | null;
+  attestation_name: string | null;
+  attestation_confirmed: boolean | null;
   submission_submitted_at: string | null;
   registered_approval_id: string | null;
   registered_by: string | null;

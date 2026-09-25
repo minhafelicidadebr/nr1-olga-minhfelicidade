@@ -3,7 +3,7 @@
 // submit_scientific_review, both SECURITY DEFINER RPCs granted to anon) is
 // the only credential. This route never queries any tenant/worker table.
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
   Check,
@@ -85,9 +85,11 @@ function ScientificReviewPage() {
     submittedAt: string;
   } | null>(null);
 
-  useMemo(() => {
+  useEffect(() => {
+    let cancelled = false;
     (async () => {
       const { data, error } = await supabase.rpc("scientific_review_lookup", { _token: token });
+      if (cancelled) return;
       if (error) {
         setState({ kind: "error", reason: "invalid" });
         return;
@@ -98,7 +100,12 @@ function ScientificReviewPage() {
         return;
       }
       setState({ kind: "ready", lookup: row });
-    })().catch(() => setState({ kind: "error", reason: "network" }));
+    })().catch(() => {
+      if (!cancelled) setState({ kind: "error", reason: "network" });
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [token]);
 
   if (state.kind === "loading") {
@@ -256,6 +263,10 @@ function ReviewJourney({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
+  const checklistComplete = COPSOQ2_BR_SHORT_REVIEW_PACKET.reviewChecklist.every(
+    (c) => checks[c.key] !== null,
+  );
+
   const identifyValid =
     reviewerName.trim().length > 0 &&
     affiliation.trim().length > 0 &&
@@ -264,6 +275,7 @@ function ReviewJourney({
 
   const justificationRequired = decision === "request_changes" || decision === "rejected";
   const confirmValid =
+    checklistComplete &&
     decision !== "" &&
     (!justificationRequired || justification.trim().length > 0) &&
     attestationConfirmed &&
@@ -385,7 +397,7 @@ function ReviewJourney({
               <button
                 type="button"
                 onClick={() => setStep((s) => (s < 4 ? ((s + 1) as Step) : s))}
-                disabled={step === 3 && !identifyValid}
+                disabled={(step === 2 && !checklistComplete) || (step === 3 && !identifyValid)}
                 className="inline-flex items-center gap-2 rounded-full bg-gradient-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-elegant transition disabled:opacity-50"
               >
                 Continuar <span aria-hidden>→</span>
@@ -585,11 +597,16 @@ function StepReview({
     needs_adjustment: "Requer ajuste",
     not_adequate: "Não adequado",
   };
+  const answeredCount = reviewChecklist.filter((item) => checks[item.key] !== null).length;
   return (
     <div className="space-y-5">
       <p className="text-sm text-muted-foreground">
         Avalie cada item do checklist científico. A decisão final não é calculada automaticamente —
         você a informará na próxima etapa.
+      </p>
+      <p className="text-xs font-medium text-muted-foreground" role="status">
+        {answeredCount} de {reviewChecklist.length} critérios avaliados
+        {answeredCount < reviewChecklist.length && " — responda todos para continuar"}
       </p>
       <div className="space-y-3">
         {reviewChecklist.map((item) => (

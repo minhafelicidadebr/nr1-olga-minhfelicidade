@@ -38,6 +38,21 @@ const DECISION_LABELS: Record<string, string> = {
   rejected: "Não aprovado",
 };
 
+const REVIEW_CHECKLIST_LABELS = [
+  { key: "structure_40_23", label: "Estrutura 40/23 fundamentada" },
+  { key: "items_match_version", label: "Itens correspondem à versão apresentada" },
+  { key: "item_dimension_mapping", label: "Item → dimensão adequado" },
+  { key: "scale_coding", label: "Escalas/codificação coerentes" },
+  { key: "interpretation_limits", label: "Limites de interpretação adequados" },
+  { key: "no_automatic_gro_conversion", label: "Ausência de conversão automática em GRO adequada" },
+] as const;
+
+const CHECK_VALUE_LABELS: Record<string, string> = {
+  adequate: "Adequado",
+  needs_adjustment: "Requer ajuste",
+  not_adequate: "Não adequado",
+};
+
 function humanStatus(row: ScientificReviewState): string {
   if (row.registered_approval_id) return "Aprovado e registrado";
   if (row.revoked_at) return "Revogado";
@@ -407,7 +422,7 @@ function ReviewRow({
             </button>
           )}
           {canRegister && confirmOpen && (
-            <div className="w-64 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+            <div className="w-96 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900">
               <p className="flex items-center gap-1 font-semibold">
                 <ShieldAlert className="h-3.5 w-3.5" aria-hidden /> Confirmar registro
               </p>
@@ -415,18 +430,41 @@ function ReviewRow({
                 Você está registrando esta decisão como evidência científica oficial para esta
                 versão do instrumento.
               </p>
-              <dl className="mt-2 space-y-0.5">
+
+              <p className="mt-3 font-semibold">Checklist científico (6 critérios)</p>
+              <dl className="mt-1 space-y-0.5">
+                {REVIEW_CHECKLIST_LABELS.map(({ key, label }) => (
+                  <div key={key} className="flex justify-between gap-2">
+                    <span>{label}</span>
+                    <span className="font-medium">
+                      {row.review_checks?.[key]
+                        ? (CHECK_VALUE_LABELS[row.review_checks[key]] ?? row.review_checks[key])
+                        : "—"}
+                    </span>
+                  </div>
+                ))}
+              </dl>
+
+              <dl className="mt-3 space-y-0.5">
+                <div>Decisão: {row.decision ? DECISION_LABELS[row.decision] : "—"}</div>
+                {row.justification && <div>Justificativa: {row.justification}</div>}
                 <div>Revisor: {row.reviewer_external_name}</div>
+                <div>Afiliação: {row.reviewer_external_affiliation}</div>
                 <div>
                   Qualificação:{" "}
                   {row.reviewer_qualification_category
                     ? QUALIFICATION_LABELS[row.reviewer_qualification_category]
                     : "—"}
                 </div>
-                <div>Decisão: {row.decision ? DECISION_LABELS[row.decision] : "—"}</div>
+                <div>Referência de qualificação: {row.qualification_evidence_reference}</div>
+                <div>
+                  Confirmação de vinculação:{" "}
+                  {row.attestation_confirmed ? `Sim — ${row.attestation_name}` : "Não"}
+                </div>
+                <div className="font-mono">Hash: {row.invite_release_hash}</div>
               </dl>
-              {registerError && <p className="mt-1 text-destructive">{registerError}</p>}
-              <div className="mt-2 flex gap-2">
+              {registerError && <p className="mt-2 text-destructive">{registerError}</p>}
+              <div className="mt-3 flex gap-2">
                 <button
                   onClick={() => {
                     onRegister();
