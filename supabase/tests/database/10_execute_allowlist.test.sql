@@ -51,24 +51,31 @@ SELECT is(
 -- deliberadamente a esta allowlist. E o caminho publico de submissao
 -- para um ciclo cuja pilot_activations chegou a status=activated —
 -- autenticacao por token de convite, igual a submit_canonical_response,
--- nao por sessao. Nenhuma outra funcao nova desta wave e anon-executavel:
--- request/approve/activate/revoke_pilot_activation e as RPCs de retencao
--- exigem authenticated + role privilegiado, avaliado dentro da funcao.
+-- nao por sessao.
+-- SCIENTIFIC_REVIEW_LINKS (SRL-1): scientific_review_lookup e
+-- submit_scientific_review adicionam-se deliberadamente a esta allowlist.
+-- E o caminho publico do link de revisao cientifica externa — autenticacao
+-- por token bearer (hash-only, nunca persistido em claro), sem sessao, sem
+-- acesso a dashboard/tenant/worker data. Nenhuma outra funcao nova desta
+-- wave e anon-executavel: create/revoke/list/register_scientific_review_*
+-- exigem authenticated + platform-admin, avaliado dentro da funcao.
 SELECT is(
   (SELECT array_agg(DISTINCT f.proname::text ORDER BY f.proname::text)
      FROM pg_temp.app_fn f
     WHERE has_function_privilege('anon', f.oid, 'EXECUTE')),
-  ARRAY['find_org_by_invite_code','invitation_lookup','submit_canonical_response',
-        'submit_lead','submit_real_pilot_response','submit_response']::text[],
-  'anon executa EXATAMENTE as 6 funcoes da superficie publica'
+  ARRAY['find_org_by_invite_code','invitation_lookup','scientific_review_lookup',
+        'submit_canonical_response','submit_lead','submit_real_pilot_response',
+        'submit_response','submit_scientific_review']::text[],
+  'anon executa EXATAMENTE as 8 funcoes da superficie publica'
 );
 
 SELECT is(
   (SELECT count(*)::int FROM pg_temp.app_fn f
     WHERE has_function_privilege('anon', f.oid, 'EXECUTE')
       AND f.proname NOT IN ('find_org_by_invite_code','invitation_lookup',
-                            'submit_canonical_response','submit_lead',
-                            'submit_real_pilot_response','submit_response')),
+                            'scientific_review_lookup','submit_canonical_response',
+                            'submit_lead','submit_real_pilot_response',
+                            'submit_response','submit_scientific_review')),
   0,
   'nenhuma funcao fora da superficie publica e executavel por anon'
 );

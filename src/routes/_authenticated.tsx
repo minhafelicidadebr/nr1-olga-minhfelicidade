@@ -220,6 +220,21 @@ function Sidebar({
             Backoffice · Leads
           </Link>
         )}
+        {isPlatformAdmin && (
+          <Link
+            to="/scientific-reviews"
+            className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
+              path.startsWith("/scientific-reviews")
+                ? "bg-gradient-primary text-primary-foreground shadow-soft"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+            }`}
+          >
+            <span aria-hidden className="text-base">
+              🔬
+            </span>
+            Revisões científicas
+          </Link>
+        )}
       </nav>
 
       <div className="mt-auto rounded-xl border border-border bg-background p-3">
