@@ -225,3 +225,85 @@ export function usePilotRuntimeState(cycleId: string | undefined) {
     staleTime: 30_000,
   });
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Instrument scientific/methodological/licensing eligibility
+// ─────────────────────────────────────────────────────────────────────────────
+// Read-only mirror of public.is_instrument_promotion_eligible(uuid) (migration
+// 20260928100000). This never re-derives eligibility — it only labels the
+// exact blocker codes the database already returns, in Portuguese, with who
+// resolves each one. GRANT EXECUTE is authenticated (not platform-admin-only)
+// because eligibility is safe to read; only the write RPCs
+// (record_scientific_approval / record_license_decision /
+// promote_instrument_governance) are platform-admin-gated server-side.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const INSTRUMENT_BLOCKER_CODES = [
+  "INSTRUMENT_VERSION_NOT_FOUND",
+  "RELEASE_HASH_MISMATCH",
+  "INSUFFICIENT_SCIENTIFIC_APPROVALS",
+  "STALE_SCIENTIFIC_APPROVALS",
+  "METHODOLOGICAL_RATIONALE_REQUIRED",
+  "LICENSE_DECISION_REQUIRED",
+  "LICENSE_NOT_PERMITTED",
+] as const;
+export type InstrumentBlockerCode = (typeof INSTRUMENT_BLOCKER_CODES)[number];
+
+export type InstrumentEligibility = {
+  eligible: boolean;
+  blockers: InstrumentBlockerCode[];
+};
+
+/** Motivo de bloqueio de governança científica -> explicação + quem resolve. */
+export const INSTRUMENT_BLOCKER_LABEL: Record<
+  InstrumentBlockerCode,
+  { reason: string; resolver: string }
+> = {
+  INSTRUMENT_VERSION_NOT_FOUND: {
+    reason: "A versão do instrumento vinculada ao ciclo não foi encontrada.",
+    resolver: "Equipe de engenharia/plataforma.",
+  },
+  RELEASE_HASH_MISMATCH: {
+    reason: "O instrumento não tem um hash de origem autoritativo registrado.",
+    resolver: "Equipe de engenharia/plataforma.",
+  },
+  INSUFFICIENT_SCIENTIFIC_APPROVALS: {
+    reason: "Faltam pelo menos 2 aprovações científicas independentes para a versão atual.",
+    resolver: "Revisores científicos independentes (plataforma).",
+  },
+  STALE_SCIENTIFIC_APPROVALS: {
+    reason:
+      "Existem aprovações científicas registradas, mas vinculadas a uma versão anterior do instrumento.",
+    resolver:
+      "Revisores científicos independentes (plataforma) — novas aprovações para a versão atual.",
+  },
+  METHODOLOGICAL_RATIONALE_REQUIRED: {
+    reason: "Falta a justificativa metodológica publicada para esta versão do instrumento.",
+    resolver: "Responsável científico da plataforma.",
+  },
+  LICENSE_DECISION_REQUIRED: {
+    reason: "Ainda não há decisão de licenciamento registrada para este instrumento.",
+    resolver: "Responsável jurídico/licenciamento da plataforma.",
+  },
+  LICENSE_NOT_PERMITTED: {
+    reason: "A decisão de licenciamento registrada não permite uso (restrita ou não permitida).",
+    resolver: "Responsável jurídico/licenciamento da plataforma.",
+  },
+};
+
+export function useInstrumentPromotionEligibility(instrumentVersionId: string | null) {
+  return useQuery({
+    queryKey: ["instrument-promotion-eligibility", instrumentVersionId],
+    enabled: !!instrumentVersionId,
+    queryFn: async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data, error } = await (supabase.rpc as any)("is_instrument_promotion_eligible", {
+        _instrument_version_id: instrumentVersionId,
+      });
+      if (error) throw error;
+      const row = (data ?? [])[0] as InstrumentEligibility | undefined;
+      return row ?? null;
+    },
+    staleTime: 30_000,
+  });
+}

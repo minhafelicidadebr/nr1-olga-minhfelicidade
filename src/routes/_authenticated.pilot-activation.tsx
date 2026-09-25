@@ -6,7 +6,12 @@ import { CheckCircle2, Circle, Clock, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PilotStateBanner } from "@/components/PilotStateBanner";
 import { amIPlatformAdmin } from "@/lib/leads.functions";
-import { usePilotRuntimeState, RUNTIME_STATE_LABEL } from "@/lib/pilot-runtime-state";
+import {
+  usePilotRuntimeState,
+  RUNTIME_STATE_LABEL,
+  useInstrumentPromotionEligibility,
+  INSTRUMENT_BLOCKER_LABEL,
+} from "@/lib/pilot-runtime-state";
 
 export const Route = createFileRoute("/_authenticated/pilot-activation")({
   component: PilotActivationPage,
@@ -749,14 +754,17 @@ function InstrumentAdminNotice({
   onDone: () => void;
 }) {
   const [confirm, setConfirm] = useState(false);
+  const eligibility = useInstrumentPromotionEligibility(instrumentVersionId);
+  const blockers = eligibility.data?.blockers ?? [];
   const promote = useMutation({
     mutationFn: async () => {
       if (!instrumentVersionId) throw new Error("Nenhum instrumento vinculado.");
+      if (!confirm) throw new Error("Confirmação obrigatória.");
       const { error } = await (supabase.rpc as any)("promote_instrument_governance", {
         _instrument_version_id: instrumentVersionId,
         _target_status: "production_approved",
         _target_usage_scope: "real_worker_approved",
-        _confirm: true,
+        _confirm: confirm,
       });
       if (error) throw error;
     },
@@ -765,9 +773,24 @@ function InstrumentAdminNotice({
 
   if (!isPlatformAdmin) {
     return (
-      <p className="rounded-xl border border-dashed border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-        Instrumento aguardando validação da plataforma. Nenhuma ação é necessária da sua empresa.
-      </p>
+      <div className="space-y-2 rounded-xl border border-dashed border-amber-300 bg-amber-50 p-3">
+        <p className="text-xs text-amber-900">
+          Instrumento aguardando validação da plataforma. Nenhuma ação é necessária da sua empresa.
+        </p>
+        {blockers.length > 0 && (
+          <div className="text-xs text-amber-900">
+            <p className="font-semibold">O que está bloqueado:</p>
+            <ul className="mt-1 space-y-1">
+              {blockers.map((code) => (
+                <li key={code}>
+                  • {INSTRUMENT_BLOCKER_LABEL[code].reason} Responsável:{" "}
+                  {INSTRUMENT_BLOCKER_LABEL[code].resolver}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
     );
   }
 
@@ -777,13 +800,32 @@ function InstrumentAdminNotice({
         Você tem acesso de administrador de plataforma. Esta ação afeta todas as organizações que
         usam este instrumento — não é uma ação de configuração desta empresa.
       </p>
+      {blockers.length > 0 && (
+        <div className="rounded-lg border border-amber-400 bg-amber-100 p-2 text-xs text-amber-900">
+          <p className="font-semibold">Bloqueado — evidência científica/licenciamento pendente:</p>
+          <ul className="mt-1 space-y-1">
+            {blockers.map((code) => (
+              <li key={code}>
+                • <span className="font-mono">{code}</span> —{" "}
+                {INSTRUMENT_BLOCKER_LABEL[code].reason} Quem resolve:{" "}
+                {INSTRUMENT_BLOCKER_LABEL[code].resolver}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2">
+            Próximo passo: registre a evidência via{" "}
+            <span className="font-mono">record_scientific_approval</span> /{" "}
+            <span className="font-mono">record_license_decision</span> antes de tentar promover.
+          </p>
+        </div>
+      )}
       <label className="flex items-center gap-2 text-xs text-amber-900">
         <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
         Confirmo a promoção de governança deste instrumento para produção e uso real-worker.
       </label>
       <button
         onClick={() => promote.mutate()}
-        disabled={!confirm || promote.isPending}
+        disabled={!confirm || promote.isPending || blockers.length > 0}
         className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
       >
         Aprovar governança do instrumento (plataforma)

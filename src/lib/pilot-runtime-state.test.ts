@@ -5,6 +5,8 @@ import {
   RUNTIME_STATE_BANNER,
   RUNTIME_STATE_LABEL,
   BLOCKING_REASON_LABEL,
+  INSTRUMENT_BLOCKER_CODES,
+  INSTRUMENT_BLOCKER_LABEL,
   deriveReadinessChecklist,
   nextBestAction,
   type PilotRuntimeState,
@@ -29,6 +31,29 @@ function makeState(overrides: Partial<PilotRuntimeState> = {}): PilotRuntimeStat
     ...overrides,
   };
 }
+
+describe("instrument promotion eligibility — mapping completeness", () => {
+  it("has a reason and a resolver for every documented blocker code", () => {
+    for (const code of INSTRUMENT_BLOCKER_CODES) {
+      expect(INSTRUMENT_BLOCKER_LABEL[code]).toBeDefined();
+      expect(INSTRUMENT_BLOCKER_LABEL[code].reason.length).toBeGreaterThan(0);
+      expect(INSTRUMENT_BLOCKER_LABEL[code].resolver.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("never claims engineering is the resolver for scientific/license blockers", () => {
+    const scientificOrLicenseCodes = [
+      "INSUFFICIENT_SCIENTIFIC_APPROVALS",
+      "STALE_SCIENTIFIC_APPROVALS",
+      "METHODOLOGICAL_RATIONALE_REQUIRED",
+      "LICENSE_DECISION_REQUIRED",
+      "LICENSE_NOT_PERMITTED",
+    ] as const;
+    for (const code of scientificOrLicenseCodes) {
+      expect(INSTRUMENT_BLOCKER_LABEL[code].resolver.toLowerCase()).not.toContain("engenharia");
+    }
+  });
+});
 
 describe("pilot-runtime-state — mapping completeness", () => {
   it("has a banner entry for every runtime state", () => {
