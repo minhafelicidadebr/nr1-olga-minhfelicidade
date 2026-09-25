@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(21);
+SELECT plan(22);
 
 -- ── Fixtures ──────────────────────────────────────────────────────────────────
 INSERT INTO auth.users (id, email) VALUES
@@ -98,23 +98,31 @@ RESET ROLE;
 SELECT is((SELECT status::text FROM public.instrument_versions WHERE id='b2000000-0000-4000-8000-000000000002'),
   'in_review', 'canonical instrument starts in_review (scenario C precondition)');
 
+-- Scientific-governance fail-closed gate (WAVE 31B): a platform admin alone
+-- is no longer sufficient to promote to production/real-worker use. With
+-- zero scientific approvals, no methodological rationale, and no license
+-- decision on record, promotion must be rejected and the row left untouched.
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-0000000c1004","role":"authenticated"}';
-SELECT public.promote_instrument_governance(
-  'b2000000-0000-4000-8000-000000000002','production_approved','real_worker_approved',true);
+SELECT throws_ok(
+  $$SELECT public.promote_instrument_governance('b2000000-0000-4000-8000-000000000002','production_approved','real_worker_approved',true)$$,
+  'P0001', NULL, 'a platform admin alone cannot promote with zero scientific/methodological/licensing evidence (fail-closed)');
 RESET ROLE;
 SELECT is((SELECT status::text FROM public.instrument_versions WHERE id='b2000000-0000-4000-8000-000000000002'),
-  'production_approved', 'a platform admin can promote the instrument to production_approved');
+  'in_review', 'rejected promotion leaves status unchanged (no partial mutation)');
 SELECT is((SELECT usage_scope FROM public.instrument_versions WHERE id='b2000000-0000-4000-8000-000000000002'),
-  'real_worker_approved', 'usage_scope promotes to real_worker_approved in the same call');
--- Regression: promotion never touches scientific content.
+  'synthetic_only', 'rejected promotion leaves usage_scope unchanged (no partial mutation)');
+-- Regression: the rejected attempt never touches scientific content either.
 SELECT is((SELECT release_hash FROM public.instrument_versions WHERE id='b2000000-0000-4000-8000-000000000002'),
   '6deb0b0a3a86366f475911e2371e1e55bc488cea66c433f1ae6e087be068ca97',
-  'promotion does not alter the COPSOQ source-lock hash (no methodology change)');
+  'rejected promotion does not alter the COPSOQ source-lock hash (no methodology change)');
 SELECT is((SELECT count(*)::int FROM public.instrument_items WHERE version_id='b2000000-0000-4000-8000-000000000002'),
-  40, 'promotion does not alter the 40-item registry (no scoring change)');
+  40, 'rejected promotion does not alter the 40-item registry (no scoring change)');
 
--- ── Full preparation chain now resolves to PILOT_READY, still blocked ────────
+-- ── Full preparation chain still resolves to PILOT_APPROVED, not PILOT_READY ─
+-- Instrument governance now fails closed (WAVE 31B), so even with retention
+-- policy + DPO approval in place, the canonical instrument's continued
+-- in_review/synthetic_only state keeps this short of PILOT_READY.
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-0000000c1001","role":"authenticated"}';
 INSERT INTO prep_ids VALUES ('activation', public.request_pilot_activation(
@@ -135,13 +143,14 @@ SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-0000000c1001","role":"authenticated"}';
 SELECT results_eq(
   $$SELECT runtime_state FROM public.get_pilot_runtime_state('00000000-0000-4000-8000-0000000c3001')$$,
-  $$VALUES ('PILOT_READY'::text)$$,
-  'scenario F: approved + retention + promoted instrument resolves to PILOT_READY');
--- scenario G: PILOT_READY still reports collection blocked (ACTIVATION_REQUIRED)
+  $$VALUES ('PILOT_APPROVED'::text)$$,
+  'scenario F (WAVE 31B): approved + retention, but instrument governance fail-closed keeps this at PILOT_APPROVED, not PILOT_READY');
+-- scenario G: without a scientifically-governed instrument, collection is
+-- blocked on both the instrument gate and explicit activation.
 SELECT results_eq(
   $$SELECT blocking_reasons FROM public.get_pilot_runtime_state('00000000-0000-4000-8000-0000000c3001')$$,
-  $$VALUES (ARRAY['ACTIVATION_REQUIRED']::text[])$$,
-  'scenario G: PILOT_READY still blocks collection pending explicit activation');
+  $$VALUES (ARRAY['INSTRUMENT_NOT_PRODUCTION_APPROVED','INSTRUMENT_NOT_REAL_WORKER_APPROVED','ACTIVATION_REQUIRED']::text[])$$,
+  'scenario G (WAVE 31B): PILOT_APPROVED reports the instrument governance blockers plus pending activation');
 -- scenario I: get_pilot_runtime_state's declared return shape has no column
 -- that could carry individual response content (answers, tokens, identity).
 SELECT is(
