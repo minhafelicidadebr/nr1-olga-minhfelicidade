@@ -40,13 +40,15 @@ REGRAS DE CONDUTA:
 PROPOSTA DO SERVIÇO:
 Camada institucional de governança psicossocial com diagnóstico COPSOQ II, agregação protegida por k-anonimato ≥ 5, matriz de risco auditável, revisão humana qualificada, plano de ação pela hierarquia de controles e dossiê de evidências. O produto está em pré-lançamento operacional controlado e usa dados sintéticos na demonstração.`;
 
-
 type Body = { visitorToken?: unknown; messages?: unknown };
 
 function gatewayError(status: number, fallback: string) {
-  if (status === 402) return "Os créditos de IA estão indisponíveis no momento. Tente novamente mais tarde.";
-  if (status === 403) return "O atendimento por IA está temporariamente indisponível por uma configuração do serviço.";
-  if (status === 429) return "Recebemos muitas conversas agora. Aguarde um instante e tente novamente.";
+  if (status === 402)
+    return "Os créditos de IA estão indisponíveis no momento. Tente novamente mais tarde.";
+  if (status === 403)
+    return "O atendimento por IA está temporariamente indisponível por uma configuração do serviço.";
+  if (status === 429)
+    return "Recebemos muitas conversas agora. Aguarde um instante e tente novamente.";
   return fallback;
 }
 
@@ -59,7 +61,8 @@ export const Route = createFileRoute("/api/public/estrategia-chat")({
           const history = await getChatSession(token);
           return Response.json(history, { headers: { "Cache-Control": "no-store" } });
         } catch (error) {
-          const message = error instanceof Error ? error.message : "Não foi possível restaurar a conversa.";
+          const message =
+            error instanceof Error ? error.message : "Não foi possível restaurar a conversa.";
           return Response.json({ error: message }, { status: 400 });
         }
       },
@@ -89,13 +92,20 @@ export const Route = createFileRoute("/api/public/estrategia-chat")({
               await persistConversation(visitorToken, completed);
             },
             onError: (error) => {
-              const status = typeof error === "object" && error && "statusCode" in error ? Number(error.statusCode) : 500;
+              const status =
+                typeof error === "object" && error && "statusCode" in error
+                  ? Number(error.statusCode)
+                  : 500;
               return gatewayError(status, "Não consegui concluir esta resposta. Tente novamente.");
             },
           });
         } catch (error) {
-          const status = typeof error === "object" && error && "statusCode" in error ? Number(error.statusCode) : 400;
-          const raw = error instanceof Error ? error.message : "Não foi possível iniciar a conversa.";
+          const status =
+            typeof error === "object" && error && "statusCode" in error
+              ? Number(error.statusCode)
+              : 400;
+          const raw =
+            error instanceof Error ? error.message : "Não foi possível iniciar a conversa.";
           return new Response(gatewayError(status, raw), { status });
         }
       },

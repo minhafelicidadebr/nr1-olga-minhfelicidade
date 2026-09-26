@@ -14,26 +14,45 @@ export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
 });
 
-const navItems = [
-  { to: "/dashboard", label: "Visão geral", icon: "◆" },
-  { to: "/cockpit", label: "Cockpit NR-1", icon: "⬡" },
-  { to: "/executive", label: "Executivo 180°", icon: "❖" },
-  { to: "/company", label: "Empresa", icon: "▣" },
-  { to: "/cycles", label: "Ciclos COPSOQ", icon: "◐" },
-  { to: "/controls", label: "Controles NR-1", icon: "⛨" },
-  { to: "/risk", label: "Matriz de risco", icon: "▲" },
-  { to: "/risk-review", label: "Revisão de risco", icon: "⚖" },
-  { to: "/readiness", label: "Prontidão GRO", icon: "✦" },
-  { to: "/actions", label: "Plano de ação", icon: "✓" },
-  { to: "/documents", label: "Documentos", icon: "▤" },
-  { to: "/estrategia", label: "Sra. EstratégIA", icon: "✦" },
-] as const;
+type Persona = "sst" | "manager" | "viewer";
+type NavItem = { to: string; label: string; icon: string; access: Persona[] };
+const navItems: NavItem[] = [
+  { to: "/dashboard", label: "Visão geral", icon: "◆", access: ["sst", "manager", "viewer"] },
+  { to: "/audit", label: "Auditoria e linhagem", icon: "⌘", access: ["sst", "manager", "viewer"] },
+  { to: "/cockpit", label: "Cockpit operacional", icon: "⬡", access: ["sst", "manager", "viewer"] },
+  { to: "/executive", label: "Visão executiva", icon: "❖", access: ["manager", "viewer"] },
+  { to: "/company", label: "Empresa", icon: "▣", access: ["sst", "manager"] },
+  { to: "/cycles", label: "Ciclos COPSOQ", icon: "◐", access: ["sst", "manager"] },
+  { to: "/controls", label: "Controles NR-1", icon: "⛨", access: ["sst", "manager"] },
+  { to: "/risk", label: "Sinais psicossociais", icon: "▲", access: ["sst", "manager", "viewer"] },
+  { to: "/risk-review", label: "Revisão contextual", icon: "⚖", access: ["sst", "manager"] },
+  { to: "/readiness", label: "Prontidão GRO", icon: "✦", access: ["sst", "manager"] },
+  { to: "/actions", label: "Plano de ação", icon: "✓", access: ["sst", "manager"] },
+  {
+    to: "/pilot-activation",
+    label: "Ativação de piloto real",
+    icon: "⚑",
+    access: ["sst", "manager"],
+  },
+  { to: "/retention", label: "Retenção e exclusão", icon: "⌛", access: ["sst", "manager"] },
+  { to: "/documents", label: "Documentos", icon: "▤", access: ["sst", "manager", "viewer"] },
+  { to: "/estrategia", label: "Sra. EstratégIA", icon: "✦", access: ["sst", "manager"] },
+];
+
+function isPersonaAllowed(pathname: string, persona: Persona) {
+  const item = navItems.find(
+    (candidate) => pathname === candidate.to || pathname.startsWith(`${candidate.to}/`),
+  );
+  return !item || item.access.includes(persona);
+}
 
 function AuthenticatedLayout() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const [ready, setReady] = useState(false);
   const [email, setEmail] = useState<string>("");
   const [orgName, setOrgName] = useState<string>("");
+  const [persona, setPersona] = useState<Persona>("viewer");
 
   useEffect(() => {
     let mounted = true;
@@ -59,6 +78,9 @@ function AuthenticatedLayout() {
       }
       const org = profile?.organizations as { name?: string } | null;
       setOrgName(org?.name ?? "Sem organização");
+      setPersona(
+        profile?.persona === "sst" ? "sst" : profile?.persona === "manager" ? "manager" : "viewer",
+      );
       setReady(true);
       if (result.created && result.inviteCode) {
         navigate({ to: "/company", search: { welcome: "1", code: result.inviteCode } });
@@ -74,12 +96,32 @@ function AuthenticatedLayout() {
     };
   }, [navigate]);
 
+  const routeAllowed = isPersonaAllowed(pathname, persona);
+  useEffect(() => {
+    if (ready && !routeAllowed) navigate({ to: "/dashboard" });
+  }, [navigate, ready, routeAllowed]);
+
   if (!ready) {
     return (
       <div className="grid min-h-screen place-items-center bg-background">
         <div className="flex items-center gap-3 text-sm text-muted-foreground">
           <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
           Autenticando…
+        </div>
+      </div>
+    );
+  }
+
+  if (!routeAllowed) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-background px-6 text-center">
+        <div>
+          <p className="font-display text-xl font-semibold">
+            Acesso não disponível para este perfil
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Você será redirecionado para a visão geral.
+          </p>
         </div>
       </div>
     );
@@ -92,7 +134,7 @@ function AuthenticatedLayout() {
         aria-hidden
       />
       <div className="relative flex min-h-screen">
-        <Sidebar orgName={orgName} email={email} />
+        <Sidebar orgName={orgName} email={email} persona={persona} />
         <main className="flex-1 overflow-x-hidden">
           <Outlet />
         </main>
@@ -102,7 +144,15 @@ function AuthenticatedLayout() {
   );
 }
 
-function Sidebar({ orgName, email }: { orgName: string; email: string }) {
+function Sidebar({
+  orgName,
+  email,
+  persona,
+}: {
+  orgName: string;
+  email: string;
+  persona: Persona;
+}) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const amAdminFn = useServerFn(amIPlatformAdmin);
   const { data: adminCheck } = useQuery({
@@ -134,25 +184,27 @@ function Sidebar({ orgName, email }: { orgName: string; email: string }) {
       </div>
 
       <nav className="mt-6 space-y-1">
-        {navItems.map((item) => {
-          const active = path.startsWith(item.to);
-          return (
-            <Link
-              key={item.to}
-              to={item.to}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
-                active
-                  ? "bg-gradient-primary text-primary-foreground shadow-soft"
-                  : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-              }`}
-            >
-              <span aria-hidden className="text-base">
-                {item.icon}
-              </span>
-              {item.label}
-            </Link>
-          );
-        })}
+        {navItems
+          .filter((item) => item.access.includes(persona))
+          .map((item) => {
+            const active = path.startsWith(item.to);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
+                  active
+                    ? "bg-gradient-primary text-primary-foreground shadow-soft"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                }`}
+              >
+                <span aria-hidden className="text-base">
+                  {item.icon}
+                </span>
+                {item.label}
+              </Link>
+            );
+          })}
         {isPlatformAdmin && (
           <Link
             to="/leads"
@@ -166,6 +218,21 @@ function Sidebar({ orgName, email }: { orgName: string; email: string }) {
               ✉
             </span>
             Backoffice · Leads
+          </Link>
+        )}
+        {isPlatformAdmin && (
+          <Link
+            to="/scientific-reviews"
+            className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
+              path.startsWith("/scientific-reviews")
+                ? "bg-gradient-primary text-primary-foreground shadow-soft"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+            }`}
+          >
+            <span aria-hidden className="text-base">
+              🔬
+            </span>
+            Revisões científicas
           </Link>
         )}
       </nav>

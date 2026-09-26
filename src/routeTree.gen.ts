@@ -19,6 +19,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedActionsRouteImport } from './routes/_authenticated.actions'
+import { Route as AuthenticatedAuditRouteImport } from './routes/_authenticated.audit'
 import { Route as AuthenticatedCockpitRouteImport } from './routes/_authenticated.cockpit'
 import { Route as AuthenticatedCompanyRouteImport } from './routes/_authenticated.company'
 import { Route as AuthenticatedControlsRouteImport } from './routes/_authenticated.controls'
@@ -28,10 +29,14 @@ import { Route as AuthenticatedDocumentsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedEstrategiaRouteImport } from './routes/_authenticated.estrategia'
 import { Route as AuthenticatedExecutiveRouteImport } from './routes/_authenticated.executive'
 import { Route as AuthenticatedLeadsRouteImport } from './routes/_authenticated.leads'
+import { Route as AuthenticatedPilotActivationRouteImport } from './routes/_authenticated.pilot-activation'
 import { Route as AuthenticatedReadinessRouteImport } from './routes/_authenticated.readiness'
+import { Route as AuthenticatedRetentionRouteImport } from './routes/_authenticated.retention'
 import { Route as AuthenticatedRiskRouteImport } from './routes/_authenticated.risk'
 import { Route as AuthenticatedRiskReviewRouteImport } from './routes/_authenticated.risk-review'
+import { Route as AuthenticatedScientificReviewsRouteImport } from './routes/_authenticated.scientific-reviews'
 import { Route as RespondTokenRouteImport } from './routes/respond.$token'
+import { Route as ScientificReviewTokenRouteImport } from './routes/scientific-review.$token'
 import { Route as SignupIndexRouteImport } from './routes/signup.index'
 import { Route as SignupCollaboratorRouteImport } from './routes/signup.collaborator'
 import { Route as SignupManagerRouteImport } from './routes/signup.manager'
@@ -87,6 +92,11 @@ const AuthenticatedActionsRoute = AuthenticatedActionsRouteImport.update({
   path: '/actions',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedAuditRoute = AuthenticatedAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedCockpitRoute = AuthenticatedCockpitRouteImport.update({
   id: '/cockpit',
   path: '/cockpit',
@@ -132,9 +142,20 @@ const AuthenticatedLeadsRoute = AuthenticatedLeadsRouteImport.update({
   path: '/leads',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedPilotActivationRoute =
+  AuthenticatedPilotActivationRouteImport.update({
+    id: '/pilot-activation',
+    path: '/pilot-activation',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedReadinessRoute = AuthenticatedReadinessRouteImport.update({
   id: '/readiness',
   path: '/readiness',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedRetentionRoute = AuthenticatedRetentionRouteImport.update({
+  id: '/retention',
+  path: '/retention',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedRiskRoute = AuthenticatedRiskRouteImport.update({
@@ -147,9 +168,20 @@ const AuthenticatedRiskReviewRoute = AuthenticatedRiskReviewRouteImport.update({
   path: '/risk-review',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedScientificReviewsRoute =
+  AuthenticatedScientificReviewsRouteImport.update({
+    id: '/scientific-reviews',
+    path: '/scientific-reviews',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const RespondTokenRoute = RespondTokenRouteImport.update({
   id: '/respond/$token',
   path: '/respond/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScientificReviewTokenRoute = ScientificReviewTokenRouteImport.update({
+  id: '/scientific-review/$token',
+  path: '/scientific-review/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignupIndexRoute = SignupIndexRouteImport.update({
@@ -188,6 +220,7 @@ export interface FileRoutesByFullPath {
   '/services': typeof ServicesRoute
   '/terms': typeof TermsRoute
   '/actions': typeof AuthenticatedActionsRoute
+  '/audit': typeof AuthenticatedAuditRoute
   '/cockpit': typeof AuthenticatedCockpitRoute
   '/company': typeof AuthenticatedCompanyRoute
   '/controls': typeof AuthenticatedControlsRoute
@@ -197,10 +230,14 @@ export interface FileRoutesByFullPath {
   '/estrategia': typeof AuthenticatedEstrategiaRoute
   '/executive': typeof AuthenticatedExecutiveRoute
   '/leads': typeof AuthenticatedLeadsRoute
+  '/pilot-activation': typeof AuthenticatedPilotActivationRoute
   '/readiness': typeof AuthenticatedReadinessRoute
+  '/retention': typeof AuthenticatedRetentionRoute
   '/risk': typeof AuthenticatedRiskRoute
   '/risk-review': typeof AuthenticatedRiskReviewRoute
+  '/scientific-reviews': typeof AuthenticatedScientificReviewsRoute
   '/respond/$token': typeof RespondTokenRoute
+  '/scientific-review/$token': typeof ScientificReviewTokenRoute
   '/signup/collaborator': typeof SignupCollaboratorRoute
   '/signup/manager': typeof SignupManagerRoute
   '/signup/sst': typeof SignupSstRoute
@@ -217,6 +254,7 @@ export interface FileRoutesByTo {
   '/services': typeof ServicesRoute
   '/terms': typeof TermsRoute
   '/actions': typeof AuthenticatedActionsRoute
+  '/audit': typeof AuthenticatedAuditRoute
   '/cockpit': typeof AuthenticatedCockpitRoute
   '/company': typeof AuthenticatedCompanyRoute
   '/controls': typeof AuthenticatedControlsRoute
@@ -226,10 +264,14 @@ export interface FileRoutesByTo {
   '/estrategia': typeof AuthenticatedEstrategiaRoute
   '/executive': typeof AuthenticatedExecutiveRoute
   '/leads': typeof AuthenticatedLeadsRoute
+  '/pilot-activation': typeof AuthenticatedPilotActivationRoute
   '/readiness': typeof AuthenticatedReadinessRoute
+  '/retention': typeof AuthenticatedRetentionRoute
   '/risk': typeof AuthenticatedRiskRoute
   '/risk-review': typeof AuthenticatedRiskReviewRoute
+  '/scientific-reviews': typeof AuthenticatedScientificReviewsRoute
   '/respond/$token': typeof RespondTokenRoute
+  '/scientific-review/$token': typeof ScientificReviewTokenRoute
   '/signup/collaborator': typeof SignupCollaboratorRoute
   '/signup/manager': typeof SignupManagerRoute
   '/signup/sst': typeof SignupSstRoute
@@ -248,6 +290,7 @@ export interface FileRoutesById {
   '/services': typeof ServicesRoute
   '/terms': typeof TermsRoute
   '/_authenticated/actions': typeof AuthenticatedActionsRoute
+  '/_authenticated/audit': typeof AuthenticatedAuditRoute
   '/_authenticated/cockpit': typeof AuthenticatedCockpitRoute
   '/_authenticated/company': typeof AuthenticatedCompanyRoute
   '/_authenticated/controls': typeof AuthenticatedControlsRoute
@@ -257,10 +300,14 @@ export interface FileRoutesById {
   '/_authenticated/estrategia': typeof AuthenticatedEstrategiaRoute
   '/_authenticated/executive': typeof AuthenticatedExecutiveRoute
   '/_authenticated/leads': typeof AuthenticatedLeadsRoute
+  '/_authenticated/pilot-activation': typeof AuthenticatedPilotActivationRoute
   '/_authenticated/readiness': typeof AuthenticatedReadinessRoute
+  '/_authenticated/retention': typeof AuthenticatedRetentionRoute
   '/_authenticated/risk': typeof AuthenticatedRiskRoute
   '/_authenticated/risk-review': typeof AuthenticatedRiskReviewRoute
+  '/_authenticated/scientific-reviews': typeof AuthenticatedScientificReviewsRoute
   '/respond/$token': typeof RespondTokenRoute
+  '/scientific-review/$token': typeof ScientificReviewTokenRoute
   '/signup/collaborator': typeof SignupCollaboratorRoute
   '/signup/manager': typeof SignupManagerRoute
   '/signup/sst': typeof SignupSstRoute
@@ -279,6 +326,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/terms'
     | '/actions'
+    | '/audit'
     | '/cockpit'
     | '/company'
     | '/controls'
@@ -288,10 +336,14 @@ export interface FileRouteTypes {
     | '/estrategia'
     | '/executive'
     | '/leads'
+    | '/pilot-activation'
     | '/readiness'
+    | '/retention'
     | '/risk'
     | '/risk-review'
+    | '/scientific-reviews'
     | '/respond/$token'
+    | '/scientific-review/$token'
     | '/signup/collaborator'
     | '/signup/manager'
     | '/signup/sst'
@@ -308,6 +360,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/terms'
     | '/actions'
+    | '/audit'
     | '/cockpit'
     | '/company'
     | '/controls'
@@ -317,10 +370,14 @@ export interface FileRouteTypes {
     | '/estrategia'
     | '/executive'
     | '/leads'
+    | '/pilot-activation'
     | '/readiness'
+    | '/retention'
     | '/risk'
     | '/risk-review'
+    | '/scientific-reviews'
     | '/respond/$token'
+    | '/scientific-review/$token'
     | '/signup/collaborator'
     | '/signup/manager'
     | '/signup/sst'
@@ -338,6 +395,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/terms'
     | '/_authenticated/actions'
+    | '/_authenticated/audit'
     | '/_authenticated/cockpit'
     | '/_authenticated/company'
     | '/_authenticated/controls'
@@ -347,10 +405,14 @@ export interface FileRouteTypes {
     | '/_authenticated/estrategia'
     | '/_authenticated/executive'
     | '/_authenticated/leads'
+    | '/_authenticated/pilot-activation'
     | '/_authenticated/readiness'
+    | '/_authenticated/retention'
     | '/_authenticated/risk'
     | '/_authenticated/risk-review'
+    | '/_authenticated/scientific-reviews'
     | '/respond/$token'
+    | '/scientific-review/$token'
     | '/signup/collaborator'
     | '/signup/manager'
     | '/signup/sst'
@@ -369,6 +431,7 @@ export interface RootRouteChildren {
   ServicesRoute: typeof ServicesRoute
   TermsRoute: typeof TermsRoute
   RespondTokenRoute: typeof RespondTokenRoute
+  ScientificReviewTokenRoute: typeof ScientificReviewTokenRoute
   SignupCollaboratorRoute: typeof SignupCollaboratorRoute
   SignupManagerRoute: typeof SignupManagerRoute
   SignupSstRoute: typeof SignupSstRoute
@@ -448,6 +511,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedActionsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/audit': {
+      id: '/_authenticated/audit'
+      path: '/audit'
+      fullPath: '/audit'
+      preLoaderRoute: typeof AuthenticatedAuditRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/cockpit': {
       id: '/_authenticated/cockpit'
       path: '/cockpit'
@@ -511,11 +581,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLeadsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/pilot-activation': {
+      id: '/_authenticated/pilot-activation'
+      path: '/pilot-activation'
+      fullPath: '/pilot-activation'
+      preLoaderRoute: typeof AuthenticatedPilotActivationRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/readiness': {
       id: '/_authenticated/readiness'
       path: '/readiness'
       fullPath: '/readiness'
       preLoaderRoute: typeof AuthenticatedReadinessRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/retention': {
+      id: '/_authenticated/retention'
+      path: '/retention'
+      fullPath: '/retention'
+      preLoaderRoute: typeof AuthenticatedRetentionRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/risk': {
@@ -532,11 +616,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRiskReviewRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/scientific-reviews': {
+      id: '/_authenticated/scientific-reviews'
+      path: '/scientific-reviews'
+      fullPath: '/scientific-reviews'
+      preLoaderRoute: typeof AuthenticatedScientificReviewsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/respond/$token': {
       id: '/respond/$token'
       path: '/respond/$token'
       fullPath: '/respond/$token'
       preLoaderRoute: typeof RespondTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/scientific-review/$token': {
+      id: '/scientific-review/$token'
+      path: '/scientific-review/$token'
+      fullPath: '/scientific-review/$token'
+      preLoaderRoute: typeof ScientificReviewTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/signup/': {
@@ -579,6 +677,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteChildren {
   AuthenticatedActionsRoute: typeof AuthenticatedActionsRoute
+  AuthenticatedAuditRoute: typeof AuthenticatedAuditRoute
   AuthenticatedCockpitRoute: typeof AuthenticatedCockpitRoute
   AuthenticatedCompanyRoute: typeof AuthenticatedCompanyRoute
   AuthenticatedControlsRoute: typeof AuthenticatedControlsRoute
@@ -588,13 +687,17 @@ interface AuthenticatedRouteChildren {
   AuthenticatedEstrategiaRoute: typeof AuthenticatedEstrategiaRoute
   AuthenticatedExecutiveRoute: typeof AuthenticatedExecutiveRoute
   AuthenticatedLeadsRoute: typeof AuthenticatedLeadsRoute
+  AuthenticatedPilotActivationRoute: typeof AuthenticatedPilotActivationRoute
   AuthenticatedReadinessRoute: typeof AuthenticatedReadinessRoute
+  AuthenticatedRetentionRoute: typeof AuthenticatedRetentionRoute
   AuthenticatedRiskRoute: typeof AuthenticatedRiskRoute
   AuthenticatedRiskReviewRoute: typeof AuthenticatedRiskReviewRoute
+  AuthenticatedScientificReviewsRoute: typeof AuthenticatedScientificReviewsRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedActionsRoute: AuthenticatedActionsRoute,
+  AuthenticatedAuditRoute: AuthenticatedAuditRoute,
   AuthenticatedCockpitRoute: AuthenticatedCockpitRoute,
   AuthenticatedCompanyRoute: AuthenticatedCompanyRoute,
   AuthenticatedControlsRoute: AuthenticatedControlsRoute,
@@ -604,9 +707,12 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedEstrategiaRoute: AuthenticatedEstrategiaRoute,
   AuthenticatedExecutiveRoute: AuthenticatedExecutiveRoute,
   AuthenticatedLeadsRoute: AuthenticatedLeadsRoute,
+  AuthenticatedPilotActivationRoute: AuthenticatedPilotActivationRoute,
   AuthenticatedReadinessRoute: AuthenticatedReadinessRoute,
+  AuthenticatedRetentionRoute: AuthenticatedRetentionRoute,
   AuthenticatedRiskRoute: AuthenticatedRiskRoute,
   AuthenticatedRiskReviewRoute: AuthenticatedRiskReviewRoute,
+  AuthenticatedScientificReviewsRoute: AuthenticatedScientificReviewsRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
@@ -624,6 +730,7 @@ const rootRouteChildren: RootRouteChildren = {
   ServicesRoute: ServicesRoute,
   TermsRoute: TermsRoute,
   RespondTokenRoute: RespondTokenRoute,
+  ScientificReviewTokenRoute: ScientificReviewTokenRoute,
   SignupCollaboratorRoute: SignupCollaboratorRoute,
   SignupManagerRoute: SignupManagerRoute,
   SignupSstRoute: SignupSstRoute,

@@ -1,49 +1,42 @@
-import type { InstrumentManifest, Item, Scale } from "./types";
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Scoring engine (Onda 1) — determinístico, fator a fator.
-// ─────────────────────────────────────────────────────────────────────────────
-// Produz APENAS o "sinal do instrumento" (score psicométrico normalizado por
-// dimensão), com metadados de incerteza e dados faltantes. NÃO produz
-// classificação de risco — essa separação é deliberada (ADR-0003 / Onda 3).
-//
-// Convenção do resultado: maior score normalizado = situação MAIS FAVORÁVEL.
-//   - polaridade "positive": normaliza direto.
-//   - polaridade "negative": inverte (100 - x), pois valor bruto alto é ruim.
-//   - reverseScored no item: inversão adicional independente da polaridade.
-// ─────────────────────────────────────────────────────────────────────────────
+import type { Dimension, InstrumentManifest, Item, Scale } from "./types";
 
 export type Answers = Record<string, number | null | undefined>;
+export type Interpretation = "seguro" | "atenção" | "risco";
 
 export type DimensionScore = {
   key: string;
   label: string;
-  /** 0–100, orientado para "maior = melhor". null quando suprimido por dados faltantes. */
+  /** Legacy: 0–100 favorável. Canonical sum: raw source sum. */
   score: number | null;
+  rawScore?: number | null;
+  sourceRange?: [number, number] | null;
+  interpretation?: Interpretation | null;
+  occurrence?: boolean;
+  guidance?: string;
   nItems: number;
   nAnswered: number;
-  missingRate: number; // 0–1
+  missingRate: number;
   suppressed: boolean;
-  /** Confiança qualitativa do score baseada em cobertura de itens. */
   uncertainty: "low" | "medium" | "high";
 };
 
 export type ScoreResult = {
   instrumentCode: string;
   instrumentVersion: string;
+  scoringMethod: InstrumentManifest["scoring"]["method"];
   dimensions: DimensionScore[];
-  /** Cobertura global de itens respondidos (0–1). */
   coverage: number;
   totalItems: number;
   totalAnswered: number;
+  finalGroRisk: false;
 };
 
 function scaleBounds(scale: Scale): { min: number; max: number } {
-  const values = scale.points.map((p) => p.value);
+  const values = scale.points.map((point) => point.value);
   return { min: Math.min(...values), max: Math.max(...values) };
 }
 
-/** Normaliza um valor bruto para 0–100 aplicando polaridade e reverse do item. */
+/** Legacy normalization only. Canonical sum values are already source-coded. */
 export function normalizeItemValue(
   raw: number,
   scale: Scale,
@@ -53,68 +46,51 @@ export function normalizeItemValue(
   const { min, max } = scaleBounds(scale);
   if (max === min) return 0;
   const clamped = Math.max(min, Math.min(max, raw));
-  let norm = ((clamped - min) / (max - min)) * 100;
-  // Duas inversões possíveis; aplicá-las em sequência (XOR final).
-  const invert = (polarity === "negative") !== reverseScored;
-  if (invert) norm = 100 - norm;
-  return norm;
+  let normalized = ((clamped - min) / (max - min)) * 100;
+  if ((polarity === "negative") !== reverseScored) normalized = 100 - normalized;
+  return normalized;
 }
-
-function uncertaintyFor(missingRate: number): "low" | "medium" | "high" {
-  if (missingRate <= 0.1) return "low";
-  if (missingRate <= 0.34) return "medium";
-  return "high";
-}
-
-/**
- * Calcula os scores por dimensão a partir de um manifesto e um conjunto de
- * respostas por item. Puro e determinístico.
- */
 export function scoreResponses(manifest: InstrumentManifest, answers: Answers): ScoreResult {
-  const scaleById = new Map(manifest.scales.map((s) => [s.id, s]));
-  const itemsByDim = new Map<string, Item[]>();
-  for (const it of manifest.items) {
-    const list = itemsByDim.get(it.dimensionKey) ?? [];
-    list.push(it);
-    itemsByDim.set(it.dimensionKey, list);
+  if (manifest.scoring.method === "sum_by_dimension") {
+    return scoreCanonicalSums(manifest, answers);
   }
+  return scoreLegacyMeans(manifest, answers);
+}
 
-  const { minItemsPerDimension, policy } = manifest.scoring.missingData;
+function scoreLegacyMeans(manifest: InstrumentManifest, answers: Answers): ScoreResult {
+  if (manifest.scoring.method !== "mean_by_dimension") throw new Error("invalid_scoring_dispatch");
+  const scaleById = new Map(manifest.scales.map((scale) => [scale.id, scale]));
+  const itemsByDimension = groupItems(manifest.items);
   const dimensions: DimensionScore[] = [];
   let totalItems = 0;
   let totalAnswered = 0;
 
-  for (const dim of manifest.dimensions) {
-    const items = itemsByDim.get(dim.key) ?? [];
+  for (const dimension of manifest.dimensions) {
+    const items = itemsByDimension.get(dimension.key) ?? [];
     const normalized: number[] = [];
-    for (const it of items) {
-      const raw = answers[it.id];
+    for (const item of items) {
+      const raw = answers[item.id];
       if (raw == null || Number.isNaN(raw)) continue;
-      const scale = scaleById.get(it.scaleId)!;
-      normalized.push(normalizeItemValue(raw, scale, dim.polarity, it.reverseScored));
+      normalized.push(
+        normalizeItemValue(
+          raw,
+          scaleById.get(item.scaleId)!,
+          dimension.polarity,
+          item.reverseScored,
+        ),
+      );
     }
     const nItems = items.length;
     const nAnswered = normalized.length;
     const missingRate = nItems === 0 ? 1 : (nItems - nAnswered) / nItems;
     totalItems += nItems;
     totalAnswered += nAnswered;
-
-    let score: number | null;
-    let suppressed = false;
-    if (nAnswered < minItemsPerDimension) {
-      score = null;
-      suppressed = true;
-    } else if (policy === "impute_mean" && nAnswered < nItems) {
-      // Imputa a média dos respondidos (equivalente à média dos presentes).
-      score = round2(mean(normalized));
-    } else {
-      score = round2(mean(normalized));
-    }
+    const suppressed = nAnswered < manifest.scoring.missingData.minItemsPerDimension;
 
     dimensions.push({
-      key: dim.key,
-      label: dim.label,
-      score,
+      key: dimension.key,
+      label: dimension.label,
+      score: suppressed ? null : round2(mean(normalized)),
       nItems,
       nAnswered,
       missingRate: round2(missingRate),
@@ -123,19 +99,112 @@ export function scoreResponses(manifest: InstrumentManifest, answers: Answers): 
     });
   }
 
+  return resultEnvelope(manifest, dimensions, totalItems, totalAnswered);
+}
+
+function scoreCanonicalSums(manifest: InstrumentManifest, answers: Answers): ScoreResult {
+  const itemIds = new Set(manifest.items.map((item) => item.id));
+  const unknown = Object.keys(answers).filter((key) => !itemIds.has(key));
+  if (unknown.length) throw new Error(`invalid_answers: unknown items: ${unknown.join(",")}`);
+
+  const scaleById = new Map(manifest.scales.map((scale) => [scale.id, scale]));
+  for (const item of manifest.items) {
+    const raw = answers[item.id];
+    if (item.required && (raw == null || Number.isNaN(raw))) {
+      throw new Error(`incomplete_answers: required item ${item.id}`);
+    }
+    if (raw == null) continue;
+    const allowed = scaleById.get(item.scaleId)?.points.some((point) => point.value === raw);
+    if (!allowed) throw new Error(`invalid_answers: value for item ${item.id}`);
+  }
+
+  const itemsByDimension = groupItems(manifest.items);
+  const dimensions = manifest.dimensions.map((dimension) =>
+    scoreCanonicalDimension(dimension, itemsByDimension.get(dimension.key) ?? [], answers),
+  );
+  return resultEnvelope(manifest, dimensions, manifest.items.length, manifest.items.length);
+}
+function scoreCanonicalDimension(
+  dimension: Dimension,
+  items: Item[],
+  answers: Answers,
+): DimensionScore {
+  const values = items.map((item) => answers[item.id] as number);
+  if (dimension.specialHandling?.kind === "offensive_occurrence") {
+    return {
+      key: dimension.key,
+      label: dimension.label,
+      score: null,
+      rawScore: null,
+      sourceRange: null,
+      interpretation: null,
+      occurrence: values.some((value) => value !== dimension.specialHandling!.noOccurrenceValue),
+      guidance: dimension.specialHandling.guidance,
+      nItems: items.length,
+      nAnswered: values.length,
+      missingRate: 0,
+      suppressed: false,
+      uncertainty: "low",
+    };
+  }
+
+  const rawScore = values.reduce((sum, value) => sum + value, 0);
+  const interpretation = dimension.interpretationBands?.find(
+    (band) => rawScore >= band.min && rawScore <= band.max,
+  )?.classification;
+  if (!dimension.scoreRange || !interpretation) {
+    throw new Error(`invalid_manifest: canonical dimension ${dimension.key} lacks range/bands`);
+  }
+  return {
+    key: dimension.key,
+    label: dimension.label,
+    score: rawScore,
+    rawScore,
+    sourceRange: dimension.scoreRange,
+    interpretation,
+    nItems: items.length,
+    nAnswered: values.length,
+    missingRate: 0,
+    suppressed: false,
+    uncertainty: "low",
+  };
+}
+
+function resultEnvelope(
+  manifest: InstrumentManifest,
+  dimensions: DimensionScore[],
+  totalItems: number,
+  totalAnswered: number,
+): ScoreResult {
   return {
     instrumentCode: manifest.code,
     instrumentVersion: manifest.version,
+    scoringMethod: manifest.scoring.method,
     dimensions,
     coverage: totalItems === 0 ? 0 : round2(totalAnswered / totalItems),
     totalItems,
     totalAnswered,
+    finalGroRisk: false,
   };
 }
 
-function mean(xs: number[]): number {
-  return xs.reduce((a, b) => a + b, 0) / xs.length;
+function groupItems(items: Item[]): Map<string, Item[]> {
+  const grouped = new Map<string, Item[]>();
+  for (const item of items)
+    grouped.set(item.dimensionKey, [...(grouped.get(item.dimensionKey) ?? []), item]);
+  return grouped;
 }
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
+
+function uncertaintyFor(missingRate: number): "low" | "medium" | "high" {
+  if (missingRate <= 0.1) return "low";
+  if (missingRate <= 0.34) return "medium";
+  return "high";
+}
+
+function mean(values: number[]): number {
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
 }

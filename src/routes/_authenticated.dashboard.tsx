@@ -260,14 +260,29 @@ function DashboardPage() {
       <header className="flex flex-col gap-5 border-b border-border pb-7 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Visão geral · NR-1</p>
-            <span className="rounded-full border border-success/30 bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">Operação monitorada</span>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+              Visão geral · NR-1
+            </p>
+            <span className="rounded-full border border-success/30 bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
+              Operação monitorada
+            </span>
           </div>
-          <h1 className="mt-2 font-display text-3xl font-semibold text-foreground sm:text-4xl">Status NR-1 hoje</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">Decisões prioritárias, maturidade e evidências em uma única visão executiva.</p>
+          <h1 className="mt-2 font-display text-3xl font-semibold text-foreground sm:text-4xl">
+            Status NR-1 hoje
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            Decisões prioritárias, maturidade e evidências em uma única visão executiva.
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <div className="text-left lg:text-right"><p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Atualizado</p><p className="text-xs font-medium text-foreground">{new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}</p></div>
+          <div className="text-left lg:text-right">
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+              Atualizado
+            </p>
+            <p className="text-xs font-medium text-foreground">
+              {new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}
+            </p>
+          </div>
           <Link
             to="/cycles"
             className="inline-flex items-center gap-2 rounded-full bg-gradient-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 focus-ring"
@@ -288,9 +303,15 @@ function DashboardPage() {
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
             Prioridade do dia
           </p>
-           <div className="mt-3 flex items-start gap-3">
-            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${overdueCount > 0 ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success"}`}>
-              {overdueCount > 0 ? <AlertTriangle className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />}
+          <div className="mt-3 flex items-start gap-3">
+            <span
+              className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${overdueCount > 0 ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success"}`}
+            >
+              {overdueCount > 0 ? (
+                <AlertTriangle className="h-5 w-5" />
+              ) : (
+                <CheckCircle2 className="h-5 w-5" />
+              )}
             </span>
             <div>
               <h2 className="font-display text-xl font-semibold text-foreground">
@@ -310,10 +331,19 @@ function DashboardPage() {
             </div>
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <Link to={overdueCount > 0 || nextAction ? "/actions" : "/cycles"} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-ring">
-              {overdueCount > 0 || nextAction ? "Resolver agora" : "Iniciar próximo passo"}<ArrowRight className="h-4 w-4" aria-hidden />
+            <Link
+              to={overdueCount > 0 || nextAction ? "/actions" : "/cycles"}
+              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-ring"
+            >
+              {overdueCount > 0 || nextAction ? "Resolver agora" : "Iniciar próximo passo"}
+              <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
-            {nextAction?.due_date && <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarClock className="h-3.5 w-3.5" />Prazo {formatShortDate(nextAction.due_date)}</span>}
+            {nextAction?.due_date && (
+              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                <CalendarClock className="h-3.5 w-3.5" />
+                Prazo {formatShortDate(nextAction.due_date)}
+              </span>
+            )}
           </div>
         </div>
 
@@ -328,8 +358,13 @@ function DashboardPage() {
               to={item.to}
               className="group flex min-w-0 flex-col justify-center border-r border-border px-3 py-5 text-center transition last:border-r-0 hover:bg-surface-1 focus-ring sm:px-5"
             >
-              <item.icon className="mx-auto h-5 w-5 text-primary transition group-hover:-translate-y-0.5" aria-hidden />
-              <span className="mt-2 truncate text-sm font-semibold text-foreground">{item.label}</span>
+              <item.icon
+                className="mx-auto h-5 w-5 text-primary transition group-hover:-translate-y-0.5"
+                aria-hidden
+              />
+              <span className="mt-2 truncate text-sm font-semibold text-foreground">
+                {item.label}
+              </span>
               <span className="mt-0.5 text-[11px] text-muted-foreground">{item.hint}</span>
             </Link>
           ))}
@@ -354,7 +389,9 @@ function DashboardPage() {
           value={activeCycles}
           hint={`${cycles?.length ?? 0} ciclos no histórico`}
           icon={Activity}
-          progress={(cycles?.length ?? 0) > 0 ? Math.round((activeCycles / (cycles?.length ?? 1)) * 100) : 0}
+          progress={
+            (cycles?.length ?? 0) > 0 ? Math.round((activeCycles / (cycles?.length ?? 1)) * 100) : 0
+          }
           to="/cycles"
         />
         <ExecutiveMetricCard
@@ -369,7 +406,11 @@ function DashboardPage() {
           value={overdueCount}
           hint={overdueCount === 0 ? "tudo no prazo" : "requer atenção"}
           icon={overdueCount > 0 ? AlertTriangle : CheckCircle2}
-          progress={actions?.length ? Math.round(((actions.length - overdueCount) / actions.length) * 100) : 100}
+          progress={
+            actions?.length
+              ? Math.round(((actions.length - overdueCount) / actions.length) * 100)
+              : 100
+          }
           critical={overdueCount > 0}
           to="/actions"
         />
@@ -605,13 +646,39 @@ function ExecutiveMetricCard({
 }) {
   const safeProgress = progress === undefined ? undefined : Math.min(100, Math.max(0, progress));
   return (
-    <Link to={to} className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-elegant focus-ring">
+    <Link
+      to={to}
+      className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-elegant focus-ring"
+    >
       <div className="flex items-start justify-between gap-3">
-        <div><p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{label}</p><p className={`mt-2 font-display text-3xl font-semibold ${critical ? "text-destructive" : "text-foreground"}`}>{value}</p></div>
-        <span className={`grid h-10 w-10 place-items-center rounded-xl ${critical ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}><Icon className="h-5 w-5" /></span>
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+            {label}
+          </p>
+          <p
+            className={`mt-2 font-display text-3xl font-semibold ${critical ? "text-destructive" : "text-foreground"}`}
+          >
+            {value}
+          </p>
+        </div>
+        <span
+          className={`grid h-10 w-10 place-items-center rounded-xl ${critical ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}
+        >
+          <Icon className="h-5 w-5" />
+        </span>
       </div>
-      <div className="mt-4 flex items-center justify-between gap-2"><p className="truncate text-[11px] text-muted-foreground">{hint}</p><ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100" /></div>
-      {safeProgress !== undefined && <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary"><div className={`h-full rounded-full transition-all ${critical ? "bg-destructive" : "bg-primary"}`} style={{ width: `${safeProgress}%` }} /></div>}
+      <div className="mt-4 flex items-center justify-between gap-2">
+        <p className="truncate text-[11px] text-muted-foreground">{hint}</p>
+        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100" />
+      </div>
+      {safeProgress !== undefined && (
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary">
+          <div
+            className={`h-full rounded-full transition-all ${critical ? "bg-destructive" : "bg-primary"}`}
+            style={{ width: `${safeProgress}%` }}
+          />
+        </div>
+      )}
     </Link>
   );
 }
@@ -725,16 +792,22 @@ function MaturityRadarCard({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-        {weakestAxis && <span className="inline-flex items-center gap-2 rounded-full border border-warning/30 bg-warning/10 px-3 py-1.5 text-xs font-semibold text-foreground"><Target className="h-3.5 w-3.5 text-warning" />Foco: {weakestAxis.label} · {weakestAxis.score}%</span>}
-        {nextAction?.due_date && (
-          <Link
-            to="/actions"
-            className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-primary/40 hover:bg-surface-1"
-          >
-            <CalendarClock className="h-3.5 w-3.5 text-primary" aria-hidden />
-            Próxima ação: {formatShortDate(nextAction.due_date)} · {truncate(nextAction.title, 28)}
-          </Link>
-        )}
+          {weakestAxis && (
+            <span className="inline-flex items-center gap-2 rounded-full border border-warning/30 bg-warning/10 px-3 py-1.5 text-xs font-semibold text-foreground">
+              <Target className="h-3.5 w-3.5 text-warning" />
+              Foco: {weakestAxis.label} · {weakestAxis.score}%
+            </span>
+          )}
+          {nextAction?.due_date && (
+            <Link
+              to="/actions"
+              className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-primary/40 hover:bg-surface-1"
+            >
+              <CalendarClock className="h-3.5 w-3.5 text-primary" aria-hidden />
+              Próxima ação: {formatShortDate(nextAction.due_date)} ·{" "}
+              {truncate(nextAction.title, 28)}
+            </Link>
+          )}
         </div>
       </header>
 
