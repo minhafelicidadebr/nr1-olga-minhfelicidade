@@ -20,8 +20,8 @@ describe("COPSOQ II — Registry integration", () => {
     expect(getInstrument("copsoq2_medio_pt_v1")?.items).toHaveLength(76);
   });
 
-  it("listInstruments retorna 4 manifestos (demo + Portugal curto/médio + Brasil curto)", () => {
-    expect(listInstruments()).toHaveLength(4);
+  it("listInstruments retorna 3 manifestos (demo + curto + medio)", () => {
+    expect(listInstruments()).toHaveLength(3);
   });
 
   it("ambas validam contra o schema", () => {

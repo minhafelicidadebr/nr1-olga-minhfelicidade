@@ -67,23 +67,6 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   return brandedErrorResponse();
 }
 
-// SCIENTIFIC_REVIEW_LINKS (SRL-1): the reviewer's bearer token is part of
-// this path. A Referrer header leaking to an outbound reference link (or to
-// any embedded third-party resource) would leak the token. Force
-// no-referrer at the HTTP level for this route regardless of the browser's
-// default policy or any per-link rel attribute.
-function withNoReferrerPolicy(request: Request, response: Response): Response {
-  const url = new URL(request.url);
-  if (!url.pathname.startsWith("/scientific-review/")) return response;
-  const headers = new Headers(response.headers);
-  headers.set("Referrer-Policy", "no-referrer");
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
-}
-
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
@@ -95,7 +78,7 @@ export default {
 
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return withNoReferrerPolicy(request, await normalizeCatastrophicSsrResponse(response));
+      return await normalizeCatastrophicSsrResponse(response);
     } catch (error) {
       console.error(error);
       return brandedErrorResponse();

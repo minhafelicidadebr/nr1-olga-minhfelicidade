@@ -86,93 +86,10 @@ export function isSyntheticDemoFrom(env: EnvSource): boolean {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// CONTRATO DE AMBIENTE (Track S) — vocabulário único entre app e banco
-// ─────────────────────────────────────────────────────────────────────────────
-// A Wave A introduziu no banco `organizations.data_classification`
-// (SYNTHETIC|REAL) e `organizations.environment_class` (DEMO|TEST|PRODUCTION).
-// O aplicativo já tinha o conceito de estágio (`PRODUCT_STAGE`). Ter duas
-// nomenclaturas para a mesma ideia é convite a divergência, então o estágio
-// permanece a ÚNICA variável de entrada e o vocabulário do banco é DERIVADO
-// dele — não há `APP_ENVIRONMENT` nem `DATA_CLASSIFICATION` como variáveis
-// independentes que alguém possa configurar em contradição com o estágio.
-//
-//   demo_sintetica → DEMO       / SYNTHETIC
-//   piloto         → TEST       / REAL
-//   producao       → PRODUCTION / REAL
-//
-// `productStageFrom` já é fail-closed: qualquer valor desconhecido ou ausente
-// resolve para `demo_sintetica`, o estágio mais restritivo.
-// ─────────────────────────────────────────────────────────────────────────────
-
-export type EnvironmentClass = "DEMO" | "TEST" | "PRODUCTION";
-export type DataClassification = "SYNTHETIC" | "REAL";
-
-const STAGE_TO_ENVIRONMENT: Record<ProductStage, EnvironmentClass> = {
-  demo_sintetica: "DEMO",
-  piloto: "TEST",
-  producao: "PRODUCTION",
-};
-
-/** `environment_class` esperado no banco, derivado do estágio declarado. */
-export function environmentClassFrom(env: EnvSource): EnvironmentClass {
-  return STAGE_TO_ENVIRONMENT[productStageFrom(env)];
-}
-
-/**
- * `data_classification` esperada para tenants deste ambiente. Em `demo_sintetica`
- * o banco força SYNTHETIC por trigger (gate `synthetic_environment`); aqui a
- * expectativa do app é declarada para que divergência entre app e banco seja
- * detectável em vez de silenciosa.
- */
-export function expectedDataClassificationFrom(env: EnvSource): DataClassification {
-  return environmentClassFrom(env) === "DEMO" ? "SYNTHETIC" : "REAL";
-}
-
-/**
- * Efeitos colaterais REAIS (e-mail, WhatsApp, cobrança, webhook de cliente,
- * integração corporativa) só são permitidos em PRODUCTION **e** com liberação
- * explícita. FAIL-CLOSED em três níveis:
- *
- *   - estágio ausente/inválido      → demo_sintetica → DEMO → bloqueado;
- *   - estágio DEMO ou TEST          → bloqueado;
- *   - PRODUCTION sem a flag         → bloqueado.
- *
- * Espelha no app a mesma fronteira que `assert_real_side_effect_allowed()`
- * garante no banco. As duas camadas são independentes de propósito: uma protege
- * o processo, a outra protege o dado.
- */
-export function externalEffectsAllowedFrom(env: EnvSource): boolean {
-  return environmentClassFrom(env) === "PRODUCTION" && readFlagFrom(env, "FLAG_EXTERNAL_EFFECTS");
-}
-
-/** `environment_class` do ambiente corrente. */
-export function environmentClass(): EnvironmentClass {
-  return environmentClassFrom(ambientEnv());
-}
-
-/** `data_classification` esperada no ambiente corrente. */
-export function expectedDataClassification(): DataClassification {
-  return expectedDataClassificationFrom(ambientEnv());
-}
-
-/** Efeitos colaterais reais liberados no ambiente corrente? Fail-closed. */
-export function externalEffectsAllowed(): boolean {
-  return externalEffectsAllowedFrom(ambientEnv());
-}
-
 export const flags = {
   /** Permite ABRIR campanhas/ciclos que coletam respostas de trabalhadores reais. */
   get realCampaigns(): boolean {
     return readFlag("FLAG_REAL_CAMPAIGNS");
-  },
-  /**
-   * Permite efeitos colaterais reais fora do sistema (e-mail, cobrança,
-   * webhook de cliente). Só tem efeito em `producao` — ver
-   * `externalEffectsAllowedFrom`.
-   */
-  get externalEffects(): boolean {
-    return externalEffectsAllowed();
   },
   /** Permite executar o motor de classificação de risco (compute_cycle_risk). */
   get riskEngine(): boolean {

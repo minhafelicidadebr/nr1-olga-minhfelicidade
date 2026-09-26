@@ -22,8 +22,6 @@ import { SRQ20_ITEMS, SRQ20_CITATION, CARE_CHANNELS, type Srq20Answers } from "@
 import { DEMO_INSTRUMENT } from "@/lib/instruments/demo-instrument";
 import { getInstrumentByVersionId } from "@/lib/instruments/registry";
 import { deriveRendererModel } from "@/lib/instruments/deriveRendererModel";
-import { CanonicalInstrumentFlow } from "@/components/CanonicalInstrumentFlow";
-import { RealPilotConsentFlow } from "@/components/RealPilotConsentFlow";
 import type { InstrumentManifest } from "@/lib/instruments/types";
 
 export const Route = createFileRoute("/respond/$token")({
@@ -49,12 +47,6 @@ type Lookup = {
   // (Requirement 5.1/5.4): vínculo ciclo→versão do Instrument Registry.
   // `null` para ciclos legados/demo (comportamento atual preservado).
   instrument_version_id: string | null;
-  // REAL-PILOT-ACTIVATION: 'synthetic' (comportamento preservado) ou
-  // 'real_worker' apenas quando pilot_activations chegou a status=activated
-  // para este ciclo. Determina qual componente de consentimento é exibido;
-  // não concede nenhum acesso novo por si só (submit_real_pilot_response
-  // reaplica a checagem no servidor de forma independente).
-  data_classification: string;
 };
 
 function RespondPage() {
@@ -107,33 +99,6 @@ function RespondPage() {
       );
     }
     manifest = resolved;
-  }
-
-  if (manifest.scoring.method === "sum_by_dimension") {
-    // REAL-PILOT-ACTIVATION: data_classification is set by activate_pilot,
-    // never by this client. A cycle showing 'real_worker' here has already
-    // passed request → dpo approval → activation server-side; this branch
-    // only selects which consent copy and which submission RPC to use.
-    if (lookup.data_classification === "real_worker") {
-      return (
-        <RealPilotConsentFlow
-          token={token}
-          cycleName={lookup.cycle_name}
-          organizationName={lookup.organization_name}
-          manifest={manifest}
-          onDone={() => setDone(true)}
-        />
-      );
-    }
-    return (
-      <CanonicalInstrumentFlow
-        token={token}
-        cycleName={lookup.cycle_name}
-        organizationName={lookup.organization_name}
-        manifest={manifest}
-        onDone={() => setDone(true)}
-      />
-    );
   }
 
   return (

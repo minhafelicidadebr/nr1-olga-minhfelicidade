@@ -1,13 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  createMembershipInvite,
-  listMembershipInvites,
-  type MembershipInvite,
-} from "@/lib/membership.functions";
 import {
   Copy,
   Share2,
@@ -108,32 +102,6 @@ function CompanyPage() {
         .select("*", { count: "exact", head: true })
         .eq("organization_id", org!.id);
       return count ?? 0;
-    },
-  });
-
-  const membershipListFn = useServerFn(listMembershipInvites);
-  const membershipCreateFn = useServerFn(createMembershipInvite);
-  const { data: membershipInvites } = useQuery({
-    queryKey: ["membership-invites", org?.id],
-    enabled: !!org?.id,
-    queryFn: () => membershipListFn({ data: { organizationId: org!.id } }),
-  });
-  const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState<"admin" | "dpo" | "manager" | "viewer">("manager");
-  const [inviteDays, setInviteDays] = useState(7);
-  const membershipCreate = useMutation({
-    mutationFn: () =>
-      membershipCreateFn({
-        data: {
-          organizationId: org!.id,
-          email: inviteEmail.trim(),
-          role: inviteRole,
-          expiresDays: inviteDays,
-        },
-      }),
-    onSuccess: () => {
-      setInviteEmail("");
-      qc.invalidateQueries({ queryKey: ["membership-invites", org?.id] });
     },
   });
 
@@ -247,7 +215,6 @@ function CompanyPage() {
     );
 
   const availablePresets = SECTOR_PRESETS.filter((p) => !sectors.includes(p));
-  const visibleMembershipInvites = (membershipInvites ?? []) as MembershipInvite[];
 
   return (
     <div className="px-6 py-10 sm:px-10">
@@ -317,103 +284,6 @@ function CompanyPage() {
             <Users className="h-3.5 w-3.5" /> {memberCount ?? 0} membro(s) vinculado(s)
           </span>
           <span>Compartilhe este código para vincular novos membros</span>
-        </div>
-      </section>
-
-      {/* Membership invites */}
-      <section className="mt-6 rounded-3xl border border-border bg-card p-6 shadow-soft">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="font-display font-semibold text-foreground">Convites nominais</h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Convide gestores e administradores por e-mail com papel, validade e uso único. O
-              servidor confirma a permissão do owner/admin antes de criar o convite.
-            </p>
-          </div>
-          <Users className="h-4 w-4 text-primary" />
-        </div>
-        <form
-          className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto_auto_auto]"
-          onSubmit={(event) => {
-            event.preventDefault();
-            membershipCreate.mutate();
-          }}
-        >
-          <input
-            type="email"
-            required
-            value={inviteEmail}
-            onChange={(event) => setInviteEmail(event.target.value)}
-            placeholder="pessoa@empresa.com"
-            className="rounded-xl border border-border bg-background px-3 py-2 text-sm"
-            aria-label="E-mail do convidado"
-          />
-          <select
-            value={inviteRole}
-            onChange={(event) => setInviteRole(event.target.value as typeof inviteRole)}
-            className="rounded-xl border border-border bg-background px-3 py-2 text-sm"
-            aria-label="Papel do convidado"
-          >
-            <option value="manager">Gestor</option>
-            <option value="admin">Administrador</option>
-            <option value="dpo">DPO</option>
-            <option value="viewer">Visualizador</option>
-          </select>
-          <select
-            value={inviteDays}
-            onChange={(event) => setInviteDays(Number(event.target.value))}
-            className="rounded-xl border border-border bg-background px-3 py-2 text-sm"
-            aria-label="Validade do convite"
-          >
-            {[1, 7, 14, 30].map((days) => (
-              <option key={days} value={days}>
-                {days}d
-              </option>
-            ))}
-          </select>
-          <button
-            type="submit"
-            disabled={membershipCreate.isPending || !inviteEmail.trim()}
-            className="inline-flex items-center justify-center gap-1 rounded-xl bg-gradient-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-          >
-            <Plus className="h-4 w-4" />
-            {membershipCreate.isPending ? "Criando…" : "Criar convite"}
-          </button>
-        </form>
-        {membershipCreate.error && (
-          <p className="mt-3 text-xs text-destructive">
-            Não foi possível criar o convite. Verifique sua permissão e os dados informados.
-          </p>
-        )}
-        <div className="mt-5 space-y-2">
-          {visibleMembershipInvites.length === 0 ? (
-            <p className="text-xs text-muted-foreground">Nenhum convite nominal pendente.</p>
-          ) : (
-            visibleMembershipInvites.map((invite) => {
-              const inviteLink = `${typeof window !== "undefined" ? window.location.origin : ""}/accept-invite?token=${encodeURIComponent(invite.token)}`;
-              return (
-                <div
-                  key={invite.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-background px-3 py-2 text-xs"
-                >
-                  <div>
-                    <p className="font-medium text-foreground">{invite.email}</p>
-                    <p className="text-muted-foreground">
-                      {invite.role} · expira{" "}
-                      {new Date(invite.expires_at).toLocaleDateString("pt-BR")}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => navigator.clipboard.writeText(inviteLink)}
-                    className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 font-semibold text-foreground hover:bg-secondary"
-                  >
-                    <Copy className="h-3 w-3" /> Copiar link
-                  </button>
-                </div>
-              );
-            })
-          )}
         </div>
       </section>
 

@@ -655,13 +655,6 @@ export const COPSOQ2_MEDIO_PT: InstrumentManifest = {
     "Validada com N=4162 trabalhadores portugueses.",
   version: "1.0.0",
   status: "in_review",
-  variant: "medium",
-  locale: "pt-PT",
-  lifecycle: {
-    state: "PARKED_SCIENTIFIC_RECONCILIATION",
-    futureGate: "B-XL.2-MEDIUM-CANONICALIZATION",
-    notes: "Não canônico e não elegível para produção até reconciliação científica explícita.",
-  },
   license: {
     name: "COPSOQ II — Versão Portuguesa (licença NÃO VERIFICADA — pendente recibo jurídico)",
     holder:

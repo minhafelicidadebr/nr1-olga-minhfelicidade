@@ -7,11 +7,10 @@ import { recordAuditEvent } from "@/lib/audit.functions";
 import { flags } from "@/lib/flags";
 import { SectionHeader, EmptyState, LoadingShimmer } from "@/components/ui/state";
 import {
-  describeInstrumentCard,
+  estimateMinutes,
   instrumentShortLabel,
   listInstrumentOptions,
 } from "@/lib/instruments/display";
-import { COPSOQ2_BR_SHORT_VERSION_ID } from "@/lib/instruments/copsoq2-br-short";
 
 import {
   Search,
@@ -44,7 +43,6 @@ export const Route = createFileRoute("/_authenticated/cycles")({
 type Instrument = "copsoq_short" | "copsoq_medium" | "copsoq_long" | "srq20";
 type CycleRow = {
   id: string;
-  organization_id: string;
   name: string;
   instrument: string;
   status: string;
@@ -79,7 +77,7 @@ function CyclesPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("cycles")
-        .select("id, organization_id, name, instrument, status, opens_at, closes_at, created_at")
+        .select("id, name, instrument, status, opens_at, closes_at, created_at")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as CycleRow[];
@@ -186,41 +184,6 @@ function CyclesPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["cycles"] }),
   });
 
-  const invitationMut = useMutation({
-    mutationFn: async (cycle: CycleRow) => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Sessão expirada. Entre novamente.");
-      const token = crypto.randomUUID().replaceAll("-", "");
-      const expiresAt = cycle.closes_at
-        ? new Date(`${cycle.closes_at}T23:59:59Z`).toISOString()
-        : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-      const { error } = await supabase.from("invitations").insert({
-        organization_id: cycle.organization_id,
-        cycle_id: cycle.id,
-        token,
-        max_uses: 500,
-        expires_at: expiresAt,
-        created_by: user.id,
-      });
-      if (error) throw error;
-      try {
-        await audit({
-          data: {
-            event_type: "invitation.created",
-            entity: "invitations",
-            payload: { cycle_id: cycle.id, max_uses: 500, expires_at: expiresAt },
-          },
-        });
-      } catch {
-        /* non-fatal */
-      }
-      return token;
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["invitations"] }),
-  });
-
   return (
     <div className="px-6 py-10 sm:px-10 animate-fade-in">
       <SectionHeader
@@ -229,18 +192,20 @@ function CyclesPage() {
         subtitle="Gerencie suas pesquisas de riscos psicossociais — cada avaliação é um ciclo COPSOQ auditável com k-anonimato ≥ 5."
         action={
           <div className="flex flex-wrap gap-2">
-            <Link
-              to="/executive"
+            <button
+              type="button"
               className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition hover:border-primary/40"
+              title="Em breve"
             >
               <BarChart3 className="h-3.5 w-3.5" /> Resumo Consolidado
-            </Link>
-            <span
-              className="inline-flex cursor-not-allowed items-center gap-2 rounded-full border border-border bg-secondary px-4 py-2 text-xs font-semibold text-muted-foreground opacity-70"
-              title="Indisponível no modo sintético"
+            </button>
+            <button
+              type="button"
+              className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-foreground transition hover:border-primary/40"
+              title="Em breve"
             >
-              <Download className="h-3.5 w-3.5" /> Importar Planilha · indisponível
-            </span>
+              <Download className="h-3.5 w-3.5" /> Importar Planilha
+            </button>
             <button
               type="button"
               onClick={() => setShowCreate((v) => !v)}
@@ -271,11 +236,6 @@ function CyclesPage() {
         <div className="mt-6">
           <NewCyclePanel onDone={() => setShowCreate(false)} />
         </div>
-      )}
-      {invitationMut.isError && (
-        <p className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          Não foi possível gerar o convite. Verifique sua permissão e tente novamente.
-        </p>
       )}
 
       {/* Filtros — busca + pílulas */}
@@ -353,8 +313,6 @@ function CyclesPage() {
                     deleteMut.mutate(c.id);
                   }
                 }}
-                onCreateInvitation={() => invitationMut.mutate(c)}
-                invitationPending={invitationMut.isPending}
               />
             );
           })
@@ -373,19 +331,15 @@ function AvaliacaoCard({
   inviteToken,
   onArchive,
   onDelete,
-  onCreateInvitation,
-  invitationPending,
 }: {
   cycle: CycleRow;
   responses: number;
   inviteToken: string | null;
   onArchive: () => void;
   onDelete: () => void;
-  onCreateInvitation: () => void;
-  invitationPending: boolean;
 }) {
   const [copied, setCopied] = useState(false);
-  const min = 5; // mínimo de liberação agregada k=5 respondentes
+  const min = 12; // meta mínima psicométrica k=12 respondentes
   const pct = Math.min(100, Math.round((responses / min) * 100));
   const link =
     inviteToken && typeof window !== "undefined"
@@ -419,8 +373,7 @@ function AvaliacaoCard({
           </div>
           {responses > 0 && responses < min && (
             <div className="mt-2 inline-flex items-center gap-2 rounded-full border border-warning/40 bg-warning/5 px-3 py-1 text-[11px] text-warning">
-              ⚠ {responses}/{min} ({pct}%) — mínimo de liberação agregada {min}, faltam{" "}
-              {min - responses}
+              ⚠ {responses}/{min} ({pct}%) — mínimo psicométrico {min}, faltam {min - responses}
             </div>
           )}
         </div>
@@ -440,18 +393,16 @@ function AvaliacaoCard({
             </ChipButton>
           </>
         ) : (
-          <ChipButton icon={Link2} tone="warning" onClick={onCreateInvitation}>
-            {invitationPending ? "Gerando…" : "Gerar convite"}
-          </ChipButton>
+          <ChipDisabled icon={Link2} label="Link Geral" hint="Gere um convite" />
         )}
         <ChipLink icon={Layers} tone="gold" to="/company">
           Setores
         </ChipLink>
         <ChipLink icon={Megaphone} tone="danger" to="/documents">
-          Comunicado (rascunho)
+          Comunicado
         </ChipLink>
         <ChipLink icon={FileText} tone="info" to="/documents">
-          Metodologia (rascunho)
+          Texto PGR
         </ChipLink>
         <ChipLink icon={ShieldCheck} tone="green" to="/controls">
           Controles
@@ -620,7 +571,7 @@ function FilterGroup<T extends string>({
 function NewCyclePanel({ onDone }: { onDone: () => void }) {
   const qc = useQueryClient();
   const [name, setName] = useState("");
-  const [instrument, setInstrument] = useState<Instrument>("copsoq_short");
+  const [instrument, setInstrument] = useState<Instrument>("copsoq_medium");
   const [opensAt, setOpensAt] = useState("");
   const [closesAt, setClosesAt] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -628,7 +579,15 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
   const create = useMutation({
     mutationFn: async () => {
       setError(null);
-      const syntheticDemo = !flags.realCampaigns;
+      // Onda 0 — abertura de campanhas reais desabilitada (fail-closed). A coleta de
+      // respostas de trabalhadores exige instrumento governado, anti-correlação e
+      // consentimento versionado, ainda não entregues. Ref.: PLANO §4.1 item 1 e §2.1.
+      if (!flags.realCampaigns) {
+        throw new Error(
+          "Abertura de campanhas reais desabilitada nesta etapa (DEMO SINTÉTICA). " +
+            "Use a demonstração com dados sintéticos — ver PRODUCTION_READINESS.md.",
+        );
+      }
       const {
         data: { user },
       } = await supabase.auth.getUser();
@@ -639,39 +598,14 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
         .maybeSingle();
       if (!profile?.organization_id)
         throw new Error("Sua conta ainda não tem organização vinculada.");
-      // FAIL-CLOSED binding (ADR-0001): the selected instrument's identity
-      // must be explicit on the row it's actually saved with — never derived
-      // from a separate hardcoded branch that could silently disagree with
-      // what the user picked. Only "copsoq_short" has a governed, DB-backed
-      // canonical version today (COPSOQ2_BR_SHORT_VERSION_ID, 40 items/23
-      // dimensions, in_review/synthetic_only). Any other selection has no
-      // governed version to bind to, so instrument_version_id stays null —
-      // which correctly falls back to the demo instrument (display.ts) and
-      // is never silently presented as the canonical Brazilian instrument.
-      const instrumentVersionId =
-        instrument === "copsoq_short" ? COPSOQ2_BR_SHORT_VERSION_ID : null;
-      const { error: insErr } = await supabase.from("cycles").insert(
-        syntheticDemo
-          ? {
-              organization_id: profile.organization_id,
-              name,
-              instrument,
-              instrument_version_id: instrumentVersionId,
-              data_classification: "synthetic",
-              opens_at: opensAt || null,
-              closes_at: closesAt || null,
-              created_by: user!.id,
-            }
-          : {
-              organization_id: profile.organization_id,
-              name,
-              instrument,
-              instrument_version_id: instrumentVersionId,
-              opens_at: opensAt || null,
-              closes_at: closesAt || null,
-              created_by: user!.id,
-            },
-      );
+      const { error: insErr } = await supabase.from("cycles").insert({
+        organization_id: profile.organization_id,
+        name,
+        instrument,
+        opens_at: opensAt || null,
+        closes_at: closesAt || null,
+        created_by: user!.id,
+      });
       if (insErr) throw insErr;
     },
     onSuccess: () => {
@@ -731,60 +665,50 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
               respondente sempre recebe o DEMO_INSTRUMENT enquanto o ciclo não
               estiver vinculado a uma versão governada (ADR-0001). */}
           <div className="grid gap-2 sm:grid-cols-2">
-            {listInstrumentOptions()
-              .filter((opt) => flags.realCampaigns || opt.value === "copsoq_short")
-              .map((opt) => {
-                const active = instrument === (opt.value as Instrument);
-                // describeInstrumentCard resolves the copsoq_short binding
-                // internally (always against COPSOQ2_BR_SHORT_VERSION_ID) —
-                // this render never depends on a boundVersionId computed
-                // separately and passed in from here, which is exactly what
-                // silently regressed to the demo fallback before this fix
-                // (MICRO-WAVE 29).
-                const card = describeInstrumentCard(opt.value);
-                return (
-                  <button
-                    type="button"
-                    key={opt.value}
-                    onClick={() => setInstrument(opt.value as Instrument)}
-                    className={`rounded-xl border px-3 py-2.5 text-left transition ${
-                      active
-                        ? "border-primary bg-primary/10"
-                        : "border-border bg-background hover:border-primary/40"
-                    }`}
-                  >
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={`font-display text-sm font-semibold ${active ? "text-primary" : "text-foreground"}`}
-                      >
-                        {card.title}
-                      </span>
-                      <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
-                        {card.itemsLabel} · {card.dimensionsLabel}
-                        {card.showDuration && ` · ${card.durationLabel}`}
-                      </span>
-                      {card.nominalOnly && (
-                        <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-warning">
-                          rótulo nominal
-                        </span>
-                      )}
-                      {card.statusBadge && (
-                        <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary">
-                          {card.statusBadge}
-                        </span>
-                      )}
+            {listInstrumentOptions().map((opt) => {
+              const active = instrument === (opt.value as Instrument);
+              return (
+                <button
+                  type="button"
+                  key={opt.value}
+                  onClick={() => setInstrument(opt.value as Instrument)}
+                  className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                    active
+                      ? "border-primary bg-primary/10"
+                      : "border-border bg-background hover:border-primary/40"
+                  }`}
+                >
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`font-display text-sm font-semibold ${active ? "text-primary" : "text-foreground"}`}
+                    >
+                      {opt.label}
                     </span>
-                    <span className="mt-1 block text-[10px] leading-relaxed text-muted-foreground">
-                      {card.description}
+                    <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+                      {opt.effectiveItemCount} itens · ~{estimateMinutes(opt.effectiveItemCount)}min
                     </span>
-                  </button>
-                );
-              })}
+                    {opt.nominalOnly && (
+                      <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-warning">
+                        rótulo nominal
+                      </span>
+                    )}
+                    {opt.status && (
+                      <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-primary">
+                        {opt.status}
+                      </span>
+                    )}
+                  </span>
+                  <span className="mt-1 block text-[10px] leading-relaxed text-muted-foreground">
+                    {opt.hint}
+                  </span>
+                </button>
+              );
+            })}
           </div>
           <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
-            {flags.realCampaigns
-              ? "Nenhuma versão do COPSOQ está production_approved — falta licença e revisão científica independente (ADR-0001)."
-              : "Modo demo: o ciclo será criado como synthetic com o COPSOQ II-Br SHORT canônico; campanhas reais permanecem bloqueadas."}
+            Nenhuma versão do COPSOQ está <code>production_approved</code> — falta licença e revisão
+            científica independente (ADR-0001). Até isso acontecer, todo ciclo COPSOQ renderiza o
+            instrumento de demonstração, independente do rótulo escolhido.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3">

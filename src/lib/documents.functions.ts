@@ -60,15 +60,23 @@ export const generateDocument = createServerFn({ method: "POST" })
       cycle = c ?? null;
     }
 
-    // O-XL deliberately does not export automatic risk decisions. Frozen signals
-    // are consumed by the operational UI and qualified-human review workflow.
-    const risks: any[] = [];
-    const { data: actions } = await supabase
-      .from("action_items")
-      .select("title, dimension, control_level, status, owner_name, due_date")
-      .eq("organization_id", orgId)
-      .order("created_at", { ascending: false })
-      .limit(60);
+    const [{ data: risks }, { data: actions }] = await Promise.all([
+      data.cycleId
+        ? supabase
+            .from("risk_scores")
+            .select(
+              "dimension, mean_score, probability, severity, risk_level, n_responses, unit_id",
+            )
+            .eq("cycle_id", data.cycleId)
+            .order("risk_level", { ascending: false })
+        : Promise.resolve({ data: [] as any[] }),
+      supabase
+        .from("action_items")
+        .select("title, dimension, control_level, status, owner_name, due_date")
+        .eq("organization_id", orgId)
+        .order("created_at", { ascending: false })
+        .limit(60),
+    ]);
 
     // Controls (declared) — used by `controles_implantados`
     const { data: ctrlRows } = await supabase
@@ -100,7 +108,73 @@ export const generateDocument = createServerFn({ method: "POST" })
     const version = (ver as number) ?? 1;
 
     // Evolution data (for "evolucao" kind) — compare current cycle vs previous
-    const evolution = null;
+    let evolution: {
+      cycleAName: string;
+      cycleBName: string;
+      rows: { dimension: string; before: number; after: number; delta: number }[];
+      summary: { improved: number; stable: number; worsened: number; avgDelta: number };
+    } | null = null;
+
+    if (data.kind === "evolucao" && data.cycleId) {
+      // Find previous cycle
+      const { data: allCycles } = await supabase
+        .from("cycles")
+        .select("id, name")
+        .eq("organization_id", orgId)
+        .order("created_at", { ascending: true });
+      const idx = (allCycles ?? []).findIndex((c2: any) => c2.id === data.cycleId);
+      if (idx > 0) {
+        const prevCycle = (allCycles ?? [])[idx - 1] as { id: string; name: string };
+        const { data: prevRisks } = await supabase
+          .from("risk_scores")
+          .select("dimension, mean_score, unit_id")
+          .eq("cycle_id", prevCycle.id);
+
+        // Compute avg by dimension for each cycle
+        function avgByDim(list: any[]) {
+          const byDim = new Map<string, number[]>();
+          for (const s of list ?? []) {
+            const arr = byDim.get(s.dimension) ?? [];
+            arr.push(Number(s.mean_score));
+            byDim.set(s.dimension, arr);
+          }
+          const out = new Map<string, number>();
+          for (const [d, vals] of byDim) {
+            out.set(d, vals.reduce((a: number, v: number) => a + v, 0) / vals.length);
+          }
+          return out;
+        }
+
+        const mapA = avgByDim(prevRisks ?? []);
+        const mapB = avgByDim(risks ?? []);
+        const allDims = [...new Set([...mapA.keys(), ...mapB.keys()])].sort();
+
+        const rows = allDims
+          .map((d) => {
+            const a = mapA.get(d);
+            const b = mapB.get(d);
+            if (a == null || b == null) return null;
+            return { dimension: d, before: a, after: b, delta: b - a };
+          })
+          .filter(
+            (r): r is { dimension: string; before: number; after: number; delta: number } =>
+              r !== null,
+          );
+        rows.sort((x, y) => y.delta - x.delta);
+
+        const improved = rows.filter((r) => r.delta < -1).length;
+        const worsened = rows.filter((r) => r.delta > 1).length;
+        const stable = rows.length - improved - worsened;
+        const avgDelta = rows.length > 0 ? rows.reduce((a, r) => a + r.delta, 0) / rows.length : 0;
+
+        evolution = {
+          cycleAName: prevCycle.name,
+          cycleBName: cycle?.name ?? "Ciclo atual",
+          rows,
+          summary: { improved, stable, worsened, avgDelta },
+        };
+      }
+    }
 
     const { bytes, sha256 } = await buildPdf({
       kind: data.kind,
@@ -227,9 +301,27 @@ export const generateDocumentDemo = createServerFn({ method: "POST" })
       if (o) org = { name: o.name, cnpj: o.cnpj ?? "—", sector: o.sector ?? "—" };
     }
 
-    // Demo documents contain only illustrative controls/actions. They never fabricate
-    // a COPSOQ score, probability, severity, classification, or cycle delta.
-    const riskRows: any[] = [];
+    // Rich synthetic data so every section renders
+    const dims = [
+      "Demandas quantitativas",
+      "Demandas emocionais",
+      "Influencia no trabalho",
+      "Apoio social",
+      "Justica organizacional",
+      "Conflito trabalho-vida",
+      "Assedio moral",
+      "Saude geral",
+    ];
+    const units = ["Operacoes", "Comercial", "Engenharia", "RH"];
+    const riskRows = dims.map((d, i) => ({
+      dimension: d,
+      mean_score: 28 + ((i * 7) % 55),
+      probability: ((i * 2) % 5) + 1,
+      severity: i % 2 === 0 ? 4 : 3,
+      risk_level: (((i * 2) % 5) + 1) * (i % 2 === 0 ? 4 : 3),
+      n_responses: 12 + i * 3,
+      unit: units[i % units.length],
+    }));
     const actions = [
       {
         title: "Reduzir reunioes recorrentes em 30%",
@@ -294,7 +386,27 @@ export const generateDocumentDemo = createServerFn({ method: "POST" })
       riskRows,
       actions,
       controls,
-      evolution: null,
+      evolution:
+        data.kind === "evolucao"
+          ? {
+              cycleAName: "Ciclo 1 - Diagnostico Inicial (Jan 2026)",
+              cycleBName: "Ciclo 2 - Monitoramento (Jul 2026)",
+              rows: dims
+                .map((d, i) => ({
+                  dimension: d,
+                  before: 35 + ((i * 11) % 40),
+                  after: 28 + ((i * 7) % 55),
+                  delta: 28 + ((i * 7) % 55) - (35 + ((i * 11) % 40)),
+                }))
+                .sort((a, b) => b.delta - a.delta),
+              summary: {
+                improved: 5,
+                stable: 1,
+                worsened: 2,
+                avgDelta: -3.2,
+              },
+            }
+          : null,
       version: 0,
       generatedBy: userId,
       demo: true,
@@ -364,10 +476,12 @@ export const generateBundle = createServerFn({ method: "POST" })
       .maybeSingle();
     if (!cyc) throw new Error("Ciclo não encontrado.");
 
-    // Bundles do not include legacy automatic risk decisions. They remain
-    // available only for governed action/control material until human review is exported.
-    const risks: any[] = [];
-    const [{ data: actions }, { data: ctrlRows }] = await Promise.all([
+    const [{ data: risks }, { data: actions }, { data: ctrlRows }] = await Promise.all([
+      supabase
+        .from("risk_scores")
+        .select("dimension, mean_score, probability, severity, risk_level, n_responses, unit_id")
+        .eq("cycle_id", data.cycleId)
+        .order("risk_level", { ascending: false }),
       supabase
         .from("action_items")
         .select("title, dimension, control_level, status, owner_name, due_date")

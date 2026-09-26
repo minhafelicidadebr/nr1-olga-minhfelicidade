@@ -193,16 +193,7 @@ function SignupSST() {
     setLoading(true);
 
     const sectorJoined = sectors.join(", ");
-    const headcountNum = headcount ? Number(headcount) : undefined;
-    setPendingProvision({
-      kind: "org",
-      name: orgName,
-      cnpj,
-      sector: sectorJoined,
-      instrument,
-      headcount: headcountNum,
-      sectors,
-    });
+    setPendingProvision({ kind: "org", name: orgName, cnpj, sector: sectorJoined, instrument });
 
     try {
       const r = await signUpUser({
@@ -223,14 +214,7 @@ function SignupSST() {
         );
         return;
       }
-      const org = await createOrgForSST({
-        name: orgName,
-        cnpj,
-        sector: sectorJoined,
-        instrument,
-        headcount: headcountNum,
-        sectors,
-      });
+      const org = await createOrgForSST({ name: orgName, cnpj, sector: sectorJoined, instrument });
       clearPendingProvision();
       nav({ to: "/company", search: { welcome: "1", code: org.invite_code ?? "" } });
     } catch (err2) {
