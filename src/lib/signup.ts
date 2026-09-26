@@ -43,12 +43,17 @@ export async function createOrgForSST(opts: {
   cnpj?: string;
   sector?: string;
   instrument: "copsoq_short" | "copsoq_medium" | "copsoq_long" | "copsoq_iii_brasil";
+  headcount?: number;
+  sectors?: string[];
 }) {
-  const { data, error } = await supabase.rpc("create_sst_organization", {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase.rpc as any)("create_sst_organization", {
     _name: opts.name,
     _cnpj: opts.cnpj || undefined,
     _sector: opts.sector || undefined,
     _instrument: opts.instrument,
+    _headcount: opts.headcount ?? undefined,
+    _sectors: opts.sectors?.length ? opts.sectors : undefined,
   });
   const org = data?.[0];
   if (error || !org) throw error ?? new Error("Falha ao criar empresa.");
@@ -81,6 +86,8 @@ export type PendingProvision =
       cnpj?: string;
       sector?: string;
       instrument: "copsoq_short" | "copsoq_medium" | "copsoq_long" | "copsoq_iii_brasil";
+      headcount?: number;
+      sectors?: string[];
     }
   | { kind: "join"; code: string; persona: "manager" | "collaborator"; sector?: string };
 
@@ -131,6 +138,8 @@ export async function provisionPendingIfAny(): Promise<{ created: boolean; invit
         cnpj: pending.cnpj,
         sector: pending.sector,
         instrument: pending.instrument,
+        headcount: pending.headcount,
+        sectors: pending.sectors,
       });
       clearPendingProvision();
       return { created: true, inviteCode: org.invite_code ?? undefined };

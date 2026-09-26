@@ -2,12 +2,14 @@ import { describe, it, expect } from "vitest";
 import {
   CYCLE_INSTRUMENTS,
   describeInstrument,
+  describeInstrumentCard,
   estimateMinutes,
   instrumentShortLabel,
   listInstrumentOptions,
 } from "./display";
 import { DEMO_INSTRUMENT } from "./demo-instrument";
 import { getInstrument } from "./registry";
+import { COPSOQ2_BR_SHORT_VERSION_ID } from "./copsoq2-br-short";
 
 describe("mapeamento enum → Registry", () => {
   it("copsoq_short resolve um manifesto real no Registry", () => {
@@ -180,5 +182,73 @@ describe("listInstrumentOptions / instrumentShortLabel", () => {
   it("copsoq_iii_brasil não é confundido com a versão média", () => {
     expect(instrumentShortLabel("copsoq_iii_brasil")).not.toMatch(/m[ée]di/i);
     expect(instrumentShortLabel("copsoq_iii_brasil")).toMatch(/III/);
+  });
+});
+
+describe("MICRO-WAVE 28 — UI truth for the canonical BR Short binding", () => {
+  it("copsoq_short bound to COPSOQ2_BR_SHORT_VERSION_ID shows 40 items / 23 dimensions, never 16", () => {
+    const d = describeInstrument("copsoq_short", COPSOQ2_BR_SHORT_VERSION_ID);
+    expect(d.effectiveItemCount).toBe(40);
+    expect(d.effectiveDimensionCount).toBe(23);
+    expect(d.effectiveItemCount).not.toBe(DEMO_INSTRUMENT.items.length);
+  });
+
+  it("copsoq_short bound to the canonical version is never presented as nominal/demo", () => {
+    const d = describeInstrument("copsoq_short", COPSOQ2_BR_SHORT_VERSION_ID);
+    expect(d.nominalOnly).toBe(false);
+    expect(d.hint).not.toMatch(/Responde \d+ itens \(demonstra/i);
+    expect(d.effectiveManifestName).not.toBe(DEMO_INSTRUMENT.name);
+  });
+
+  it("the canonical binding is still not usable for a real campaign (in_review, no promotion)", () => {
+    const d = describeInstrument("copsoq_short", COPSOQ2_BR_SHORT_VERSION_ID);
+    expect(d.usableForRealCampaign).toBe(false);
+    expect(d.status).toBe("in_review");
+  });
+
+  it("without a binding, copsoq_short still falls back honestly to the demo's own 16-item metadata", () => {
+    const d = describeInstrument("copsoq_short", null);
+    expect(d.nominalOnly).toBe(true);
+    expect(d.effectiveItemCount).toBe(DEMO_INSTRUMENT.items.length);
+    expect(d.effectiveItemCount).toBe(16);
+  });
+});
+
+describe("MICRO-WAVE 29 — describeInstrumentCard resolves its own binding, no external boundVersionId plumbing", () => {
+  it("copsoq_short renders the canonical BR Short view-model directly, self-contained", () => {
+    // This is the exact function the NewCyclePanel card now calls. It
+    // resolves the copsoq_short -> COPSOQ2_BR_SHORT_VERSION_ID binding
+    // internally, so no call-site boundVersionId plumbing can regress it
+    // back to the demo fallback (the bug PR26 shipped without catching).
+    const card = describeInstrumentCard("copsoq_short");
+    expect(card.title).toBe("COPSOQ II-Br — Curto");
+    expect(card.itemsLabel).toBe("40 itens");
+    expect(card.dimensionsLabel).toBe("23 dimensões");
+    expect(card.nominalOnly).toBe(false);
+    expect(card.showDuration).toBe(false);
+    expect(card.durationLabel).toBeNull();
+  });
+
+  it("copsoq_short canonical card text never contains the demo/16 signature strings", () => {
+    const card = describeInstrumentCard("copsoq_short");
+    const rendered = `${card.title} ${card.itemsLabel} ${card.dimensionsLabel} ${card.description}`;
+    expect(rendered).not.toContain("16 itens");
+    expect(rendered).not.toContain("~2min");
+    expect(rendered).not.toMatch(/Responde \d+ itens/i);
+    expect(rendered).not.toMatch(/manifesto de 41 itens/i);
+  });
+
+  it("copsoq_short canonical description never claims scientific approval or licensing", () => {
+    const card = describeInstrumentCard("copsoq_short");
+    expect(card.description).not.toMatch(
+      /aprovad[oa]|validado para produ[çc][ãa]o|licenciad[oa]|pronto para uso real/i,
+    );
+  });
+
+  it("other enum values without a governed binding still honestly show the demo's own metadata", () => {
+    const card = describeInstrumentCard("copsoq_medium");
+    expect(card.nominalOnly).toBe(true);
+    expect(card.itemsLabel).toBe(`${DEMO_INSTRUMENT.items.length} itens`);
+    expect(card.showDuration).toBe(true);
   });
 });

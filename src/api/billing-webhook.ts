@@ -5,7 +5,8 @@
 // NÃO usa auth de usuário — verifica a assinatura HMAC do webhook secret.
 // Importado pelo server.ts para interceptar antes do TanStack router.
 // ─────────────────────────────────────────────────────────────────────────────
-import { flags } from "@/lib/flags";
+import { environmentClass, flags } from "@/lib/flags";
+import { isExternalEffectAllowed } from "@/lib/external-effects";
 import {
   verifyStripeWebhookSignature,
   parseStripeEvent,
@@ -16,6 +17,22 @@ import { transitionSubscription, type BillingEvent } from "@/lib/saas/billing";
 export async function handleWebhookRequest(request: Request): Promise<Response> {
   if (request.method !== "POST") {
     return new Response("Method Not Allowed", { status: 405 });
+  }
+
+  // Track S: um ambiente de demonstração não processa evento de cobrança de
+  // cliente real, mesmo que a flag de billing seja ligada por engano. Esta
+  // checagem é independente de `flags.billing` de propósito — são dois
+  // controles distintos (ambiente vs. feature), e depender só do segundo já
+  // se provou frágil.
+  if (!isExternalEffectAllowed()) {
+    return jsonResponse(
+      {
+        status: "ignored",
+        reason: "external_effects_blocked",
+        environment: environmentClass(),
+      },
+      200,
+    );
   }
 
   if (!flags.billing) {

@@ -32,7 +32,6 @@ export function WaitlistForm({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const prefilled = [initialEmail, initialOrg, initialHeadcount, initialSector].some(Boolean);
 
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
@@ -91,7 +90,6 @@ export function WaitlistForm({
         .filter(Boolean)
         .join(" | ");
 
-
       const res = await fetch(`${BACKEND_URL}/rest/v1/rpc/submit_lead`, {
         method: "POST",
         headers: {
@@ -146,7 +144,6 @@ export function WaitlistForm({
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
-
         <input
           type="email"
           required

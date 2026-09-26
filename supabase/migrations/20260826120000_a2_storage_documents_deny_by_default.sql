@@ -1,0 +1,44 @@
+-- ============================================================================
+-- WAVE A.2 — STORAGE documents: DENY-BY-DEFAULT em UPDATE/DELETE
+-- ============================================================================
+-- DECISÃO HUMANA REGISTRADA: STORAGE_UPDATE_DELETE_POLICY = DENY_BY_DEFAULT
+--
+-- A migration `20260812202238` (Security Agent do Lovable, agora parte da
+-- linhagem factual após o merge de origin/main) criou:
+--
+--     docs_update_managers   ON storage.objects  FOR UPDATE
+--     docs_delete_managers   ON storage.objects  FOR DELETE
+--
+-- Ambas restritas a owner/admin/manager da organização dona da pasta. São
+-- policies bem escritas — o problema não é a qualidade delas, é a necessidade.
+--
+-- EVIDÊNCIA DE QUE NÃO SÃO NECESSÁRIAS:
+--   Nenhum call site deste repositório sobrescreve ou apaga objeto do bucket
+--   `documents`. A fábrica de documentos versiona: `next_document_version`
+--   resolve a próxima versão e um NOVO objeto é criado, preservando o anterior
+--   como evidência. Isso é requisito de auditoria NR-1 — documento gerado é
+--   artefato de evidência, e evidência não deve ser mutável nem removível pela
+--   interface do produto.
+--
+-- Com RLS habilitado em `storage.objects` e SEM policy de UPDATE/DELETE, essas
+-- operações são NEGADAS por padrão. Manter as policies concederia um privilégio
+-- que nenhum fluxo exerce, ampliando superfície sem ganho funcional.
+--
+-- FORWARD-ONLY: as migrations do Lovable NÃO foram editadas. O ajuste é feito
+-- aqui, depois delas, de forma idempotente.
+--
+-- SE ISSO MUDAR: substituição/exclusão de documento é feature nova e exige
+-- policy própria, teste próprio e gate humano próprio. Não deve voltar por
+-- convergência de linhagem.
+--
+-- Regressão coberta por `supabase/tests/database/14_a2_combined_lineage.test.sql`
+-- (bloco de storage), que prova tanto a ausência das policies quanto o
+-- comportamento real: `authenticated` não altera nem apaga objeto do bucket.
+-- ============================================================================
+
+DROP POLICY IF EXISTS docs_update_managers ON storage.objects;
+DROP POLICY IF EXISTS docs_delete_managers ON storage.objects;
+
+-- As policies que DEVEM existir permanecem intocadas:
+--   docs_read_org_members   FOR SELECT  — membros leem os documentos da própria org
+--   docs_write_managers     FOR INSERT  — managers criam nova versão
