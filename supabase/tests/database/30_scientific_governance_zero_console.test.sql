@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(58);
+SELECT plan(62);
 
 -- ============================================================================
 -- SCIENTIFIC_GOVERNANCE_ZERO_CONSOLE
@@ -241,6 +241,14 @@ SELECT is(
   (SELECT count(*)::int FROM public.governance_documents WHERE document_type = 'methodological_rationale' AND version = 'sgzc-rationale-v2'),
   1, '9h: the idempotent repeat created no duplicate row for sgzc-rationale-v2');
 
+-- ── 9h1: anon (unauthenticated) cannot read the platform-wide rationale
+-- document at all ────────────────────────────────────────────────────────────
+SET LOCAL ROLE anon;
+SELECT throws_ok(
+  $$SELECT count(*) FROM public.governance_documents$$,
+  '42501', NULL, '9h1: anon cannot read governance_documents at all (permission denied, not an empty result)');
+RESET ROLE;
+
 -- ── 9i: a plain authenticated (non-platform-admin) tenant user cannot read
 -- the platform-wide rationale document via RLS ──────────────────────────────
 SET LOCAL ROLE authenticated;
@@ -249,6 +257,22 @@ SELECT is(
   (SELECT count(*)::int FROM public.governance_documents WHERE document_type = 'methodological_rationale'),
   0, '9i: a non-platform-admin authenticated user sees zero methodological_rationale rows (RLS-hidden)');
 RESET ROLE;
+
+-- ── 9i1: the RLS fix does not widen is_platform_admin's own privilege —
+-- authenticated still cannot call it directly, and no policy on
+-- governance_documents references it directly (only the approved wrapper
+-- am_i_platform_admin() may appear in a policy) ─────────────────────────────
+SELECT ok(
+  NOT has_function_privilege('authenticated', 'public.is_platform_admin(uuid)', 'EXECUTE'),
+  '9i1: authenticated still cannot execute is_platform_admin directly (no privilege widening)');
+SELECT ok(
+  has_function_privilege('authenticated', 'public.am_i_platform_admin()', 'EXECUTE'),
+  '9i2: authenticated can execute am_i_platform_admin (the approved wrapper used by the new RLS policy)');
+SELECT is(
+  (SELECT count(*)::int FROM pg_policies
+     WHERE schemaname = 'public' AND tablename = 'governance_documents'
+       AND (coalesce(qual, '') || ' ' || coalesce(with_check, '')) ILIKE '%is_platform_admin(%'),
+  0, '9i3: no RLS policy on governance_documents calls is_platform_admin directly');
 
 -- ── 9j: platform_admin CAN read the platform-wide rationale document via
 -- the narrowly-scoped RLS policy ─────────────────────────────────────────────

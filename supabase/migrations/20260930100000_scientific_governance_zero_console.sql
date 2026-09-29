@@ -65,6 +65,12 @@ BEGIN
   IF to_regprocedure('public.is_platform_admin(uuid)') IS NULL THEN
     RAISE EXCEPTION 'scientific_governance_zero_console_precondition_failed: is_platform_admin missing';
   END IF;
+  IF to_regprocedure('public.am_i_platform_admin()') IS NULL THEN
+    RAISE EXCEPTION 'scientific_governance_zero_console_precondition_failed: am_i_platform_admin missing';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.am_i_platform_admin()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'scientific_governance_zero_console_precondition_failed: authenticated cannot execute am_i_platform_admin';
+  END IF;
   IF to_regprocedure('public.append_audit_event(text,text,text,jsonb)') IS NULL THEN
     RAISE EXCEPTION 'scientific_governance_zero_console_precondition_failed: append_audit_event missing';
   END IF;
@@ -156,6 +162,22 @@ CREATE UNIQUE INDEX IF NOT EXISTS governance_documents_methodological_rationale_
 -- rows where document_type='methodological_rationale' (implying
 -- organization_id IS NULL per the CHECK above) AND the caller is a platform
 -- admin.
+--
+-- CI FIX (post-PR#32 review): an RLS USING clause is evaluated under the
+-- QUERYING role's own privileges, not under the function owner's — unlike a
+-- call from inside a SECURITY DEFINER function body. `is_platform_admin(uuid)`
+-- has deliberately had EXECUTE revoked from authenticated since
+-- 20260916100000_orc2_bridge_04_execute_allowlist_fix.sql (service_role
+-- only), so calling it directly here raised
+-- "permission denied for function is_platform_admin" for every authenticated
+-- query touching this table, and broke 10_execute_allowlist.test.sql's
+-- invariant that every function referenced by an RLS policy must be
+-- authenticated-executable. The correct, already-approved path is
+-- `am_i_platform_admin()` (20260721110000): STABLE SECURITY DEFINER,
+-- takes no arguments, reads auth.uid() internally, and is already
+-- GRANT EXECUTE'd to authenticated for exactly this purpose (UI/RLS gating
+-- without exposing platform_admins or is_platform_admin directly). This
+-- does not widen is_platform_admin's grant in any way.
 DO $$
 BEGIN
   IF EXISTS (
@@ -167,7 +189,7 @@ BEGIN
   END IF;
   CREATE POLICY governance_documents_platform_admin_read ON public.governance_documents
     FOR SELECT TO authenticated
-    USING (document_type = 'methodological_rationale' AND public.is_platform_admin(auth.uid()));
+    USING (document_type = 'methodological_rationale' AND public.am_i_platform_admin());
 END $$;
 
 -- ── RPC: get_methodological_rationale_state — read-only, platform-admin ────
@@ -491,6 +513,24 @@ BEGIN
   END IF;
   IF has_function_privilege('anon', 'public.list_license_decisions(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'scientific_governance_zero_console_postcondition_failed: anon can execute list_license_decisions';
+  END IF;
+  -- Mirrors 10_execute_allowlist.test.sql's regression invariant exactly:
+  -- is_platform_admin must remain non-executable by authenticated (no
+  -- widening happened here), and every function referenced by ANY RLS
+  -- policy on governance_documents must itself be authenticated-executable
+  -- (am_i_platform_admin already is, via 20260721110000).
+  IF has_function_privilege('authenticated', 'public.is_platform_admin(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'scientific_governance_zero_console_postcondition_failed: authenticated gained EXECUTE on is_platform_admin';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.am_i_platform_admin()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'scientific_governance_zero_console_postcondition_failed: authenticated cannot execute am_i_platform_admin (RLS on governance_documents would be broken)';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_policies pol
+     WHERE pol.schemaname = 'public' AND pol.tablename = 'governance_documents'
+       AND (coalesce(pol.qual, '') || ' ' || coalesce(pol.with_check, '')) ILIKE '%is_platform_admin(%'
+  ) THEN
+    RAISE EXCEPTION 'scientific_governance_zero_console_postcondition_failed: a governance_documents RLS policy calls is_platform_admin directly (must use am_i_platform_admin)';
   END IF;
   -- The org-scope CHECK must reject every disallowed combination: a
   -- platform-wide row with organization_id set, and a tenant-scoped row
