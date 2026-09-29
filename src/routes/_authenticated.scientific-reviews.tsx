@@ -19,7 +19,17 @@ import {
   useInstrumentPromotionEligibility,
   INSTRUMENT_BLOCKER_LABEL,
 } from "@/lib/pilot-runtime-state";
-import { COPSOQ2_BR_SHORT_REVIEW_PACKET } from "@/lib/instruments/copsoq2-br-review-packet";
+import {
+  COPSOQ2_BR_SHORT_REVIEW_PACKET,
+  humanizeReleaseHash,
+} from "@/lib/instruments/copsoq2-br-review-packet";
+import {
+  getMethodologicalRationaleState,
+  registerMethodologicalRationale,
+  listLicenseDecisionHistory,
+  recordLicenseDecision,
+  type LicenseDecisionStatus,
+} from "@/lib/scientific-governance.functions";
 
 export const Route = createFileRoute("/_authenticated/scientific-reviews")({
   component: ScientificReviewsPage,
@@ -73,6 +83,7 @@ function ScientificReviewsPage() {
   const isAdmin = adminCheck?.isAdmin === true;
 
   const instrumentVersionId = COPSOQ2_BR_SHORT_REVIEW_PACKET.instrumentVersionId;
+  const releaseHash = COPSOQ2_BR_SHORT_REVIEW_PACKET.releaseHash;
   const eligibility = useInstrumentPromotionEligibility(isAdmin ? instrumentVersionId : null);
 
   const listFn = useServerFn(listScientificReviewState);
@@ -83,6 +94,61 @@ function ScientificReviewsPage() {
   });
 
   const approvedCount = rows?.filter((r) => r.registered_approval_id !== null).length ?? 0;
+
+  // ── GOVERNANÇA DO INSTRUMENTO — rationale metodológico + licença ─────────
+  const rationaleStateFn = useServerFn(getMethodologicalRationaleState);
+  const { data: rationaleState, isLoading: loadingRationale } = useQuery({
+    queryKey: ["methodological-rationale-state", instrumentVersionId],
+    queryFn: () => rationaleStateFn({ data: { instrumentVersionId } }),
+    enabled: isAdmin,
+  });
+
+  const licenseHistoryFn = useServerFn(listLicenseDecisionHistory);
+  const { data: licenseHistory, isLoading: loadingLicense } = useQuery({
+    queryKey: ["license-decision-history", instrumentVersionId],
+    queryFn: () => licenseHistoryFn({ data: { instrumentVersionId } }),
+    enabled: isAdmin,
+  });
+  const currentLicense = licenseHistory?.find((d) => !d.superseded_at) ?? null;
+
+  const registerRationaleFn = useServerFn(registerMethodologicalRationale);
+  const registerRationale = useMutation({
+    mutationFn: (input: { version: string; reference: string }) =>
+      registerRationaleFn({
+        data: {
+          instrumentVersionId,
+          version: input.version,
+          reference: input.reference,
+          expectedReleaseHash: releaseHash,
+          confirm: true,
+        },
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["methodological-rationale-state", instrumentVersionId] });
+      qc.invalidateQueries({ queryKey: ["instrument-promotion-eligibility", instrumentVersionId] });
+    },
+  });
+
+  const recordLicenseFn = useServerFn(recordLicenseDecision);
+  const recordLicense = useMutation({
+    mutationFn: (input: {
+      status: LicenseDecisionStatus;
+      evidenceReference?: string;
+      notes?: string;
+    }) =>
+      recordLicenseFn({
+        data: {
+          instrumentVersionId,
+          status: input.status,
+          evidenceReference: input.evidenceReference,
+          notes: input.notes,
+        },
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["license-decision-history", instrumentVersionId] });
+      qc.invalidateQueries({ queryKey: ["instrument-promotion-eligibility", instrumentVersionId] });
+    },
+  });
 
   const [showCreate, setShowCreate] = useState(false);
   const [justCreatedLink, setJustCreatedLink] = useState<string | null>(null);
@@ -145,6 +211,50 @@ function ScientificReviewsPage() {
         </h1>
       </header>
 
+      <section className="mt-6">
+        <h2 className="font-display text-lg font-semibold text-foreground">
+          Governança do instrumento
+        </h2>
+        <div className="mt-3 grid gap-4 md:grid-cols-3">
+          <RationaleCard
+            state={rationaleState ?? null}
+            isLoading={loadingRationale}
+            releaseHash={releaseHash}
+            onRegister={(input) => registerRationale.mutate(input)}
+            isPending={registerRationale.isPending}
+            error={(registerRationale.error as Error | null)?.message ?? null}
+          />
+          <LicenseCard
+            currentLicense={currentLicense}
+            isLoading={loadingLicense}
+            onRecord={(input) => recordLicense.mutate(input)}
+            isPending={recordLicense.isPending}
+            error={(recordLicense.error as Error | null)?.message ?? null}
+          />
+          <ReviewsSummaryCard approvedCount={approvedCount} />
+        </div>
+
+        {eligibility.data && (
+          <div className="mt-4 rounded-xl border border-dashed border-border p-3">
+            {eligibility.data.eligible ? (
+              <p className="text-sm font-medium text-success">Pronto para gate de promoção</p>
+            ) : (
+              <div className="text-xs text-muted-foreground">
+                <p className="font-semibold text-foreground">Pendências para elegibilidade:</p>
+                <ul className="mt-1 space-y-1">
+                  {eligibility.data.blockers.map((code) => (
+                    <li key={code}>
+                      • {INSTRUMENT_BLOCKER_LABEL[code].reason} Responsável:{" "}
+                      {INSTRUMENT_BLOCKER_LABEL[code].resolver}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
       <section className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-soft">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -161,28 +271,6 @@ function ScientificReviewsPage() {
             Aprovações registradas: {approvedCount} de 2
           </span>
         </div>
-
-        {eligibility.data && (
-          <div className="mt-4 rounded-xl border border-dashed border-border p-3">
-            {eligibility.data.eligible ? (
-              <p className="text-sm font-medium text-success">
-                Requisitos científicos atendidos · Pronto para o gate de promoção
-              </p>
-            ) : (
-              <div className="text-xs text-muted-foreground">
-                <p className="font-semibold text-foreground">Pendências para elegibilidade:</p>
-                <ul className="mt-1 space-y-1">
-                  {eligibility.data.blockers.map((code) => (
-                    <li key={code}>
-                      • {INSTRUMENT_BLOCKER_LABEL[code].reason} Responsável:{" "}
-                      {INSTRUMENT_BLOCKER_LABEL[code].resolver}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        )}
 
         <div className="mt-4">
           {!showCreate ? (
@@ -488,5 +576,251 @@ function ReviewRow({
         </div>
       </td>
     </tr>
+  );
+}
+
+// ── GOVERNANÇA DO INSTRUMENTO — cards ───────────────────────────────────────
+// Read-only state is always sourced from the server (getMethodologicalRationaleState
+// / listLicenseDecisionHistory), never only from the mutation's own response —
+// a page reload must show the same persisted state.
+
+const LICENSE_STATUS_LABELS: Record<LicenseDecisionStatus, string> = {
+  PENDING: "Pendente",
+  PERMITTED: "Permitida",
+  RESTRICTED: "Restrita",
+  NOT_PERMITTED: "Não permitida",
+};
+
+function RationaleCard({
+  state,
+  isLoading,
+  releaseHash,
+  onRegister,
+  isPending,
+  error,
+}: {
+  state: {
+    governance_document_id: string | null;
+    version: string | null;
+    status: string | null;
+    reference: string | null;
+    effective_at: string | null;
+    release_hash: string | null;
+  } | null;
+  isLoading: boolean;
+  releaseHash: string;
+  onRegister: (input: { version: string; reference: string }) => void;
+  isPending: boolean;
+  error: string | null;
+}) {
+  const [showForm, setShowForm] = useState(false);
+  const [version, setVersion] = useState("");
+  const [reference, setReference] = useState("");
+  const hasRationale = !!state?.governance_document_id && state.status === "published";
+
+  return (
+    <div className="rounded-2xl border border-border bg-card p-4 shadow-soft">
+      <h3 className="font-display text-sm font-semibold text-foreground">Rationale metodológico</h3>
+      {isLoading ? (
+        <p className="mt-2 text-xs text-muted-foreground">Carregando…</p>
+      ) : hasRationale ? (
+        <dl className="mt-2 space-y-1 text-xs text-muted-foreground">
+          <div>
+            Status: <span className="font-medium text-success">Publicado</span>
+          </div>
+          <div>Versão: {state?.version}</div>
+          <div>Hash: {humanizeReleaseHash(state?.release_hash ?? releaseHash)}</div>
+          <div className="truncate">Referência: {state?.reference}</div>
+        </dl>
+      ) : (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Status: <span className="font-medium text-destructive">Não registrado</span>
+        </p>
+      )}
+
+      {!showForm ? (
+        <button
+          onClick={() => setShowForm(true)}
+          className="mt-3 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
+        >
+          Registrar rationale metodológico
+        </button>
+      ) : (
+        <div className="mt-3 space-y-2 rounded-xl border border-dashed border-border bg-secondary/30 p-3">
+          <label className="block text-xs">
+            Versão
+            <input
+              value={version}
+              onChange={(e) => setVersion(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1.5 text-xs"
+            />
+          </label>
+          <label className="block text-xs">
+            Referência
+            <input
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1.5 text-xs"
+              placeholder="evidence://..."
+            />
+          </label>
+          {error && <p className="text-xs text-destructive">{error}</p>}
+          <div className="flex gap-2">
+            <button
+              onClick={() => {
+                onRegister({ version: version.trim(), reference: reference.trim() });
+                setShowForm(false);
+              }}
+              disabled={isPending || !version.trim() || !reference.trim()}
+              className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+            >
+              {isPending ? "Registrando…" : "Confirmar"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              className="rounded-full border border-border px-3 py-1 text-xs font-semibold"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LicenseCard({
+  currentLicense,
+  isLoading,
+  onRecord,
+  isPending,
+  error,
+}: {
+  currentLicense: {
+    id: string;
+    status: LicenseDecisionStatus;
+    evidence_reference: string | null;
+    notes: string | null;
+    decision_at: string;
+  } | null;
+  isLoading: boolean;
+  onRecord: (input: {
+    status: LicenseDecisionStatus;
+    evidenceReference?: string;
+    notes?: string;
+  }) => void;
+  isPending: boolean;
+  error: string | null;
+}) {
+  const [showForm, setShowForm] = useState(false);
+  // PERMITTED must never be pre-selected — the default is the neutral,
+  // information-gathering status.
+  const [status, setStatus] = useState<LicenseDecisionStatus>("PENDING");
+  const [evidenceReference, setEvidenceReference] = useState("");
+  const [notes, setNotes] = useState("");
+  const requiresEvidence = status !== "PENDING";
+
+  return (
+    <div className="rounded-2xl border border-border bg-card p-4 shadow-soft">
+      <h3 className="font-display text-sm font-semibold text-foreground">Licença / autorização</h3>
+      {isLoading ? (
+        <p className="mt-2 text-xs text-muted-foreground">Carregando…</p>
+      ) : currentLicense ? (
+        <dl className="mt-2 space-y-1 text-xs text-muted-foreground">
+          <div>
+            Status atual:{" "}
+            <span className="font-medium text-foreground">
+              {LICENSE_STATUS_LABELS[currentLicense.status]}
+            </span>
+          </div>
+          <div className="truncate">Evidência: {currentLicense.evidence_reference ?? "—"}</div>
+          {currentLicense.notes && <div className="truncate">Notas: {currentLicense.notes}</div>}
+        </dl>
+      ) : (
+        <p className="mt-2 text-xs text-muted-foreground">Nenhuma decisão registrada ainda.</p>
+      )}
+
+      {!showForm ? (
+        <button
+          onClick={() => setShowForm(true)}
+          className="mt-3 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
+        >
+          Registrar decisão de licença
+        </button>
+      ) : (
+        <div className="mt-3 space-y-2 rounded-xl border border-dashed border-border bg-secondary/30 p-3">
+          <label className="block text-xs">
+            Status
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value as LicenseDecisionStatus)}
+              className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1.5 text-xs"
+            >
+              <option value="PENDING">Pendente</option>
+              <option value="PERMITTED">Permitida</option>
+              <option value="RESTRICTED">Restrita</option>
+              <option value="NOT_PERMITTED">Não permitida</option>
+            </select>
+          </label>
+          <label className="block text-xs">
+            Evidência {requiresEvidence && <span className="text-destructive">*</span>}
+            <input
+              value={evidenceReference}
+              onChange={(e) => setEvidenceReference(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1.5 text-xs"
+              placeholder="evidence://..."
+            />
+          </label>
+          <label className="block text-xs">
+            Notas (opcional)
+            <input
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-border bg-background px-2 py-1.5 text-xs"
+            />
+          </label>
+          {error && <p className="text-xs text-destructive">{error}</p>}
+          <div className="flex gap-2">
+            <button
+              onClick={() => {
+                onRecord({
+                  status,
+                  evidenceReference: evidenceReference.trim() || undefined,
+                  notes: notes.trim() || undefined,
+                });
+                setShowForm(false);
+              }}
+              disabled={isPending || (requiresEvidence && !evidenceReference.trim())}
+              className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+            >
+              {isPending ? "Registrando…" : "Confirmar"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              className="rounded-full border border-border px-3 py-1 text-xs font-semibold"
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ReviewsSummaryCard({ approvedCount }: { approvedCount: number }) {
+  return (
+    <div className="rounded-2xl border border-border bg-card p-4 shadow-soft">
+      <h3 className="font-display text-sm font-semibold text-foreground">Revisões científicas</h3>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Aprovações registradas:{" "}
+        <span className="font-medium text-foreground">{approvedCount} de 2</span>
+      </p>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Gerencie convites e registre aprovações na seção abaixo.
+      </p>
+    </div>
   );
 }
