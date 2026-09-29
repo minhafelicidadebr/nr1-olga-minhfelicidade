@@ -2,6 +2,7 @@ import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tan
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { Menu } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { amIPlatformAdmin } from "@/lib/leads.functions";
 import { provisionPendingIfAny } from "@/lib/signup";
@@ -9,6 +10,7 @@ import { EstrategIADrawer } from "@/components/estrategia/EstrategIADrawer";
 import logoFull from "@/assets/ifpt-logo-full.png";
 import logoMark from "@/assets/ifpt-mark.png";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
@@ -133,7 +135,8 @@ function AuthenticatedLayout() {
         className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-40"
         aria-hidden
       />
-      <div className="relative flex min-h-screen">
+      <div className="relative flex min-h-screen flex-col lg:flex-row">
+        <MobileTopBar orgName={orgName} email={email} persona={persona} />
         <Sidebar orgName={orgName} email={email} persona={persona} />
         <main className="flex-1 overflow-x-hidden">
           <Outlet />
@@ -141,6 +144,159 @@ function AuthenticatedLayout() {
         <EstrategIADrawer />
       </div>
     </div>
+  );
+}
+
+function useIsPlatformAdmin() {
+  const amAdminFn = useServerFn(amIPlatformAdmin);
+  const { data: adminCheck } = useQuery({
+    queryKey: ["platform-admin"],
+    queryFn: () => amAdminFn(),
+    staleTime: 5 * 60 * 1000,
+  });
+  return adminCheck?.isAdmin === true;
+}
+
+/** Conteúdo de navegação compartilhado entre a sidebar (desktop) e o menu (mobile). */
+function NavLinks({
+  persona,
+  isPlatformAdmin,
+  onNavigate,
+}: {
+  persona: Persona;
+  isPlatformAdmin: boolean;
+  onNavigate?: () => void;
+}) {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  return (
+    <nav className="mt-6 space-y-1">
+      {navItems
+        .filter((item) => item.access.includes(persona))
+        .map((item) => {
+          const active = path.startsWith(item.to);
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              onClick={onNavigate}
+              className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
+                active
+                  ? "bg-gradient-primary text-primary-foreground shadow-soft"
+                  : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+              }`}
+            >
+              <span aria-hidden className="text-base">
+                {item.icon}
+              </span>
+              {item.label}
+            </Link>
+          );
+        })}
+      {isPlatformAdmin && (
+        <Link
+          to="/leads"
+          onClick={onNavigate}
+          className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
+            path.startsWith("/leads")
+              ? "bg-gradient-primary text-primary-foreground shadow-soft"
+              : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+          }`}
+        >
+          <span aria-hidden className="text-base">
+            ✉
+          </span>
+          Backoffice · Leads
+        </Link>
+      )}
+      {isPlatformAdmin && (
+        <Link
+          to="/scientific-reviews"
+          onClick={onNavigate}
+          className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
+            path.startsWith("/scientific-reviews")
+              ? "bg-gradient-primary text-primary-foreground shadow-soft"
+              : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+          }`}
+        >
+          <span aria-hidden className="text-base">
+            🔬
+          </span>
+          Revisões científicas
+        </Link>
+      )}
+    </nav>
+  );
+}
+
+function AccountFooter({ email, onNavigate }: { email: string; onNavigate?: () => void }) {
+  return (
+    <div className="mt-auto rounded-xl border border-border bg-background p-3">
+      <p className="truncate text-xs text-muted-foreground">{email}</p>
+      <button
+        onClick={async () => {
+          await supabase.auth.signOut();
+        }}
+        className="mt-2 w-full rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-secondary"
+      >
+        Sair
+      </button>
+      <Link
+        to="/"
+        onClick={onNavigate}
+        className="mt-1 block text-center text-[11px] text-muted-foreground hover:text-foreground"
+      >
+        ← Voltar ao site
+      </Link>
+      <img src={logoFull} alt="" className="mt-3 h-6 w-auto opacity-70" />
+    </div>
+  );
+}
+
+/** Topo fixo visível apenas abaixo do breakpoint `lg`, com menu em Sheet (gaveta). */
+function MobileTopBar({
+  orgName,
+  email,
+  persona,
+}: {
+  orgName: string;
+  email: string;
+  persona: Persona;
+}) {
+  const [open, setOpen] = useState(false);
+  const isPlatformAdmin = useIsPlatformAdmin();
+  return (
+    <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-card/90 px-4 py-3 backdrop-blur lg:hidden">
+      <Link to="/dashboard" className="flex items-center gap-2">
+        <img src={logoMark} alt="" className="h-8 w-8" />
+        <div className="leading-tight">
+          <p className="font-display text-sm font-semibold text-foreground">Felicidade NR-1</p>
+          <p className="truncate text-[10px] text-muted-foreground">{orgName}</p>
+        </div>
+      </Link>
+      <div className="flex items-center gap-2">
+        <NotificationBell />
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger asChild>
+            <button
+              type="button"
+              aria-label="Abrir menu de navegação"
+              className="rounded-lg border border-border p-2 text-foreground transition hover:bg-secondary"
+            >
+              <Menu className="h-5 w-5" aria-hidden />
+            </button>
+          </SheetTrigger>
+          <SheetContent side="left" className="flex w-72 flex-col overflow-y-auto">
+            <SheetTitle className="sr-only">Menu de navegação</SheetTitle>
+            <NavLinks
+              persona={persona}
+              isPlatformAdmin={isPlatformAdmin}
+              onNavigate={() => setOpen(false)}
+            />
+            <AccountFooter email={email} onNavigate={() => setOpen(false)} />
+          </SheetContent>
+        </Sheet>
+      </div>
+    </header>
   );
 }
 
@@ -153,14 +309,7 @@ function Sidebar({
   email: string;
   persona: Persona;
 }) {
-  const path = useRouterState({ select: (s) => s.location.pathname });
-  const amAdminFn = useServerFn(amIPlatformAdmin);
-  const { data: adminCheck } = useQuery({
-    queryKey: ["platform-admin"],
-    queryFn: () => amAdminFn(),
-    staleTime: 5 * 60 * 1000,
-  });
-  const isPlatformAdmin = adminCheck?.isAdmin === true;
+  const isPlatformAdmin = useIsPlatformAdmin();
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-card/80 px-4 py-6 backdrop-blur lg:flex">
       <Link to="/dashboard" className="flex items-center gap-2 px-2">
@@ -183,78 +332,8 @@ function Sidebar({
         <NotificationBell />
       </div>
 
-      <nav className="mt-6 space-y-1">
-        {navItems
-          .filter((item) => item.access.includes(persona))
-          .map((item) => {
-            const active = path.startsWith(item.to);
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
-                  active
-                    ? "bg-gradient-primary text-primary-foreground shadow-soft"
-                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-                }`}
-              >
-                <span aria-hidden className="text-base">
-                  {item.icon}
-                </span>
-                {item.label}
-              </Link>
-            );
-          })}
-        {isPlatformAdmin && (
-          <Link
-            to="/leads"
-            className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
-              path.startsWith("/leads")
-                ? "bg-gradient-primary text-primary-foreground shadow-soft"
-                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-            }`}
-          >
-            <span aria-hidden className="text-base">
-              ✉
-            </span>
-            Backoffice · Leads
-          </Link>
-        )}
-        {isPlatformAdmin && (
-          <Link
-            to="/scientific-reviews"
-            className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${
-              path.startsWith("/scientific-reviews")
-                ? "bg-gradient-primary text-primary-foreground shadow-soft"
-                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-            }`}
-          >
-            <span aria-hidden className="text-base">
-              🔬
-            </span>
-            Revisões científicas
-          </Link>
-        )}
-      </nav>
-
-      <div className="mt-auto rounded-xl border border-border bg-background p-3">
-        <p className="truncate text-xs text-muted-foreground">{email}</p>
-        <button
-          onClick={async () => {
-            await supabase.auth.signOut();
-          }}
-          className="mt-2 w-full rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-secondary"
-        >
-          Sair
-        </button>
-        <Link
-          to="/"
-          className="mt-1 block text-center text-[11px] text-muted-foreground hover:text-foreground"
-        >
-          ← Voltar ao site
-        </Link>
-        <img src={logoFull} alt="" className="mt-3 h-6 w-auto opacity-70" />
-      </div>
+      <NavLinks persona={persona} isPlatformAdmin={isPlatformAdmin} />
+      <AccountFooter email={email} />
     </aside>
   );
 }

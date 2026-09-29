@@ -7,6 +7,27 @@ import {
   sanitizeMessages,
   validateVisitorToken,
 } from "@/lib/public-estrategia.server";
+import { checkRateLimit, RateLimitError } from "@/lib/rate-limit.server";
+
+// Public, unauthenticated endpoint: no session, no CAPTCHA, budget-bearing
+// (every accepted POST calls a paid AI gateway). Two independent windows
+// bound worst-case spend from a single client and from a single visitor
+// identity being reset (e.g. clearing localStorage/incognito):
+//   - per visitorToken: generous enough for a real conversation, tight
+//     enough to cap one identity's cost.
+//   - per client IP: a coarser backstop against a script cycling through
+//     many visitorTokens from one machine/network.
+// See src/lib/rate-limit.server.ts for the (in-process, best-effort) limiter.
+const VISITOR_LIMIT = { limit: 12, windowMs: 60_000 };
+const IP_LIMIT = { limit: 30, windowMs: 60_000 };
+
+function clientIp(request: Request): string {
+  return (
+    request.headers.get("cf-connecting-ip") ??
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    "unknown"
+  );
+}
 
 const MODEL = "openai/gpt-6-astra";
 const SYSTEM_PROMPT = `Você é a Sra. EstratégIA, consultora digital do Instituto Felicidade Para Todos.
@@ -70,6 +91,25 @@ export const Route = createFileRoute("/api/public/estrategia-chat")({
         try {
           const body = (await request.json()) as Body;
           const visitorToken = validateVisitorToken(body.visitorToken);
+
+          try {
+            checkRateLimit(`visitor:${visitorToken}`, VISITOR_LIMIT);
+            checkRateLimit(`ip:${clientIp(request)}`, IP_LIMIT);
+          } catch (rateLimitError) {
+            if (rateLimitError instanceof RateLimitError) {
+              return new Response(
+                "Recebemos muitas conversas agora. Aguarde um instante e tente novamente.",
+                {
+                  status: 429,
+                  headers: {
+                    "Retry-After": String(Math.ceil(rateLimitError.retryAfterMs / 1000)),
+                  },
+                },
+              );
+            }
+            throw rateLimitError;
+          }
+
           const messages = sanitizeMessages(body.messages);
           const key = process.env["LOVABLE_API_KEY"];
           if (!key) return new Response("Atendimento por IA não configurado.", { status: 500 });
