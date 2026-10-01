@@ -64,6 +64,30 @@ export type Database = {
           },
         ];
       };
+      ai_chat_rate_limits: {
+        Row: {
+          key_hash: string;
+          request_count: number;
+          scope: string;
+          updated_at: string;
+          window_start: string;
+        };
+        Insert: {
+          key_hash: string;
+          request_count?: number;
+          scope: string;
+          updated_at?: string;
+          window_start?: string;
+        };
+        Update: {
+          key_hash?: string;
+          request_count?: number;
+          scope?: string;
+          updated_at?: string;
+          window_start?: string;
+        };
+        Relationships: [];
+      };
       audit_events: {
         Row: {
           actor_id: string | null;
@@ -523,7 +547,7 @@ export type Database = {
           document_type: string;
           effective_at: string | null;
           id: string;
-          organization_id: string;
+          organization_id: string | null;
           reference: string;
           status: string;
           version: string;
@@ -534,7 +558,7 @@ export type Database = {
           document_type: string;
           effective_at?: string | null;
           id?: string;
-          organization_id: string;
+          organization_id?: string | null;
           reference?: string;
           status?: string;
           version: string;
@@ -545,7 +569,7 @@ export type Database = {
           document_type?: string;
           effective_at?: string | null;
           id?: string;
-          organization_id?: string;
+          organization_id?: string | null;
           reference?: string;
           status?: string;
           version?: string;
@@ -1385,29 +1409,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "instrument_sections_version_id_fkey";
-            columns: ["version_id"];
-            isOneToOne: false;
-            referencedRelation: "instrument_versions";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      instrument_version_items: {
-        Row: {
-          item_id: string;
-          version_id: string;
-        };
-        Insert: {
-          item_id: string;
-          version_id: string;
-        };
-        Update: {
-          item_id?: string;
-          version_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "instrument_version_items_version_id_fkey";
             columns: ["version_id"];
             isOneToOne: false;
             referencedRelation: "instrument_versions";
@@ -3010,6 +3011,19 @@ export type Database = {
         };
         Returns: string;
       };
+      bootstrap_synthetic_environment: { Args: never; Returns: Json };
+      check_and_increment_ai_rate_limit: {
+        Args: {
+          _key: string;
+          _limit: number;
+          _scope: string;
+          _window_seconds: number;
+        };
+        Returns: {
+          allowed: boolean;
+          retry_after_seconds: number;
+        }[];
+      };
       compute_control_divergences: {
         Args: { _org?: string };
         Returns: {
@@ -3136,6 +3150,17 @@ export type Database = {
         Returns: number;
       };
       gate_enabled: { Args: { _key: string }; Returns: boolean };
+      get_methodological_rationale_state: {
+        Args: { _instrument_version_id: string };
+        Returns: {
+          effective_at: string;
+          governance_document_id: string;
+          reference: string;
+          release_hash: string;
+          status: string;
+          version: string;
+        }[];
+      };
       get_pilot_runtime_state: {
         Args: { _cycle_id: string };
         Returns: {
@@ -3211,6 +3236,17 @@ export type Database = {
         Returns: string;
       };
       kb_chunks_pending_embeddings: { Args: never; Returns: number };
+      list_license_decisions: {
+        Args: { _instrument_version_id: string };
+        Returns: {
+          decision_at: string;
+          evidence_reference: string;
+          id: string;
+          notes: string;
+          status: Database["public"]["Enums"]["license_decision_status"];
+          superseded_at: string;
+        }[];
+      };
       list_membership_invites: {
         Args: { _org_id: string };
         Returns: {
@@ -3340,6 +3376,17 @@ export type Database = {
         };
         Returns: string;
       };
+      register_methodological_rationale: {
+        Args: {
+          _confirm: boolean;
+          _expected_release_hash: string;
+          _instrument_version_id: string;
+          _organization_id: string;
+          _reference: string;
+          _version: string;
+        };
+        Returns: string;
+      };
       register_scientific_review_submission: {
         Args: { _submission_id: string };
         Returns: string;
@@ -3398,6 +3445,7 @@ export type Database = {
           source_url: string;
         }[];
       };
+      seed_synthetic_rc1: { Args: never; Returns: Json };
       set_legal_hold: {
         Args: { _hold: boolean; _response_ids: string[] };
         Returns: number;

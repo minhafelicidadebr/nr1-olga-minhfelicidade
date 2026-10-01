@@ -38,19 +38,17 @@ export type ScientificReviewState = {
   registered_at: string | null;
 };
 
-type RpcResult<T> = Promise<{ data: T; error: { message: string } | null }>;
-type RpcCaller = (fn: string, args?: Record<string, unknown>) => RpcResult<unknown>;
-
 export const listScientificReviewState = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({ instrumentVersionId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const { data: rows, error } = await (supabase.rpc as unknown as RpcCaller)(
-      "list_scientific_review_state",
-      { _instrument_version_id: data.instrumentVersionId },
-    );
+    const { data: rows, error } = await supabase.rpc("list_scientific_review_state", {
+      _instrument_version_id: data.instrumentVersionId,
+    });
     if (error) throw new Error(error.message);
+    // The generator types RETURNS TABLE columns as non-null; the SQL returns
+    // NULL for pending/unsubmitted invites, which ScientificReviewState models.
     return (rows ?? []) as ScientificReviewState[];
   });
 
@@ -68,17 +66,15 @@ export const createScientificReviewInvite = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const { data: rows, error } = await (supabase.rpc as unknown as RpcCaller)(
-      "create_scientific_review_invite",
-      {
-        _instrument_version_id: data.instrumentVersionId,
-        _reviewer_name_hint: data.reviewerNameHint ?? null,
-        _reviewer_affiliation_hint: data.reviewerAffiliationHint ?? null,
-        _expires_in_days: data.expiresInDays,
-      },
-    );
+    // Hints are SQL `DEFAULT NULL`: omitting them (undefined) is equivalent to NULL.
+    const { data: rows, error } = await supabase.rpc("create_scientific_review_invite", {
+      _instrument_version_id: data.instrumentVersionId,
+      _reviewer_name_hint: data.reviewerNameHint,
+      _reviewer_affiliation_hint: data.reviewerAffiliationHint,
+      _expires_in_days: data.expiresInDays,
+    });
     if (error) throw new Error(error.message);
-    const row = (rows as { invite_id: string; raw_token: string; expires_at: string }[])?.[0];
+    const row = rows?.[0];
     if (!row) throw new Error("invite_creation_failed");
     return row;
   });
@@ -88,10 +84,9 @@ export const revokeScientificReviewInvite = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ inviteId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const { error } = await (supabase.rpc as unknown as RpcCaller)(
-      "revoke_scientific_review_invite",
-      { _invite_id: data.inviteId },
-    );
+    const { error } = await supabase.rpc("revoke_scientific_review_invite", {
+      _invite_id: data.inviteId,
+    });
     if (error) throw new Error(error.message);
     return { revoked: true };
   });
@@ -101,10 +96,10 @@ export const registerScientificReviewSubmission = createServerFn({ method: "POST
   .inputValidator((input) => z.object({ submissionId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const { data: approvalId, error } = await (supabase.rpc as unknown as RpcCaller)(
+    const { data: approvalId, error } = await supabase.rpc(
       "register_scientific_review_submission",
       { _submission_id: data.submissionId },
     );
     if (error) throw new Error(error.message);
-    return { registeredApprovalId: approvalId as string };
+    return { registeredApprovalId: approvalId };
   });

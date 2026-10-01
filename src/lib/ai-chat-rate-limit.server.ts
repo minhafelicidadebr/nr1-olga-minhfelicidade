@@ -34,12 +34,6 @@ export class RateLimitUnavailableError extends Error {
   }
 }
 
-type RpcResult = {
-  data: { allowed: boolean; retry_after_seconds: number }[] | null;
-  error: unknown;
-};
-type RpcCaller = (fn: string, args?: Record<string, unknown>) => Promise<RpcResult>;
-
 async function checkOne(
   scope: RateLimitScope,
   key: string,
@@ -47,17 +41,16 @@ async function checkOne(
   windowSeconds: number,
 ): Promise<void> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  let result: RpcResult;
+  const call = () =>
+    supabaseAdmin.rpc("check_and_increment_ai_rate_limit", {
+      _scope: scope,
+      _key: key,
+      _limit: limit,
+      _window_seconds: windowSeconds,
+    });
+  let result: Awaited<ReturnType<typeof call>>;
   try {
-    result = await (supabaseAdmin.rpc as unknown as RpcCaller)(
-      "check_and_increment_ai_rate_limit",
-      {
-        _scope: scope,
-        _key: key,
-        _limit: limit,
-        _window_seconds: windowSeconds,
-      },
-    );
+    result = await call();
   } catch (error) {
     throw new RateLimitUnavailableError(error);
   }
