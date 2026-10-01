@@ -90,7 +90,13 @@ AS $$
 DECLARE
   v_key_hash text;
   v_row record;
-  v_now timestamptz := now();
+  -- clock_timestamp(), NOT now(): now()/transaction_timestamp() is frozen at
+  -- the start of the enclosing transaction, which is correct for most of
+  -- this codebase's audit/consistency logic but wrong here — a sliding
+  -- window must observe real wall-clock time advancing within a single
+  -- statement/transaction (this matters in particular for pgTAP tests that
+  -- call pg_sleep() between two calls inside the same test transaction).
+  v_now timestamptz := clock_timestamp();
   v_elapsed_seconds numeric;
 BEGIN
   IF _scope NOT IN ('visitor', 'ip') THEN
