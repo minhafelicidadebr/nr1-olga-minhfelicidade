@@ -248,16 +248,54 @@ e não aplica nenhuma migration em banco público — apenas código de aplicaç
 
   **Correção final:** limitador distribuído e transacional, baseado em banco
   (`src/lib/ai-chat-rate-limit.server.ts` + migration
-  `20261001100000_ai_chat_rate_limit.sql`, nova tabela `ai_chat_rate_limits` +
-  RPC `check_and_increment_ai_rate_limit`, `service_role`-only,
-  `SECURITY DEFINER`, incremento atômico sob `FOR UPDATE`). Decisão
-  documentada na própria migration: um binding de Rate Limiting da Cloudflare
-  foi avaliado e rejeitado para esta onda porque exigiria provisionamento no
-  nível da conta Cloudflare (fora deste repositório) antes de existir — a
-  abordagem transacional em Postgres é inteiramente testável contra o mesmo
-  banco local/efêmero que o CI já usa (pgTAP), sem nenhum provisionamento
-  externo. Aplicado por `visitorToken` (12 req/min) e por IP do cliente
-  (30 req/min) antes de qualquer chamada ao provedor de IA.
+  `20261001100000_ai_chat_rate_limit.sql`, tabela `ai_chat_rate_limits` + RPC
+  `check_and_increment_ai_rate_limit`, `service_role`-only, `SECURITY
+  DEFINER`). Decisão documentada na própria migration: um binding de Rate
+  Limiting da Cloudflare foi avaliado e rejeitado para esta onda porque
+  exigiria provisionamento no nível da conta Cloudflare (fora deste
+  repositório) antes de existir — a abordagem transacional em Postgres é
+  inteiramente testável contra o mesmo banco local/efêmero que o CI já usa
+  (pgTAP + smoke de concorrência real), sem nenhum provisionamento externo.
+
+  **Três camadas de limite, nesta ordem:** (1) **quota global** — um único
+  contador de plataforma (`scope='global'`, chave fixa), 500 requisições/hora
+  por padrão, verificado e reservado atomicamente antes de qualquer outra
+  checagem ou chamada paga; não é contornável trocando `visitorToken` e/ou
+  IP, porque não depende de nenhum dos dois. É expressa como **quota de
+  chamadas**, não como teto monetário — este código não tem preço verificável
+  do gateway de IA upstream (`gatewayError()` na rota só repassa os erros
+  402/429 do próprio gateway; não computa custo), então afirmar um valor em
+  R$/US$ exato seria uma alegação não verificável. (2) **por `visitorToken`**
+  (12 req/min). (3) **por IP do cliente** (30 req/min; 10 req/min no bucket
+  compartilhado "sem IP confiável", quando a origem não é confiável — ver
+  abaixo).
+
+  **Concorrência real corrigida:** a primeira versão desta RPC tinha uma
+  lacuna real de concorrência — `SELECT ... FOR UPDATE` numa linha que ainda
+  não existe não trava nada, então duas primeiras requisições simultâneas
+  para a mesma chave nova podiam ambas tentar `INSERT` e a segunda falhar com
+  um `23505` bruto e não tratado. Corrigido com `INSERT ... ON CONFLICT DO
+  NOTHING` (semeadura idempotente) antes de travar a linha. Provado por:
+  (a) `supabase/tests/database/31_ai_chat_rate_limit.test.sql` (lógica
+  sequencial, 26 asserções) e (b) `scripts/smoke-ai-rate-limit-concurrency.mjs`
+  (**concorrência real** — requisições HTTP simultâneas via `Promise.all`
+  contra o PostgREST local, cada uma abrindo sua própria conexão/transação —
+  prova que duas primeiras requisições simultâneas nunca geram `23505`, e que
+  25 requisições simultâneas contra um limite de 10 admitem exatamente 10,
+  nunca mais).
+
+  **Limpeza sem cron:** não existe `pg_cron` neste projeto. Limpeza é
+  oportunista (1% de chance por chamada bem-sucedida), e só remove linhas
+  cuja janela terminou há mais de uma hora completa — muito além de qualquer
+  `_window_seconds` real configurado — então um contador que ainda pode ser
+  "a janela atual" de alguma requisição em curso nunca é removido (provado
+  por teste dedicado).
+
+  **Tetos técnicos de entrada/saída/duração da chamada:** `sanitizeMessages`
+  já limitava a entrada (20 mensagens, 4000 caracteres cada). Adicionados
+  `maxOutputTokens` (800) e um timeout de 30s via `AbortController` na
+  chamada ao `streamText`, para que uma chamada que já passou pelo portão de
+  limite/quota ainda não possa produzir saída ou duração ilimitadas.
 
   **Extração de IP não falsificável:** `getTrustedClientIp` usa
   exclusivamente o cabeçalho `cf-connecting-ip` (definido pela borda da
@@ -266,25 +304,33 @@ e não aplica nenhuma migration em banco público — apenas código de aplicaç
   um cabeçalho comum, controlável pelo cliente em caminhos que não passam
   pela borda da Cloudflare (ex.: dev local), e confiar nele permitiria
   falsificar IP e burlar o limite por IP. Quando não há IP confiável, a
-  requisição cai em um bucket compartilhado "sem IP confiável" (mais
-  restritivo, 10 req/min) em vez de pular a verificação por IP silenciosamente.
+  requisição cai em um bucket compartilhado "sem IP confiável" em vez de
+  pular a verificação por IP silenciosamente.
 
-  **Falha fechada:** se a chamada ao RPC do limitador falhar por qualquer
-  motivo (banco indisponível, erro de rede), a rota nega a requisição com
-  503 — não existe caminho de código que permita uma chamada paga ao gateway
-  de IA quando o mecanismo de limite não pode ser consultado. Verificado por
-  inspeção direta do fluxo de controle da rota (ambos os ramos de erro do
-  limitador retornam antes de qualquer `createOpenAI`/`streamText`) e por
-  teste unitário (`src/lib/ai-chat-rate-limit.server.test.ts`).
+  **Falha fechada:** se a chamada ao RPC do limitador (qualquer uma das três
+  camadas) falhar por qualquer motivo (banco indisponível, erro de rede), a
+  rota nega a requisição com 503 — não existe caminho de código que permita
+  uma chamada paga ao gateway de IA quando o mecanismo de limite não pode ser
+  consultado. Verificado por: inspeção direta do fluxo de controle da rota
+  (os dois ramos de erro do limitador retornam antes de qualquer
+  `createOpenAI`/`streamText`); teste unitário do helper
+  (`src/lib/ai-chat-rate-limit.server.test.ts`, 16 testes); e **teste HTTP
+  real do handler da rota**
+  (`src/routes/api/public/estrategia-chat.handlers.test.ts`, 9 testes, com o
+  provedor de IA mockado) — prova diretamente que a resposta é 429 com
+  `Retry-After`, 503 quando o limitador está indisponível, e que o gateway de
+  IA (`streamText`) nunca é chamado em nenhum caminho bloqueado, incluindo
+  pela quota global com `visitorToken`/IP inéditos.
 
   **Limite residual conhecido:** a troca de `visitorToken` por si só não
   escapa do bucket por IP (coberto por teste), mas um atacante que também
   controla IPs rotativos (ex.: uma rede de proxies) ainda pode, em teoria,
-  distribuir tráfego entre buckets de IP distintos — nenhum rate limit por
-  usuário anônimo é 100% imune a um adversário com IPs suficientes. Isso é
-  uma limitação aceita, não um defeito desta implementação; mitigação
-  adicional (ex.: desafio CAPTCHA, allowlist geográfica) é uma decisão de
-  produto fora do escopo desta onda.
+  consumir uma fração maior da quota global antes de ser bloqueado por ela —
+  nenhum rate limit por usuário anônimo é 100% imune a um adversário com IPs
+  suficientes, mas a quota global agora limita o dano agregado mesmo nesse
+  cenário. Isso é uma limitação aceita, não um defeito desta implementação;
+  mitigação adicional (ex.: desafio CAPTCHA, allowlist geográfica) é uma
+  decisão de produto fora do escopo desta onda.
 - **[P1] Navegação mobile ausente** — `src/routes/_authenticated.tsx`: a
   sidebar era `hidden ... lg:flex` sem qualquer alternativa abaixo de 1024px;
   um usuário autenticado em tablet/celular não conseguia navegar entre seções
