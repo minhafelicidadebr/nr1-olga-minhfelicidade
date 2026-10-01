@@ -28,9 +28,16 @@
 -- DESIGN:
 --   - public.ai_chat_rate_limits: one row per (scope, key), where scope is
 --     'visitor' or 'ip'. Atomic check-and-increment happens inside a single
---     SQL function under `FOR UPDATE`, so concurrent requests for the same
---     key serialize correctly (no race where two concurrent requests both
---     read "under limit" and both proceed).
+--     SQL function: an idempotent `INSERT ... ON CONFLICT DO NOTHING` seeds
+--     the bucket if it doesn't exist yet (safe under concurrent first
+--     requests for the same brand-new key — see the inline comment at the
+--     seed statement for why a plain `SELECT ... FOR UPDATE` followed by a
+--     conditional `INSERT` is NOT safe here), followed by `SELECT ... FOR
+--     UPDATE` on the now-guaranteed-to-exist row, so every concurrent
+--     request for the same key serializes through one lock point (no race
+--     where two concurrent requests both read "under limit" and both
+--     proceed, and no unhandled unique-violation on simultaneous bucket
+--     creation).
 --   - public.check_and_increment_ai_rate_limit(...): SECURITY DEFINER,
 --     granted ONLY to service_role. The chat route already calls Postgres
 --     exclusively via `supabaseAdmin` (service_role) for persistence, so this
@@ -43,6 +50,16 @@
 --     src/routes/api/public/estrategia-chat.ts, which denies the request
 --     rather than silently allowing unlimited calls if the limiter cannot be
 --     consulted.
+--   - 'global' scope (single sentinel key): a platform-wide call quota,
+--     reserved atomically before the paid gateway call, in addition to the
+--     per-visitor/per-IP scopes — bounds aggregate spend across every
+--     visitor combined, not just any one identity.
+--   - Table growth: no cron/scheduler exists in this project. Cleanup is
+--     opportunistic (1% chance per successful call) and only ever deletes
+--     rows whose window ended more than a full hour ago — far beyond any
+--     realistic _window_seconds this app configures — so a bucket that
+--     could still be the "current window" for any in-flight request is
+--     never touched.
 -- ============================================================================
 
 BEGIN;
@@ -55,8 +72,12 @@ BEGIN
   END IF;
 END $$;
 
+-- 'global' is a platform-wide quota scope (one single row, key_hash of a
+-- fixed sentinel key), reserved atomically BEFORE the paid AI gateway call,
+-- in addition to the per-visitor/per-IP scopes above. This bounds aggregate
+-- spend across every visitor combined, not just any one visitor/IP.
 CREATE TABLE IF NOT EXISTS public.ai_chat_rate_limits (
-  scope text NOT NULL CHECK (scope IN ('visitor', 'ip')),
+  scope text NOT NULL CHECK (scope IN ('visitor', 'ip', 'global')),
   key_hash text NOT NULL,
   window_start timestamptz NOT NULL DEFAULT now(),
   request_count integer NOT NULL DEFAULT 0,
@@ -99,7 +120,7 @@ DECLARE
   v_now timestamptz := clock_timestamp();
   v_elapsed_seconds numeric;
 BEGIN
-  IF _scope NOT IN ('visitor', 'ip') THEN
+  IF _scope NOT IN ('visitor', 'ip', 'global') THEN
     RAISE EXCEPTION 'invalid_scope';
   END IF;
   IF _key IS NULL OR btrim(_key) = '' THEN
@@ -116,20 +137,28 @@ BEGIN
   -- visitor token or IP address.
   v_key_hash := encode(extensions.digest(_scope || ':' || _key, 'sha256'), 'hex');
 
-  -- Serialize concurrent requests for the SAME (scope, key_hash) so two
-  -- requests racing at the limit boundary cannot both read "under limit" and
-  -- both be allowed through.
+  -- CONCURRENCY-SAFE BUCKET CREATION (fixes a real race in the original
+  -- version of this function): `SELECT ... FOR UPDATE` on a row that does
+  -- not exist yet locks nothing — if two requests for a brand-new key arrive
+  -- concurrently, BOTH would previously observe NOT FOUND and both attempt
+  -- `INSERT`, and the second one would hit the (scope, key_hash) PRIMARY KEY
+  -- and fail with a raw, unhandled 23505 instead of being correctly counted
+  -- as the window's 2nd request. Idempotent seed first (ON CONFLICT DO
+  -- NOTHING; whichever concurrent transaction's INSERT commits first "wins"
+  -- the initial row, harmlessly), THEN take the row lock. After the seed,
+  -- the row is guaranteed to exist, so `SELECT ... FOR UPDATE` always finds
+  -- and locks it, and every subsequent request against the same key
+  -- (including the "other" concurrent first request, which now blocks on
+  -- the lock instead of racing an INSERT) serializes correctly through this
+  -- single lock point.
+  INSERT INTO public.ai_chat_rate_limits (scope, key_hash, window_start, request_count, updated_at)
+  VALUES (_scope, v_key_hash, v_now, 0, v_now)
+  ON CONFLICT (scope, key_hash) DO NOTHING;
+
   SELECT * INTO v_row
     FROM public.ai_chat_rate_limits
    WHERE scope = _scope AND key_hash = v_key_hash
    FOR UPDATE;
-
-  IF NOT FOUND THEN
-    INSERT INTO public.ai_chat_rate_limits (scope, key_hash, window_start, request_count, updated_at)
-    VALUES (_scope, v_key_hash, v_now, 1, v_now);
-    RETURN QUERY SELECT true, 0;
-    RETURN;
-  END IF;
 
   v_elapsed_seconds := extract(epoch FROM (v_now - v_row.window_start));
 
@@ -150,6 +179,21 @@ BEGIN
   UPDATE public.ai_chat_rate_limits
      SET request_count = request_count + 1, updated_at = v_now
    WHERE scope = _scope AND key_hash = v_key_hash;
+
+  -- Opportunistic cleanup, not a cron job (none exists in this project — see
+  -- module header). Runs with low probability on successful calls only, so
+  -- it never adds latency/risk to the hot path on every request, and never
+  -- runs as a side effect of a REJECTED call (keeps the function's "write
+  -- nothing extra on failure" shape simple). Deletes only rows whose window
+  -- ended strictly more than one full window ago — i.e. buckets that are
+  -- unambiguously stale, never a bucket that could still be "the current
+  -- window" for some other in-flight request. This bounds table growth
+  -- without a scheduler and without ever deleting a still-valid counter.
+  IF random() < 0.01 THEN
+    DELETE FROM public.ai_chat_rate_limits
+     WHERE updated_at < v_now - interval '1 hour';
+  END IF;
+
   RETURN QUERY SELECT true, 0;
 END;
 $$;

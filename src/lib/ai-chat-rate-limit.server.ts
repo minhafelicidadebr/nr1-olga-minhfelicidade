@@ -18,7 +18,7 @@
 // benefit (both sides of this boundary are trusted server code) and would
 // just make the two layers harder to reason about together.
 
-export type RateLimitScope = "visitor" | "ip";
+export type RateLimitScope = "visitor" | "ip" | "global";
 
 export class RateLimitExceededError extends Error {
   constructor(public readonly retryAfterSeconds: number) {
@@ -74,14 +74,19 @@ const IP_LIMIT = { limit: 30, windowSeconds: 60 };
 // bucket, since this is the lowest-signal, highest-risk case (we cannot
 // distinguish one such client from another at all).
 const UNTRUSTED_IP_LIMIT = { limit: 10, windowSeconds: 60 };
+// Platform-wide ceiling on paid AI calls, across every visitor/IP combined.
+// A single fixed key ("quota") under the 'global' scope. This is the control
+// requested as a "teto de consumo" — it is expressed as a call-count quota
+// per period, NOT a monetary ceiling, because this codebase has no
+// verifiable, currently-wired pricing for the upstream AI gateway (see
+// gatewayError() in src/routes/api/public/estrategia-chat.ts, which only
+// relays the gateway's own 402/429 — this app does not track or compute a
+// dollar cost per call). Asserting an exact monetary cap here would be an
+// unverifiable claim; the call-count quota is the control this codebase can
+// actually enforce and prove.
+const GLOBAL_QUOTA = { limit: 500, windowSeconds: 3600 };
+const GLOBAL_QUOTA_KEY = "quota";
 
-/**
- * Enforces both the per-visitor and per-IP (or per-"untrusted-ip-bucket")
- * windows. Throws RateLimitExceededError if either is exceeded, or
- * RateLimitUnavailableError if the limiter could not be consulted — in both
- * cases the caller MUST deny the request (fail closed), never proceed to call
- * the paid AI gateway.
- */
 /**
  * Returns the client IP from a header that is set by the edge infrastructure
  * itself and CANNOT be forged by the visitor's own request, or null if no
@@ -104,10 +109,22 @@ export function getTrustedClientIp(request: Request): string | null {
   return value && value.trim() !== "" ? value.trim() : null;
 }
 
+/**
+ * Enforces, in order: the platform-wide global quota, the per-visitor
+ * window, and the per-IP (or per-"untrusted-ip-bucket") window. The global
+ * check runs FIRST and is checked/reserved regardless of which visitorToken
+ * or IP is making the request — a determined caller rotating both does not
+ * bypass it, because it is keyed by a single fixed sentinel, not by any
+ * caller-supplied identity. Throws RateLimitExceededError if any one check
+ * is exceeded, or RateLimitUnavailableError if the limiter could not be
+ * consulted — in both cases the caller MUST deny the request (fail closed),
+ * never proceed to call the paid AI gateway.
+ */
 export async function enforceAiChatRateLimit(
   visitorToken: string,
   clientIp: string | null,
 ): Promise<void> {
+  await checkOne("global", GLOBAL_QUOTA_KEY, GLOBAL_QUOTA.limit, GLOBAL_QUOTA.windowSeconds);
   await checkOne("visitor", visitorToken, VISITOR_LIMIT.limit, VISITOR_LIMIT.windowSeconds);
   if (clientIp) {
     await checkOne("ip", clientIp, IP_LIMIT.limit, IP_LIMIT.windowSeconds);

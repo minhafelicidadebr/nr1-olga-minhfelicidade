@@ -23,6 +23,15 @@ import {
 // (would require account-level provisioning outside this repository).
 
 const MODEL = "openai/gpt-6-astra";
+// Technical input/output/duration ceilings on the paid call itself, on top of
+// the per-visitor/per-IP/global request-count quotas enforced before this
+// point. sanitizeMessages() already bounds INPUT shape (last 20 messages,
+// 4000 chars/message — see public-estrategia.server.ts); MAX_OUTPUT_TOKENS
+// and CALL_TIMEOUT_MS bound a single call's OUTPUT size and DURATION so one
+// expensive/slow generation cannot run unbounded even though it already
+// passed the rate-limit gate.
+const MAX_OUTPUT_TOKENS = 800;
+const CALL_TIMEOUT_MS = 30_000;
 const SYSTEM_PROMPT = `Você é a Sra. EstratégIA, consultora digital do Instituto Felicidade Para Todos.
 Sua missão é orientar decisores de grandes empresas sobre governança dos fatores de riscos psicossociais relacionados ao trabalho, NR-1, COPSOQ II, ISO 45003, diagnóstico de prontidão, plano de ação e evidências auditáveis.
 
@@ -66,91 +75,105 @@ function gatewayError(status: number, fallback: string) {
   return fallback;
 }
 
+// Exported, directly-callable, pure request-handling functions. The route
+// definition below is thin glue over these — kept separate specifically so
+// genuine HTTP-level behavior (status codes, headers, and whether the paid
+// AI gateway was reached) can be tested by calling these functions directly
+// with a real Request and inspecting the real Response, without depending
+// on TanStack Router's internal route-matching machinery. See
+// src/routes/api/public/estrategia-chat.handlers.test.ts.
+export async function handleGetChatHistory(request: Request): Promise<Response> {
+  try {
+    const token = validateVisitorToken(new URL(request.url).searchParams.get("visitorToken"));
+    const history = await getChatSession(token);
+    return Response.json(history, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Não foi possível restaurar a conversa.";
+    return Response.json({ error: message }, { status: 400 });
+  }
+}
+
+export async function handlePostChatMessage(request: Request): Promise<Response> {
+  try {
+    const body = (await request.json()) as Body;
+    const visitorToken = validateVisitorToken(body.visitorToken);
+
+    try {
+      await enforceAiChatRateLimit(visitorToken, getTrustedClientIp(request));
+    } catch (rateLimitError) {
+      if (rateLimitError instanceof RateLimitExceededError) {
+        return new Response(
+          "Recebemos muitas conversas agora. Aguarde um instante e tente novamente.",
+          {
+            status: 429,
+            headers: { "Retry-After": String(rateLimitError.retryAfterSeconds) },
+          },
+        );
+      }
+      if (rateLimitError instanceof RateLimitUnavailableError) {
+        // Fail CLOSED: if the limiter cannot be consulted, deny the request
+        // rather than allow an unmetered, unlimited call to a paid AI
+        // gateway. This is the one case this route treats as a 503 rather
+        // than a 429 — it is not the visitor's fault, but the request still
+        // cannot proceed.
+        console.error("[estrategia-chat] rate limiter unavailable", rateLimitError.cause);
+        return new Response(
+          "O atendimento por IA está temporariamente indisponível. Tente novamente em instantes.",
+          { status: 503 },
+        );
+      }
+      throw rateLimitError;
+    }
+
+    const messages = sanitizeMessages(body.messages);
+    const key = process.env["LOVABLE_API_KEY"];
+    if (!key) return new Response("Atendimento por IA não configurado.", { status: 500 });
+
+    const gateway = createOpenAI({
+      apiKey: key,
+      baseURL: "https://ai.gateway.lovable.dev/v1",
+      headers: { "Lovable-API-Key": key },
+    });
+    const abortController = new AbortController();
+    const timeoutId = setTimeout(() => abortController.abort(), CALL_TIMEOUT_MS);
+    const result = streamText({
+      model: gateway.responses(MODEL),
+      system: SYSTEM_PROMPT,
+      messages: await convertToModelMessages(messages),
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
+      abortSignal: abortController.signal,
+      providerOptions: { openai: { reasoningEffort: "low", forceReasoning: true } },
+      onFinish: () => clearTimeout(timeoutId),
+      onError: () => clearTimeout(timeoutId),
+    });
+
+    return result.toUIMessageStreamResponse({
+      originalMessages: messages,
+      onFinish: async ({ messages: completed }) => {
+        await persistConversation(visitorToken, completed);
+      },
+      onError: (error) => {
+        const status =
+          typeof error === "object" && error && "statusCode" in error
+            ? Number(error.statusCode)
+            : 500;
+        return gatewayError(status, "Não consegui concluir esta resposta. Tente novamente.");
+      },
+    });
+  } catch (error) {
+    const status =
+      typeof error === "object" && error && "statusCode" in error ? Number(error.statusCode) : 400;
+    const raw = error instanceof Error ? error.message : "Não foi possível iniciar a conversa.";
+    return new Response(gatewayError(status, raw), { status });
+  }
+}
+
 export const Route = createFileRoute("/api/public/estrategia-chat")({
   server: {
     handlers: {
-      GET: async ({ request }) => {
-        try {
-          const token = validateVisitorToken(new URL(request.url).searchParams.get("visitorToken"));
-          const history = await getChatSession(token);
-          return Response.json(history, { headers: { "Cache-Control": "no-store" } });
-        } catch (error) {
-          const message =
-            error instanceof Error ? error.message : "Não foi possível restaurar a conversa.";
-          return Response.json({ error: message }, { status: 400 });
-        }
-      },
-      POST: async ({ request }) => {
-        try {
-          const body = (await request.json()) as Body;
-          const visitorToken = validateVisitorToken(body.visitorToken);
-
-          try {
-            await enforceAiChatRateLimit(visitorToken, getTrustedClientIp(request));
-          } catch (rateLimitError) {
-            if (rateLimitError instanceof RateLimitExceededError) {
-              return new Response(
-                "Recebemos muitas conversas agora. Aguarde um instante e tente novamente.",
-                {
-                  status: 429,
-                  headers: { "Retry-After": String(rateLimitError.retryAfterSeconds) },
-                },
-              );
-            }
-            if (rateLimitError instanceof RateLimitUnavailableError) {
-              // Fail CLOSED: if the limiter cannot be consulted, deny the
-              // request rather than allow an unmetered, unlimited call to a
-              // paid AI gateway. This is the one case this route treats as a
-              // 503 rather than a 429 — it is not the visitor's fault, but
-              // the request still cannot proceed.
-              console.error("[estrategia-chat] rate limiter unavailable", rateLimitError.cause);
-              return new Response(
-                "O atendimento por IA está temporariamente indisponível. Tente novamente em instantes.",
-                { status: 503 },
-              );
-            }
-            throw rateLimitError;
-          }
-
-          const messages = sanitizeMessages(body.messages);
-          const key = process.env["LOVABLE_API_KEY"];
-          if (!key) return new Response("Atendimento por IA não configurado.", { status: 500 });
-
-          const gateway = createOpenAI({
-            apiKey: key,
-            baseURL: "https://ai.gateway.lovable.dev/v1",
-            headers: { "Lovable-API-Key": key },
-          });
-          const result = streamText({
-            model: gateway.responses(MODEL),
-            system: SYSTEM_PROMPT,
-            messages: await convertToModelMessages(messages),
-            providerOptions: { openai: { reasoningEffort: "low", forceReasoning: true } },
-          });
-
-          return result.toUIMessageStreamResponse({
-            originalMessages: messages,
-            onFinish: async ({ messages: completed }) => {
-              await persistConversation(visitorToken, completed);
-            },
-            onError: (error) => {
-              const status =
-                typeof error === "object" && error && "statusCode" in error
-                  ? Number(error.statusCode)
-                  : 500;
-              return gatewayError(status, "Não consegui concluir esta resposta. Tente novamente.");
-            },
-          });
-        } catch (error) {
-          const status =
-            typeof error === "object" && error && "statusCode" in error
-              ? Number(error.statusCode)
-              : 400;
-          const raw =
-            error instanceof Error ? error.message : "Não foi possível iniciar a conversa.";
-          return new Response(gatewayError(status, raw), { status });
-        }
-      },
+      GET: ({ request }) => handleGetChatHistory(request),
+      POST: ({ request }) => handlePostChatMessage(request),
     },
   },
 });
