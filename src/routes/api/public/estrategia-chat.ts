@@ -7,27 +7,20 @@ import {
   sanitizeMessages,
   validateVisitorToken,
 } from "@/lib/public-estrategia.server";
-import { checkRateLimit, RateLimitError } from "@/lib/rate-limit.server";
+import {
+  enforceAiChatRateLimit,
+  getTrustedClientIp,
+  RateLimitExceededError,
+  RateLimitUnavailableError,
+} from "@/lib/ai-chat-rate-limit.server";
 
 // Public, unauthenticated endpoint: no session, no CAPTCHA, budget-bearing
-// (every accepted POST calls a paid AI gateway). Two independent windows
-// bound worst-case spend from a single client and from a single visitor
-// identity being reset (e.g. clearing localStorage/incognito):
-//   - per visitorToken: generous enough for a real conversation, tight
-//     enough to cap one identity's cost.
-//   - per client IP: a coarser backstop against a script cycling through
-//     many visitorTokens from one machine/network.
-// See src/lib/rate-limit.server.ts for the (in-process, best-effort) limiter.
-const VISITOR_LIMIT = { limit: 12, windowMs: 60_000 };
-const IP_LIMIT = { limit: 30, windowMs: 60_000 };
-
-function clientIp(request: Request): string {
-  return (
-    request.headers.get("cf-connecting-ip") ??
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    "unknown"
-  );
-}
+// (every accepted POST calls a paid AI gateway). See
+// src/lib/ai-chat-rate-limit.server.ts for the distributed, transactional
+// (DB-backed) limiter and supabase/migrations/20261001100000_ai_chat_rate_limit.sql
+// for why this is not an in-process Map (does not coordinate across
+// Cloudflare Worker isolates) and not a Cloudflare Rate Limiting binding
+// (would require account-level provisioning outside this repository).
 
 const MODEL = "openai/gpt-6-astra";
 const SYSTEM_PROMPT = `Você é a Sra. EstratégIA, consultora digital do Instituto Felicidade Para Todos.
@@ -93,18 +86,27 @@ export const Route = createFileRoute("/api/public/estrategia-chat")({
           const visitorToken = validateVisitorToken(body.visitorToken);
 
           try {
-            checkRateLimit(`visitor:${visitorToken}`, VISITOR_LIMIT);
-            checkRateLimit(`ip:${clientIp(request)}`, IP_LIMIT);
+            await enforceAiChatRateLimit(visitorToken, getTrustedClientIp(request));
           } catch (rateLimitError) {
-            if (rateLimitError instanceof RateLimitError) {
+            if (rateLimitError instanceof RateLimitExceededError) {
               return new Response(
                 "Recebemos muitas conversas agora. Aguarde um instante e tente novamente.",
                 {
                   status: 429,
-                  headers: {
-                    "Retry-After": String(Math.ceil(rateLimitError.retryAfterMs / 1000)),
-                  },
+                  headers: { "Retry-After": String(rateLimitError.retryAfterSeconds) },
                 },
+              );
+            }
+            if (rateLimitError instanceof RateLimitUnavailableError) {
+              // Fail CLOSED: if the limiter cannot be consulted, deny the
+              // request rather than allow an unmetered, unlimited call to a
+              // paid AI gateway. This is the one case this route treats as a
+              // 503 rather than a 429 — it is not the visitor's fault, but
+              // the request still cannot proceed.
+              console.error("[estrategia-chat] rate limiter unavailable", rateLimitError.cause);
+              return new Response(
+                "O atendimento por IA está temporariamente indisponível. Tente novamente em instantes.",
+                { status: 503 },
               );
             }
             throw rateLimitError;

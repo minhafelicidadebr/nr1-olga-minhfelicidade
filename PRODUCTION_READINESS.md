@@ -236,17 +236,55 @@ e não aplica nenhuma migration em banco público — apenas código de aplicaç
 - **[P0] Endpoint público de IA sem rate limit** — `src/routes/api/public/estrategia-chat.ts`
   (chat "Sra. EstratégIA" na landing page) aceitava qualquer volume de
   requisições de qualquer visitante não autenticado antes de chamar o gateway
-  de IA pago, sem nenhum limite por token/IP/janela de tempo. Corrigido com um
-  limitador de janela deslizante em processo (`src/lib/rate-limit.server.ts`,
-  sem nova tabela/migration), aplicado por `visitorToken` (12 req/min) e por
-  IP do cliente (30 req/min) antes de qualquer chamada ao provedor. **Limite
-  conhecido:** o estado do limitador vive na memória de um único processo de
-  servidor — não coordena entre múltiplas instâncias nem sobrevive a um
-  restart/cold start. Se o alvo de deploy roda múltiplas instâncias
-  concorrentes, um limitador com estado em banco/KV (no mesmo padrão de
-  `invitations.rl_window_start/rl_count` já usado por `submit_response`) é a
-  evolução recomendada — isso exigiria uma migration e é deixado para decisão
-  humana explícita, fora do escopo desta onda.
+  de IA pago, sem nenhum limite por token/IP/janela de tempo.
+
+  **Primeira correção (revisada e substituída na mesma onda):** um limitador
+  de janela deslizante em memória de processo (`src/lib/rate-limit.server.ts`).
+  A revisão do PR identificou corretamente que o alvo de deploy real é
+  Cloudflare Workers (`@cloudflare/vite-plugin`, `wrangler.jsonc`), onde
+  múltiplas instâncias/isolates não compartilham memória — o limitador em
+  processo não limitava, de fato, o tráfego agregado em produção, e seu teto
+  `MAX_BUCKETS` não era um limite rígido de memória.
+
+  **Correção final:** limitador distribuído e transacional, baseado em banco
+  (`src/lib/ai-chat-rate-limit.server.ts` + migration
+  `20261001100000_ai_chat_rate_limit.sql`, nova tabela `ai_chat_rate_limits` +
+  RPC `check_and_increment_ai_rate_limit`, `service_role`-only,
+  `SECURITY DEFINER`, incremento atômico sob `FOR UPDATE`). Decisão
+  documentada na própria migration: um binding de Rate Limiting da Cloudflare
+  foi avaliado e rejeitado para esta onda porque exigiria provisionamento no
+  nível da conta Cloudflare (fora deste repositório) antes de existir — a
+  abordagem transacional em Postgres é inteiramente testável contra o mesmo
+  banco local/efêmero que o CI já usa (pgTAP), sem nenhum provisionamento
+  externo. Aplicado por `visitorToken` (12 req/min) e por IP do cliente
+  (30 req/min) antes de qualquer chamada ao provedor de IA.
+
+  **Extração de IP não falsificável:** `getTrustedClientIp` usa
+  exclusivamente o cabeçalho `cf-connecting-ip` (definido pela borda da
+  Cloudflare, sobrescrevendo qualquer valor que o visitante tente enviar com
+  esse mesmo nome) — `x-forwarded-for` NUNCA é usado como fallback, porque é
+  um cabeçalho comum, controlável pelo cliente em caminhos que não passam
+  pela borda da Cloudflare (ex.: dev local), e confiar nele permitiria
+  falsificar IP e burlar o limite por IP. Quando não há IP confiável, a
+  requisição cai em um bucket compartilhado "sem IP confiável" (mais
+  restritivo, 10 req/min) em vez de pular a verificação por IP silenciosamente.
+
+  **Falha fechada:** se a chamada ao RPC do limitador falhar por qualquer
+  motivo (banco indisponível, erro de rede), a rota nega a requisição com
+  503 — não existe caminho de código que permita uma chamada paga ao gateway
+  de IA quando o mecanismo de limite não pode ser consultado. Verificado por
+  inspeção direta do fluxo de controle da rota (ambos os ramos de erro do
+  limitador retornam antes de qualquer `createOpenAI`/`streamText`) e por
+  teste unitário (`src/lib/ai-chat-rate-limit.server.test.ts`).
+
+  **Limite residual conhecido:** a troca de `visitorToken` por si só não
+  escapa do bucket por IP (coberto por teste), mas um atacante que também
+  controla IPs rotativos (ex.: uma rede de proxies) ainda pode, em teoria,
+  distribuir tráfego entre buckets de IP distintos — nenhum rate limit por
+  usuário anônimo é 100% imune a um adversário com IPs suficientes. Isso é
+  uma limitação aceita, não um defeito desta implementação; mitigação
+  adicional (ex.: desafio CAPTCHA, allowlist geográfica) é uma decisão de
+  produto fora do escopo desta onda.
 - **[P1] Navegação mobile ausente** — `src/routes/_authenticated.tsx`: a
   sidebar era `hidden ... lg:flex` sem qualquer alternativa abaixo de 1024px;
   um usuário autenticado em tablet/celular não conseguia navegar entre seções
