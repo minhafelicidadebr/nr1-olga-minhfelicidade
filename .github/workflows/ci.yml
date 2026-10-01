@@ -68,3 +68,6 @@ jobs:
 
       - name: Smoke funcional pela API (PostgREST + GoTrue)
         run: node scripts/smoke-wave-a.mjs
+
+      - name: Smoke de concorrência real (rate limit do chat de IA)
+        run: node scripts/smoke-ai-rate-limit-concurrency.mjs

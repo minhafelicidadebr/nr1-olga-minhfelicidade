@@ -220,3 +220,177 @@ Database changes are forward-only; historical migrations are immutable. Rollback
 No `npm audit fix --force` or major dependency upgrade was applied. Any future dev-tool remediation must preserve the synthetic boundary and rerun typecheck, lint, unit tests, production/Track S builds, local O-XL rehearsal, and release check.
 
 The deterministic local O-XL rehearsal is available as `npm run rehearsal:oxl:local`. It is local-only, refuses existing fixture IDs and remote URLs, uses real PostgREST/RPC paths, and must pass before any authorized Track S promotion. The real-worker/public/commercial gate remains closed.
+
+
+## P1 — Promotion readiness factory (macro-onda, base main `81bf9b4`)
+
+Auditoria completa de rotas, RPCs, migrations, roles e serviços com o objetivo
+de consolidar o dashboard para avançar a staging e, depois, a um piloto real
+controlado. Esta onda não promove o instrumento, não ativa piloto real, não
+ativa `real_worker_use`, não registra rationale/licença/aprovação científica,
+e não aplica nenhuma migration em banco público — apenas código de aplicação
+(frontend/route handlers) foi alterado.
+
+### Corrigido nesta onda
+
+- **[P0] Endpoint público de IA sem rate limit** — `src/routes/api/public/estrategia-chat.ts`
+  (chat "Sra. EstratégIA" na landing page) aceitava qualquer volume de
+  requisições de qualquer visitante não autenticado antes de chamar o gateway
+  de IA pago, sem nenhum limite por token/IP/janela de tempo.
+
+  **Primeira correção (revisada e substituída na mesma onda):** um limitador
+  de janela deslizante em memória de processo (`src/lib/rate-limit.server.ts`).
+  A revisão do PR identificou corretamente que o alvo de deploy real é
+  Cloudflare Workers (`@cloudflare/vite-plugin`, `wrangler.jsonc`), onde
+  múltiplas instâncias/isolates não compartilham memória — o limitador em
+  processo não limitava, de fato, o tráfego agregado em produção, e seu teto
+  `MAX_BUCKETS` não era um limite rígido de memória.
+
+  **Correção final:** limitador distribuído e transacional, baseado em banco
+  (`src/lib/ai-chat-rate-limit.server.ts` + migration
+  `20261001100000_ai_chat_rate_limit.sql`, tabela `ai_chat_rate_limits` + RPC
+  `check_and_increment_ai_rate_limit`, `service_role`-only, `SECURITY
+  DEFINER`). Decisão documentada na própria migration: um binding de Rate
+  Limiting da Cloudflare foi avaliado e rejeitado para esta onda porque
+  exigiria provisionamento no nível da conta Cloudflare (fora deste
+  repositório) antes de existir — a abordagem transacional em Postgres é
+  inteiramente testável contra o mesmo banco local/efêmero que o CI já usa
+  (pgTAP + smoke de concorrência real), sem nenhum provisionamento externo.
+
+  **Três camadas de limite, nesta ordem:** (1) **quota global** — um único
+  contador de plataforma (`scope='global'`, chave fixa), 500 requisições/hora
+  por padrão, verificado e reservado atomicamente antes de qualquer outra
+  checagem ou chamada paga; não é contornável trocando `visitorToken` e/ou
+  IP, porque não depende de nenhum dos dois. É expressa como **quota de
+  chamadas**, não como teto monetário — este código não tem preço verificável
+  do gateway de IA upstream (`gatewayError()` na rota só repassa os erros
+  402/429 do próprio gateway; não computa custo), então afirmar um valor em
+  R$/US$ exato seria uma alegação não verificável. (2) **por `visitorToken`**
+  (12 req/min). (3) **por IP do cliente** (30 req/min; 10 req/min no bucket
+  compartilhado "sem IP confiável", quando a origem não é confiável — ver
+  abaixo).
+
+  **Concorrência real corrigida:** a primeira versão desta RPC tinha uma
+  lacuna real de concorrência — `SELECT ... FOR UPDATE` numa linha que ainda
+  não existe não trava nada, então duas primeiras requisições simultâneas
+  para a mesma chave nova podiam ambas tentar `INSERT` e a segunda falhar com
+  um `23505` bruto e não tratado. Corrigido com `INSERT ... ON CONFLICT DO
+  NOTHING` (semeadura idempotente) antes de travar a linha. Provado por:
+  (a) `supabase/tests/database/31_ai_chat_rate_limit.test.sql` (lógica
+  sequencial, 26 asserções) e (b) `scripts/smoke-ai-rate-limit-concurrency.mjs`
+  (**concorrência real** — requisições HTTP simultâneas via `Promise.all`
+  contra o PostgREST local, cada uma abrindo sua própria conexão/transação —
+  prova que duas primeiras requisições simultâneas nunca geram `23505`, e que
+  25 requisições simultâneas contra um limite de 10 admitem exatamente 10,
+  nunca mais).
+
+  **Limpeza sem cron:** não existe `pg_cron` neste projeto. Limpeza é
+  oportunista (1% de chance por chamada bem-sucedida), e só remove linhas
+  cuja janela terminou há mais de uma hora completa — muito além de qualquer
+  `_window_seconds` real configurado — então um contador que ainda pode ser
+  "a janela atual" de alguma requisição em curso nunca é removido (provado
+  por teste dedicado).
+
+  **Tetos técnicos de entrada/saída/duração da chamada:** `sanitizeMessages`
+  já limitava a entrada (20 mensagens, 4000 caracteres cada). Adicionados
+  `maxOutputTokens` (800) e um timeout de 30s via `AbortController` na
+  chamada ao `streamText`, para que uma chamada que já passou pelo portão de
+  limite/quota ainda não possa produzir saída ou duração ilimitadas.
+
+  **Extração de IP não falsificável:** `getTrustedClientIp` usa
+  exclusivamente o cabeçalho `cf-connecting-ip` (definido pela borda da
+  Cloudflare, sobrescrevendo qualquer valor que o visitante tente enviar com
+  esse mesmo nome) — `x-forwarded-for` NUNCA é usado como fallback, porque é
+  um cabeçalho comum, controlável pelo cliente em caminhos que não passam
+  pela borda da Cloudflare (ex.: dev local), e confiar nele permitiria
+  falsificar IP e burlar o limite por IP. Quando não há IP confiável, a
+  requisição cai em um bucket compartilhado "sem IP confiável" em vez de
+  pular a verificação por IP silenciosamente.
+
+  **Falha fechada:** se a chamada ao RPC do limitador (qualquer uma das três
+  camadas) falhar por qualquer motivo (banco indisponível, erro de rede), a
+  rota nega a requisição com 503 — não existe caminho de código que permita
+  uma chamada paga ao gateway de IA quando o mecanismo de limite não pode ser
+  consultado. Verificado por: inspeção direta do fluxo de controle da rota
+  (os dois ramos de erro do limitador retornam antes de qualquer
+  `createOpenAI`/`streamText`); teste unitário do helper
+  (`src/lib/ai-chat-rate-limit.server.test.ts`, 16 testes); e **teste HTTP
+  real do handler da rota**
+  (`src/routes/api/public/estrategia-chat.handlers.test.ts`, 9 testes, com o
+  provedor de IA mockado) — prova diretamente que a resposta é 429 com
+  `Retry-After`, 503 quando o limitador está indisponível, e que o gateway de
+  IA (`streamText`) nunca é chamado em nenhum caminho bloqueado, incluindo
+  pela quota global com `visitorToken`/IP inéditos.
+
+  **Limite residual conhecido:** a troca de `visitorToken` por si só não
+  escapa do bucket por IP (coberto por teste), mas um atacante que também
+  controla IPs rotativos (ex.: uma rede de proxies) ainda pode, em teoria,
+  consumir uma fração maior da quota global antes de ser bloqueado por ela —
+  nenhum rate limit por usuário anônimo é 100% imune a um adversário com IPs
+  suficientes, mas a quota global agora limita o dano agregado mesmo nesse
+  cenário. Isso é uma limitação aceita, não um defeito desta implementação;
+  mitigação adicional (ex.: desafio CAPTCHA, allowlist geográfica) é uma
+  decisão de produto fora do escopo desta onda.
+- **[P1] Navegação mobile ausente** — `src/routes/_authenticated.tsx`: a
+  sidebar era `hidden ... lg:flex` sem qualquer alternativa abaixo de 1024px;
+  um usuário autenticado em tablet/celular não conseguia navegar entre seções
+  do dashboard. Corrigido com uma barra superior fixa (`MobileTopBar`) visível
+  só abaixo de `lg`, com um menu em gaveta (`Sheet`, componente já existente
+  no design system) reaproveitando exatamente a mesma lista de navegação e a
+  mesma lógica de permissão por persona já usada pela sidebar desktop (extraí-
+  do para `NavLinks`/`AccountFooter` compartilhados — nenhuma regra de acesso
+  foi duplicada ou alterada).
+- **[P1] `<html lang="en">` e páginas 404/erro em inglês** — `src/routes/__root.tsx`:
+  o atributo de idioma do documento estava `en` apesar do app ser 100% pt-BR;
+  o `NotFoundComponent` (404) e o `ErrorComponent` (error boundary global)
+  estavam inteiramente em inglês. Corrigidos para `pt-BR` e traduzidos.
+
+### Identificado, não corrigido nesta onda (decisão humana necessária)
+
+- **[P1] Modelo de token do respondente é mais fraco que o do revisor científico** —
+  `invitations.token` (migration `20260512201741`) é armazenado em texto
+  plano, reutilizável até 500 vezes, com expiração opcional. O padrão mais
+  novo `scientific_review_invites` (migrations `20260929110000`/`120000`) usa
+  hash SHA-256, uso único, revogável, expiração obrigatória (1-30 dias) e
+  token bruto devolvido apenas uma vez. Portar o modelo de convite de
+  resposta para esse padrão mais forte é uma mudança de esquema em uma tabela
+  com dados reais de convites já existentes — fora do escopo seguro desta
+  onda (que evita qualquer migration). Recomendação: tratar como item de
+  design/segurança dedicado antes de um piloto real com volume relevante de
+  convites.
+- **[P2] Sem APM/rastreamento de erro de terceiros** — apenas logging
+  estruturado com redação de PII (`src/lib/observability/logger.ts`) e
+  taxonomia fechada de erros (`error-taxonomy.ts`); nenhum Sentry/Datadog/
+  equivalente integrado. Aceitável para o estágio atual; recomendado antes de
+  operação real em escala.
+- **[P2] Bundle da landing page** — `PublicEstrategIAChat` (montado em
+  `src/routes/index.tsx`) é carregado no bundle principal sem `React.lazy`;
+  nenhum código do app usa `import()` dinâmico em lugar nenhum. Não é um
+  bloqueador de promoção (a build e os testes passam, o app funciona), mas é
+  uma otimização de carregamento mobile recomendada para uma iteração futura.
+- **[P0 baixo-risco, não fixável sem migration] `invitation_lookup` sem rate
+  limit próprio** — só o 144-bit de entropia do token protege contra
+  enumeração; `submit_response` já tem limite de taxa, mas o lookup em si não.
+  Mesma classe de decisão do item de token acima — requer mudança de RPC/
+  esquema, fora do escopo desta onda.
+
+### Confirmações de segurança/operação (sem alteração de código)
+
+- **Migrations nunca são aplicadas automaticamente em produção** — confirmado
+  e documentado em detalhe em `docs/P1_MIGRATION_SAFETY_CONFIRMATION.md`. CI
+  só usa `supabase start` + `supabase db reset --local` (efêmero); nenhum
+  `supabase db push`/`link` existe em código de automação deste repositório.
+- **Cadeia de auditoria** (`append_audit_event`/`verify_audit_chain`) já tinha
+  um bug de ordenação real corrigido em `20260926100000_fix_audit_chain_ordering_race.sql`
+  (coluna `seq` identity substituindo `ORDER BY created_at DESC, id DESC`) —
+  versão atual está correta, nenhuma ação adicional necessária nesta onda.
+- **`app_role`** tem 6 valores no enum (`owner, admin, dpo, manager, viewer,
+  respondent`); `respondent` nunca é atribuído em nenhuma migration lida —
+  valor de enum morto, risco baixo, não removido nesta onda (remover um valor
+  de enum é uma operação de esquema, fora do escopo sem-migration desta onda).
+
+### Matriz de cobertura funcional por perfil
+
+Ver artefato produzido nesta sessão (`Matriz de cobertura funcional por perfil`)
+para o mapeamento completo de fluxos × perfis (anon, respondent-token,
+reviewer-token, viewer, manager, sst, platform_admin).
