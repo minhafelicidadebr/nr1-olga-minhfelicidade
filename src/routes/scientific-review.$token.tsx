@@ -293,7 +293,7 @@ function ReviewJourney({
       _qualification_evidence_reference: evidenceReference.trim(),
       _decision: decision,
       _review_checks: checks,
-      _justification: justification.trim() || null,
+      _justification: justification.trim(),
       _attestation_name: attestationName.trim(),
       _attestation_confirmed: attestationConfirmed,
     });
