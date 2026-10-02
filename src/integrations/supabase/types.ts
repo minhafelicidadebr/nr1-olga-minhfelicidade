@@ -3549,7 +3549,8 @@ export type Database = {
         | "comunicado_trab"
         | "pgr_metodologia"
         | "ata_cipa"
-        | "controles_implantados";
+        | "controles_implantados"
+        | "evolucao";
       environment_class: "DEMO" | "TEST" | "PRODUCTION";
       instrument_polarity: "positive" | "negative";
       instrument_status: "demo" | "draft" | "in_review" | "production_approved" | "retired";
@@ -3719,6 +3720,7 @@ export const Constants = {
         "pgr_metodologia",
         "ata_cipa",
         "controles_implantados",
+        "evolucao",
       ],
       environment_class: ["DEMO", "TEST", "PRODUCTION"],
       instrument_polarity: ["positive", "negative"],
