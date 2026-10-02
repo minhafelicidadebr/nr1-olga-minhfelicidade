@@ -38,23 +38,24 @@ function RiskPage() {
     queryKey: ["psychosocial-signals", selectedCycle],
     enabled: !!selectedCycle && canonical,
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("psychosocial_signals")
         .select("*")
         .eq("cycle_id", selectedCycle)
         .order("dimension_position");
       if (error) throw error;
+      // signal_kind is a CHECK-constrained text column; the generator types it as plain string.
       return (data ?? []) as PsychosocialSignal[];
     },
   });
 
   const freeze = useMutation({
     mutationFn: async () => {
-      const { data, error } = await (supabase.rpc as any)("freeze_canonical_cycle_signals", {
+      const { data, error } = await supabase.rpc("freeze_canonical_cycle_signals", {
         _cycle_id: selectedCycle,
       });
       if (error) throw error;
-      return data as number;
+      return data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["psychosocial-signals", selectedCycle] }),
   });

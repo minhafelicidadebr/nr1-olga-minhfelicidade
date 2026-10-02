@@ -102,9 +102,7 @@ function CyclesPage() {
   const { data: responsesByCycle } = useQuery({
     queryKey: ["responses", "by_cycle"],
     queryFn: async () => {
-      const { data, error } = await (
-        supabase.rpc as unknown as (fn: string) => Promise<{ data: unknown; error: Error | null }>
-      )("cycle_response_counts");
+      const { data, error } = await supabase.rpc("cycle_response_counts");
       if (error) throw error;
       const map = new Map<string, number>();
       ((data as { cycle_id: string; n_responses: number }[] | null) ?? []).forEach((r) => {

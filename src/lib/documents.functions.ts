@@ -2,6 +2,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { rpcArgsWithNulls } from "@/lib/supabase-rpc-args";
 
 const KindSchema = z.enum([
   "drps",
@@ -92,11 +93,14 @@ export const generateDocument = createServerFn({ method: "POST" })
     }
 
     // Next version
-    const { data: ver } = await supabase.rpc("next_document_version", {
-      _org: orgId,
-      _kind: data.kind as never,
-      _cycle: (data.cycleId ?? null) as any,
-    });
+    const { data: ver } = await supabase.rpc(
+      "next_document_version",
+      rpcArgsWithNulls("next_document_version", ["_cycle"], {
+        _org: orgId,
+        _kind: data.kind,
+        _cycle: data.cycleId ?? null,
+      }),
+    );
     const version = (ver as number) ?? 1;
 
     // Evolution data (for "evolucao" kind) — compare current cycle vs previous
@@ -153,7 +157,7 @@ export const generateDocument = createServerFn({ method: "POST" })
       .insert({
         organization_id: orgId,
         cycle_id: data.cycleId ?? null,
-        kind: data.kind as never,
+        kind: data.kind,
         version,
         title,
         storage_path: path,
@@ -167,14 +171,14 @@ export const generateDocument = createServerFn({ method: "POST" })
 
     // Trilha forense — hash-chain calculado no banco (Onda 2, §6.6).
     try {
-      await (supabase.rpc as unknown as (fn: string, args: unknown) => Promise<unknown>)(
+      await supabase.rpc(
         "append_audit_event",
-        {
+        rpcArgsWithNulls("append_audit_event", ["_entity_id"], {
           _event_type: "document.generated",
           _entity: "documents",
           _entity_id: row?.id ?? null,
           _payload: { kind: data.kind, version, sha256, title },
-        },
+        }),
       );
     } catch {
       /* non-fatal */
@@ -419,7 +423,7 @@ export const generateBundle = createServerFn({ method: "POST" })
       const { data: ver } = await supabase.rpc("next_document_version", {
         _org: orgId,
         _kind: kind,
-        _cycle: data.cycleId as any,
+        _cycle: data.cycleId,
       });
       const version = (ver as number) ?? 1;
       const { bytes, sha256 } = await buildPdf({
@@ -483,15 +487,12 @@ export const generateBundle = createServerFn({ method: "POST" })
 
     // Audit trilha forense — hash-chain calculado no banco (Onda 2, §6.6).
     try {
-      await (supabase.rpc as unknown as (fn: string, args: unknown) => Promise<unknown>)(
-        "append_audit_event",
-        {
-          _event_type: "bundle.generated",
-          _entity: "documents",
-          _entity_id: data.cycleId,
-          _payload: { cycle: cyc.name, sha256: bundleSha, files: manifest },
-        },
-      );
+      await supabase.rpc("append_audit_event", {
+        _event_type: "bundle.generated",
+        _entity: "documents",
+        _entity_id: data.cycleId,
+        _payload: { cycle: cyc.name, sha256: bundleSha, files: manifest },
+      });
     } catch {
       /* non-fatal */
     }

@@ -2,6 +2,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { rpcArgsWithNulls } from "@/lib/supabase-rpc-args";
 
 // Onda 2 — o hash-chain é calculado e verificado no banco (append_audit_event /
 // verify_audit_chain), na mesma transação e com advisory lock. O cliente não
@@ -21,17 +22,15 @@ export const recordAuditEvent = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const { data: hash, error } = await (
-      supabase.rpc as unknown as (
-        fn: string,
-        args: unknown,
-      ) => Promise<{ data: unknown; error: { message: string } | null }>
-    )("append_audit_event", {
-      _event_type: data.event_type,
-      _entity: data.entity,
-      _entity_id: data.entity_id ?? null,
-      _payload: (data.payload ?? {}) as never,
-    });
+    const { data: hash, error } = await supabase.rpc(
+      "append_audit_event",
+      rpcArgsWithNulls("append_audit_event", ["_entity_id"], {
+        _event_type: data.event_type,
+        _entity: data.entity,
+        _entity_id: data.entity_id ?? null,
+        _payload: data.payload ?? {},
+      }),
+    );
     if (error) throw new Error(error.message);
     return { hash: hash as string };
   });
@@ -56,13 +55,10 @@ export const verifyAuditChain = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase } = context;
-    const { data, error } = await (
-      supabase.rpc as unknown as (
-        fn: string,
-      ) => Promise<{ data: unknown; error: { message: string } | null }>
-    )("verify_audit_chain");
+    const { data, error } = await supabase.rpc("verify_audit_chain");
     if (error) throw new Error(error.message);
-    const res = (data ?? { total: 0, broken: 0, valid: 0 }) as unknown as {
+    // verify_audit_chain RETURNS json (generated as Json); shape is fixed by the SQL body.
+    const res = (data ?? { total: 0, broken: 0, valid: 0 }) as {
       total: number;
       broken: number;
       valid: number;

@@ -44,23 +44,25 @@ function ReviewPage() {
   const signals = useQuery({
     queryKey: ["operational-review-signals"],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("psychosocial_signals")
         .select("*")
         .order("created_at", { ascending: false })
         .order("dimension_position");
       if (error) throw error;
+      // signal_kind is a CHECK-constrained text column; the generator types it as plain string.
       return (data ?? []) as PsychosocialSignal[];
     },
   });
   const reviews = useQuery({
     queryKey: ["gro-review-versions"],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("gro_review_versions")
         .select("*")
         .order("version", { ascending: false });
       if (error) throw error;
+      // status is CHECK-constrained and evidence_references is a jsonb array; generator has string/Json.
       return (data ?? []) as Review[];
     },
   });
@@ -73,7 +75,7 @@ function ReviewPage() {
 
   const start = useMutation({
     mutationFn: async (signalId: string) => {
-      const { error } = await (supabase.rpc as any)("start_gro_review", {
+      const { error } = await supabase.rpc("start_gro_review", {
         _signal_id: signalId,
         _context: {},
       });
@@ -195,7 +197,7 @@ function ReviewCard({
         ...(form.severity ? { severity: Number(form.severity) } : {}),
         ...(form.risk_classification ? { risk_classification: form.risk_classification } : {}),
       };
-      const { error } = await (supabase.rpc as any)("transition_gro_review", {
+      const { error } = await supabase.rpc("transition_gro_review", {
         _review_id: review.id,
         _expected_version: review.version,
         _to_status: to,

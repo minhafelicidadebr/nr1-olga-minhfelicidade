@@ -27,12 +27,7 @@ export const createMembershipInvite = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const { data: id, error } = await (
-      supabase.rpc as unknown as (
-        fn: string,
-        args: unknown,
-      ) => Promise<{ data: unknown; error: { message: string } | null }>
-    )("create_membership_invite", {
+    const { data: id, error } = await supabase.rpc("create_membership_invite", {
       _org_id: data.organizationId,
       _email: data.email,
       _role: data.role,
@@ -47,12 +42,7 @@ export const acceptMembershipInvite = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ token: z.string().min(1).max(100) }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const { error } = await (
-      supabase.rpc as unknown as (
-        fn: string,
-        args: unknown,
-      ) => Promise<{ data: unknown; error: { message: string } | null }>
-    )("accept_membership_invite", { _token: data.token });
+    const { error } = await supabase.rpc("accept_membership_invite", { _token: data.token });
     if (error) throw new Error(error.message);
     return { accepted: true };
   });
@@ -62,12 +52,10 @@ export const listMembershipInvites = createServerFn({ method: "GET" })
   .inputValidator((input) => z.object({ organizationId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const { data: rows, error } = await (
-      supabase.rpc as unknown as (
-        fn: string,
-        args: unknown,
-      ) => Promise<{ data: unknown; error: { message: string } | null }>
-    )("list_membership_invites", { _org_id: data.organizationId });
+    const { data: rows, error } = await supabase.rpc("list_membership_invites", {
+      _org_id: data.organizationId,
+    });
     if (error) throw new Error(error.message);
+    // Generator types RETURNS TABLE columns as non-null; accepted_at is NULL until accepted.
     return (rows ?? []) as MembershipInvite[];
   });

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { CONTROL_HIERARCHY, type ActionStatus } from "@/lib/gro/operational";
+import { rpcArgsWithNulls } from "@/lib/supabase-rpc-args";
 
 export const Route = createFileRoute("/_authenticated/actions")({ component: ActionsPage });
 
@@ -45,30 +46,31 @@ function ActionsPage() {
   });
   const reviews = useQuery({
     queryKey: ["approved-gro-reviews"],
-    queryFn: async () => {
-      const { data, error } = await (supabase as any)
+    queryFn: async (): Promise<ApprovedReview[]> => {
+      const { data, error } = await supabase
         .from("gro_review_versions")
         .select("id,risk_classification,signal_id")
         .eq("status", "approved");
       if (error) throw error;
-      return (data ?? []) as ApprovedReview[];
+      return data ?? [];
     },
   });
   const actions = useQuery({
     queryKey: ["gro-actions"],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("gro_actions")
         .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
+      // status is a CHECK-constrained text column; the generator types it as plain string.
       return (data ?? []) as Action[];
     },
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["gro-actions"] });
   const create = useMutation({
     mutationFn: async () => {
-      const { error } = await (supabase.rpc as any)("create_gro_action", {
+      const { error } = await supabase.rpc("create_gro_action", {
         _approved_review_id: form.review,
         _title: form.title,
         _description: form.description,
@@ -195,37 +197,28 @@ function ActionCard({ action, refresh }: { action: Action; refresh: () => void }
     criterion: "",
     nextReviewDate: "",
   });
-  const call = async (name: string, args: Record<string, unknown>) => {
-    const { error } = await (supabase.rpc as any)(name, args);
-    if (error) throw error;
-  };
   const evidenceRows = useQuery({
     queryKey: ["gro-action-evidence", action.id],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("gro_action_evidence")
         .select("id,artifact_kind,reference,description,content_hash,captured_at")
         .eq("action_id", action.id)
         .order("captured_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []) as {
-        id: string;
-        artifact_kind: string;
-        reference: string;
-        description: string;
-        content_hash: string;
-        captured_at: string;
-      }[];
+      return data ?? [];
     },
   });
   const transition = useMutation({
-    mutationFn: async (to: ActionStatus) =>
-      call("transition_gro_action", {
+    mutationFn: async (to: ActionStatus) => {
+      const { error } = await supabase.rpc("transition_gro_action", {
         _action_id: action.id,
         _expected_version: action.version,
         _to_status: to,
         _notes: "UI operational transition",
-      }),
+      });
+      if (error) throw error;
+    },
     onSuccess: refresh,
   });
   const evidence = useMutation({
@@ -233,13 +226,14 @@ function ActionCard({ action, refresh }: { action: Action; refresh: () => void }
       if (!evidenceForm.reference.trim() || !evidenceForm.hash.trim()) {
         throw new Error("Referência e hash são obrigatórios.");
       }
-      return call("add_gro_action_evidence", {
+      const { error } = await supabase.rpc("add_gro_action_evidence", {
         _action_id: action.id,
         _artifact_kind: evidenceForm.artifactKind,
         _reference: evidenceForm.reference.trim(),
         _description: evidenceForm.description.trim(),
         _content_hash: evidenceForm.hash.trim(),
       });
+      if (error) throw error;
     },
     onSuccess: () => {
       refresh();
@@ -252,14 +246,18 @@ function ActionCard({ action, refresh }: { action: Action; refresh: () => void }
       if (!effectivenessForm.evidenceId || !effectivenessForm.criterion.trim()) {
         throw new Error("Selecione a evidência e informe o resultado observado.");
       }
-      return call("review_gro_action_effectiveness", {
-        _action_id: action.id,
-        _evidence_id: effectivenessForm.evidenceId,
-        _result: effectivenessForm.result,
-        _criterion_result: effectivenessForm.criterion.trim(),
-        _reviewer_role: "sst",
-        _next_review_date: effectivenessForm.nextReviewDate || null,
-      });
+      const { error } = await supabase.rpc(
+        "review_gro_action_effectiveness",
+        rpcArgsWithNulls("review_gro_action_effectiveness", ["_next_review_date"], {
+          _action_id: action.id,
+          _evidence_id: effectivenessForm.evidenceId,
+          _result: effectivenessForm.result,
+          _criterion_result: effectivenessForm.criterion.trim(),
+          _reviewer_role: "sst",
+          _next_review_date: effectivenessForm.nextReviewDate || null,
+        }),
+      );
+      if (error) throw error;
     },
     onSuccess: refresh,
   });
