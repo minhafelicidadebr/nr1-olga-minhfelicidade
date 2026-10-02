@@ -71,7 +71,7 @@ function RetentionPage() {
   const policies = useQuery({
     queryKey: ["retention-policies"],
     queryFn: async () => {
-      const { data, error } = await (supabase as any).from("retention_policies").select("*");
+      const { data, error } = await supabase.from("retention_policies").select("*");
       if (error) throw error;
       return (data ?? []) as RetentionPolicy[];
     },
@@ -81,7 +81,7 @@ function RetentionPage() {
     queryKey: ["retention-preview", orgId],
     enabled: !!orgId,
     queryFn: async () => {
-      const { data, error } = await (supabase.rpc as any)("preview_retention_purge", {
+      const { data, error } = await supabase.rpc("preview_retention_purge", {
         _organization_id: orgId,
       });
       if (error) throw error;
@@ -95,7 +95,7 @@ function RetentionPage() {
     mutationFn: async () => {
       if (!daysValid)
         throw new Error("Período de retenção deve ser um número inteiro maior que zero.");
-      const { error } = await (supabase.rpc as any)("create_retention_policy", {
+      const { error } = await supabase.rpc("create_retention_policy", {
         _organization_id: orgId,
         _policy_version: policyVersion,
         _retention_period: `${daysValue} days`,
@@ -108,7 +108,7 @@ function RetentionPage() {
 
   const purge = useMutation({
     mutationFn: async () => {
-      const { data, error } = await (supabase.rpc as any)("execute_retention_purge", {
+      const { data, error } = await supabase.rpc("execute_retention_purge", {
         _organization_id: orgId,
         _confirm: true,
       });

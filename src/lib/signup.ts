@@ -46,8 +46,7 @@ export async function createOrgForSST(opts: {
   headcount?: number;
   sectors?: string[];
 }) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase.rpc as any)("create_sst_organization", {
+  const { data, error } = await supabase.rpc("create_sst_organization", {
     _name: opts.name,
     _cnpj: opts.cnpj || undefined,
     _sector: opts.sector || undefined,

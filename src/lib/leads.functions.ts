@@ -21,11 +21,7 @@ export const amIPlatformAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase } = context;
-    const { data, error } = await (
-      supabase.rpc as unknown as (
-        fn: string,
-      ) => Promise<{ data: unknown; error: { message: string } | null }>
-    )("am_i_platform_admin");
+    const { data, error } = await supabase.rpc("am_i_platform_admin");
     if (error) throw new Error(error.message);
     return { isAdmin: Boolean(data) };
   });
@@ -37,12 +33,8 @@ export const listLeads = createServerFn({ method: "GET" })
   )
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const { data: rows, error } = await (
-      supabase.rpc as unknown as (
-        fn: string,
-        args: unknown,
-      ) => Promise<{ data: unknown; error: { message: string } | null }>
-    )("admin_list_leads", { _limit: data.limit });
+    const { data: rows, error } = await supabase.rpc("admin_list_leads", { _limit: data.limit });
     if (error) throw new Error(error.message);
+    // Generator types RETURNS TABLE columns as non-null; Lead keeps the real nullable columns.
     return (rows ?? []) as Lead[];
   });

@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { CheckCircle2, Circle, Clock, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { rpcArgsWithNulls } from "@/lib/supabase-rpc-args";
 import { PilotStateBanner } from "@/components/PilotStateBanner";
 import { amIPlatformAdmin } from "@/lib/leads.functions";
 import {
@@ -161,11 +162,12 @@ function PilotActivationPage() {
   const activations = useQuery({
     queryKey: ["pilot-activations"],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("pilot_activations")
         .select("*")
         .order("requested_at", { ascending: false });
       if (error) throw error;
+      // Generated Row types `status` as plain text; Activation narrows it to the lifecycle values.
       return (data ?? []) as Activation[];
     },
   });
@@ -174,9 +176,7 @@ function PilotActivationPage() {
   const policies = useQuery({
     queryKey: ["retention-policies-for-pilot"],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
-        .from("retention_policies")
-        .select("id,policy_version");
+      const { data, error } = await supabase.from("retention_policies").select("id,policy_version");
       if (error) throw error;
       return (data ?? []) as RetentionPolicy[];
     },
@@ -185,11 +185,12 @@ function PilotActivationPage() {
   const documents = useQuery({
     queryKey: ["governance-documents"],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("governance_documents")
         .select("id,document_type,version,status")
         .order("created_at", { ascending: false });
       if (error) throw error;
+      // Generated Row types document_type/status as plain text; narrow to the known values.
       return (data ?? []) as GovernanceDocument[];
     },
   });
@@ -222,14 +223,18 @@ function PilotActivationPage() {
       reference: string;
     }) => {
       if (!org.data) throw new Error("Empresa não encontrada.");
-      const { data: newId, error } = await (supabase.rpc as any)("create_governance_document", {
-        _organization_id: org.data.id,
-        _document_type: input.documentType,
-        _version: input.version,
-        _reference: input.reference || null,
-      });
+      const { data: newId, error } = await supabase.rpc(
+        "create_governance_document",
+        // SQL coalesces a NULL _reference to ''.
+        rpcArgsWithNulls("create_governance_document", ["_reference"], {
+          _organization_id: org.data.id,
+          _document_type: input.documentType,
+          _version: input.version,
+          _reference: input.reference || null,
+        }),
+      );
       if (error) throw error;
-      const { error: publishError } = await (supabase.rpc as any)("publish_governance_document", {
+      const { error: publishError } = await supabase.rpc("publish_governance_document", {
         _document_id: newId,
       });
       if (publishError) throw publishError;
@@ -246,7 +251,7 @@ function PilotActivationPage() {
       const privacy = privacyDocs.find((d) => d.id === privacyDocId);
       if (!consent || !privacy) throw new Error("Selecione as duas versões publicadas.");
       if (!activation) {
-        const { error } = await (supabase.rpc as any)("request_pilot_activation", {
+        const { error } = await supabase.rpc("request_pilot_activation", {
           _cycle_id: cycleId,
           _consent_version: consent.version,
           _privacy_notice_version: privacy.version,
@@ -264,7 +269,7 @@ function PilotActivationPage() {
         throw new Error("Informe um número de dias válido.");
       }
       if (!org.data) throw new Error("Empresa não encontrada.");
-      const { data: newPolicyId, error } = await (supabase.rpc as any)("create_retention_policy", {
+      const { data: newPolicyId, error } = await supabase.rpc("create_retention_policy", {
         _organization_id: org.data.id,
         _policy_version: `pilot-${new Date().toISOString().slice(0, 10)}`,
         _retention_period: `${days} days`,
@@ -272,7 +277,7 @@ function PilotActivationPage() {
       });
       if (error) throw error;
       if (activation) {
-        const { error: attachError } = await (supabase as any)
+        const { error: attachError } = await supabase
           .from("pilot_activations")
           .update({ retention_policy_id: newPolicyId })
           .eq("id", activation.id);
@@ -285,7 +290,7 @@ function PilotActivationPage() {
   const attachExistingPolicy = useMutation({
     mutationFn: async (policyId: string) => {
       if (!activation) return;
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from("pilot_activations")
         .update({ retention_policy_id: policyId })
         .eq("id", activation.id);
@@ -296,7 +301,7 @@ function PilotActivationPage() {
 
   const submitForApproval = useMutation({
     mutationFn: async (activationId: string) => {
-      const { error } = await (supabase.rpc as any)("approve_pilot_activation", {
+      const { error } = await supabase.rpc("approve_pilot_activation", {
         _activation_id: activationId,
         _evidence: { note: "Revisão de privacidade concluída pela preparação do piloto." },
       });
@@ -307,7 +312,7 @@ function PilotActivationPage() {
 
   const revoke = useMutation({
     mutationFn: async (activationId: string) => {
-      const { error } = await (supabase.rpc as any)("revoke_pilot_activation", {
+      const { error } = await supabase.rpc("revoke_pilot_activation", {
         _activation_id: activationId,
         _reason: revokeReason,
       });
@@ -760,7 +765,7 @@ function InstrumentAdminNotice({
     mutationFn: async () => {
       if (!instrumentVersionId) throw new Error("Nenhum instrumento vinculado.");
       if (!confirm) throw new Error("Confirmação obrigatória.");
-      const { error } = await (supabase.rpc as any)("promote_instrument_governance", {
+      const { error } = await supabase.rpc("promote_instrument_governance", {
         _instrument_version_id: instrumentVersionId,
         _target_status: "production_approved",
         _target_usage_scope: "real_worker_approved",

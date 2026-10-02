@@ -71,3 +71,22 @@ jobs:
 
       - name: Smoke de concorrência real (rate limit do chat de IA)
         run: node scripts/smoke-ai-rate-limit-concurrency.mjs
+
+      # P2.0 — types.ts precisa refletir o schema das migrations. Gera a
+      # partir do banco LOCAL (nunca remoto) e falha em caso de drift.
+      - name: Install dependencies (prettier para o types-drift)
+        run: npm ci
+
+      - name: Types drift (types.ts vs schema das migrations)
+        run: npm run types:check
+        env:
+          TYPES_DRIFT_OUT: ${{ runner.temp }}/supabase-types.generated.ts
+
+      - name: Upload types gerados (diagnóstico de drift)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-types-generated
+          path: ${{ runner.temp }}/supabase-types.generated.ts
+          if-no-files-found: ignore
+          retention-days: 7

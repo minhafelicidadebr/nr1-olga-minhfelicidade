@@ -89,42 +89,44 @@ export function OperationalOverview({ mode }: Props) {
   const signals = useQuery({
     queryKey: ["operational-overview-signals"],
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("psychosocial_signals")
         .select("*")
         .order("created_at", { ascending: false })
         .order("dimension_position");
       if (error) throw error;
+      // signal_kind is a CHECK-constrained text column; the generator types it as plain string.
       return (data ?? []) as Signal[];
     },
   });
   const reviews = useQuery({
     queryKey: ["operational-overview-reviews"],
-    queryFn: async () => {
-      const { data, error } = await (supabase as any)
+    queryFn: async (): Promise<Review[]> => {
+      const { data, error } = await supabase
         .from("gro_review_versions")
         .select("id,signal_id,status,version,risk_classification")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []) as Review[];
+      return data ?? [];
     },
   });
   const actions = useQuery({
     queryKey: ["operational-overview-actions"],
-    queryFn: async () => {
-      const { data, error } = await (supabase as any)
+    queryFn: async (): Promise<Action[]> => {
+      const { data, error } = await supabase
         .from("gro_actions")
         .select("id,title,status,due_date,approved_review_id")
         .order("due_date");
       if (error) throw error;
-      return (data ?? []) as Action[];
+      return data ?? [];
     },
   });
   const health = useQuery({
     queryKey: ["operational-health"],
     queryFn: async () => {
-      const { data, error } = await (supabase.rpc as any)("operational_health");
+      const { data, error } = await supabase.rpc("operational_health");
       if (error) throw error;
+      // operational_health RETURNS json; the generator exposes it as untyped Json.
       return data as {
         status: string;
         risk_engine: boolean;
@@ -135,32 +137,30 @@ export function OperationalOverview({ mode }: Props) {
   });
   const evidence = useQuery({
     queryKey: ["operational-overview-evidence"],
-    queryFn: async () => {
-      const { data, error } = await (supabase as any)
-        .from("gro_action_evidence")
-        .select("id,action_id");
+    queryFn: async (): Promise<EvidenceRow[]> => {
+      const { data, error } = await supabase.from("gro_action_evidence").select("id,action_id");
       if (error) throw error;
-      return (data ?? []) as EvidenceRow[];
+      return data ?? [];
     },
   });
   const effectiveness = useQuery({
     queryKey: ["operational-overview-effectiveness"],
-    queryFn: async () => {
-      const { data, error } = await (supabase as any)
+    queryFn: async (): Promise<EffectivenessRow[]> => {
+      const { data, error } = await supabase
         .from("gro_effectiveness_reviews")
         .select("id,action_id,result,next_review_date");
       if (error) throw error;
-      return (data ?? []) as EffectivenessRow[];
+      return data ?? [];
     },
   });
   const activations = useQuery({
     queryKey: ["operational-overview-activations"],
-    queryFn: async () => {
-      const { data, error } = await (supabase as any)
+    queryFn: async (): Promise<Activation[]> => {
+      const { data, error } = await supabase
         .from("pilot_activations")
         .select("id,cycle_id,status,consent_version,privacy_notice_version,retention_policy_id");
       if (error) throw error;
-      return (data ?? []) as Activation[];
+      return data ?? [];
     },
   });
   const verifyChainFn = useServerFn(verifyAuditChain);

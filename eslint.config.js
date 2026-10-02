@@ -32,6 +32,26 @@ export default tseslint.config(
           ],
         },
       ],
+      // P2.0 — the Supabase client must stay typed against the generated
+      // `Database` (types.ts, drift-checked in CI). Casting the client or its
+      // rpc/from methods erases RPC names, args and columns from type checking,
+      // which is how schema drift (e.g. the missing document_kind 'evolucao')
+      // stayed hidden. For params the generator wrongly marks non-nullable, use
+      // rpcArgsWithNulls (src/lib/supabase-rpc-args.ts).
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "TSAsExpression > Identifier.expression[name=/^supabase/]",
+          message:
+            "Do not cast the Supabase client; use the typed client (see src/lib/supabase-rpc-args.ts for SQL-NULL params).",
+        },
+        {
+          selector:
+            "TSAsExpression > MemberExpression.expression[object.name=/^supabase/][property.name=/^(rpc|from|schema)$/]",
+          message:
+            "Do not cast supabase.rpc/from; use the typed client (see src/lib/supabase-rpc-args.ts for SQL-NULL params).",
+        },
+      ],
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
       // Rebaixado de "error" (default do tseslint recommended) para "warn":

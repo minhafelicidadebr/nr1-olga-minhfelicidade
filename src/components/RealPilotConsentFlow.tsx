@@ -75,7 +75,7 @@ export function RealPilotConsentFlow({
     }
     setSubmitting(true);
     setError(null);
-    const { error: submitError } = await (supabase.rpc as any)("submit_real_pilot_response", {
+    const { error: submitError } = await supabase.rpc("submit_real_pilot_response", {
       _token: token,
       _answers: finalAnswers,
       _consent_granted: true,

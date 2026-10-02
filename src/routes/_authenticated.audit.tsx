@@ -47,9 +47,7 @@ function AuditPage() {
   const lineage = useQuery({
     queryKey: ["gro-evidence-lineage", "viewer"],
     queryFn: async () => {
-      // This view was added in migration 43; generated Supabase types predate the table.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("gro_evidence_lineage")
         .select(
           "signal_id,cycle_id,dimension_label,review_id,review_status,action_id,action_status,evidence_id,evidence_hash,effectiveness_review_id,effectiveness_result,reassessment_id",
@@ -57,6 +55,8 @@ function AuditPage() {
         .order("cycle_id", { ascending: false })
         .limit(100);
       if (error) throw error;
+      // View columns are all nullable in generated types; signal_id/cycle_id/dimension_label
+      // come from NOT NULL psychosocial_signals columns (FROM s LEFT JOIN ...).
       return (data ?? []) as LineageRow[];
     },
     staleTime: 60_000,

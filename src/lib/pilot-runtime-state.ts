@@ -214,11 +214,13 @@ export function usePilotRuntimeState(cycleId: string | undefined) {
     queryKey: ["pilot-runtime-state", cycleId],
     enabled: !!cycleId,
     queryFn: async () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data, error } = await (supabase.rpc as any)("get_pilot_runtime_state", {
-        _cycle_id: cycleId,
+      const { data, error } = await supabase.rpc("get_pilot_runtime_state", {
+        // Non-null: `enabled: !!cycleId` guarantees queryFn only runs with an id.
+        _cycle_id: cycleId!,
       });
       if (error) throw error;
+      // Generated RETURNS TABLE row is all non-null `string`; PilotRuntimeState
+      // is more accurate (nullable instrument/activation columns, literal unions).
       const row = (data ?? [])[0] as PilotRuntimeState | undefined;
       return row ?? null;
     },
@@ -296,11 +298,12 @@ export function useInstrumentPromotionEligibility(instrumentVersionId: string | 
     queryKey: ["instrument-promotion-eligibility", instrumentVersionId],
     enabled: !!instrumentVersionId,
     queryFn: async () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data, error } = await (supabase.rpc as any)("is_instrument_promotion_eligible", {
-        _instrument_version_id: instrumentVersionId,
+      const { data, error } = await supabase.rpc("is_instrument_promotion_eligible", {
+        // Non-null: `enabled: !!instrumentVersionId` guarantees queryFn only runs with an id.
+        _instrument_version_id: instrumentVersionId!,
       });
       if (error) throw error;
+      // Generated row types `blockers` as `string[]`; narrow to the known blocker codes.
       const row = (data ?? [])[0] as InstrumentEligibility | undefined;
       return row ?? null;
     },
