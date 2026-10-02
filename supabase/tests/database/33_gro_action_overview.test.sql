@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(30);
+SELECT plan(31);
 -- ============================================================================
 -- P2.1 — gro_action_overview: operational read contract for GRO actions
 -- ----------------------------------------------------------------------------
@@ -37,6 +37,11 @@ SELECT columns_are('public', 'gro_action_overview', ARRAY[
 ], 'view exposes the documented read contract');
 SELECT ok(obj_description('public.action_items'::regclass, 'pg_class') LIKE 'LEGACY (pre-GRO)%',
   'action_items is documented as legacy');
+-- Pre-P2.1 the dashboard, bell and documents read action_items; in the
+-- migrations stack authenticated holds no SELECT on it, so those reads failed
+-- (permission denied) and surfaced as "no actions". P2.1 leaves this ACL as is.
+SELECT ok(NOT has_table_privilege('authenticated', 'public.action_items', 'SELECT'),
+  'authenticated has no SELECT on legacy action_items (ACL unchanged by P2.1)');
 
 -- ---------- fixture ----------
 INSERT INTO auth.users(id, email) VALUES
@@ -137,11 +142,13 @@ SELECT is((SELECT count(*)::int FROM public.gro_action_overview WHERE cycle_id =
   0, 'owner A cannot read org B cycle actions even by explicit cycle filter');
 SELECT is((SELECT count(*)::int FROM public.gro_action_overview WHERE organization_id = '00000000-0000-4000-8000-0000000a7b01'),
   0, 'owner A explicit org B filter returns nothing');
-SELECT is((SELECT count(*)::int FROM public.action_items WHERE id = '00000000-0000-4000-8000-0000000a7a81'),
-  1, 'legacy action_items row is preserved and still readable under its original RLS');
 SELECT is((SELECT count(*)::int FROM public.gro_action_overview WHERE title = 'Item legado pré-GRO'),
   0, 'legacy row is not surfaced as a governed action');
 RESET ROLE;
+-- Preservation is checked as superuser: P2.1 does not touch action_items ACL
+-- (in this stack authenticated has no SELECT on it; see the P2.1 doc).
+SELECT is((SELECT count(*)::int FROM public.action_items WHERE id = '00000000-0000-4000-8000-0000000a7a81'),
+  1, 'legacy action_items row is preserved (no delete, no conversion)');
 
 -- ---------- manager / viewer / respondent A ----------
 SET LOCAL ROLE authenticated;
