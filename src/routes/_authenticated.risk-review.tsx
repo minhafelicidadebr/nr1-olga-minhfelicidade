@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { PsychosocialSignal, ReviewStatus } from "@/lib/gro/operational";
+import { invalidateGroActionQueries } from "@/lib/gro/actions";
 
 export const Route = createFileRoute("/_authenticated/risk-review")({ component: ReviewPage });
 
@@ -41,6 +42,14 @@ const STATUS_LABEL: Record<ReviewStatus, string> = {
 
 function ReviewPage() {
   const qc = useQueryClient();
+  // Approving/superseding a review changes which reviews can originate actions
+  // (actions page form) and the action read model (approved review → action).
+  const refreshReviews = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: ["gro-review-versions"] }),
+      qc.invalidateQueries({ queryKey: ["operational-overview-reviews"] }),
+      invalidateGroActionQueries(qc),
+    ]);
   const signals = useQuery({
     queryKey: ["operational-review-signals"],
     queryFn: async () => {
@@ -81,7 +90,7 @@ function ReviewPage() {
       });
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["gro-review-versions"] }),
+    onSuccess: () => refreshReviews(),
   });
 
   return (
@@ -105,7 +114,7 @@ function ReviewPage() {
               key={signal.id}
               signal={signal}
               review={review}
-              onChanged={() => qc.invalidateQueries({ queryKey: ["gro-review-versions"] })}
+              onChanged={() => refreshReviews()}
             />
           ) : (
             <article

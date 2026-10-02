@@ -626,6 +626,13 @@ export type Database = {
             foreignKeyName: "gro_action_evidence_action_id_fkey";
             columns: ["action_id"];
             isOneToOne: false;
+            referencedRelation: "gro_action_overview";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gro_action_evidence_action_id_fkey";
+            columns: ["action_id"];
+            isOneToOne: false;
             referencedRelation: "gro_actions";
             referencedColumns: ["id"];
           },
@@ -680,6 +687,13 @@ export type Database = {
           to_status?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "gro_action_transitions_action_id_fkey";
+            columns: ["action_id"];
+            isOneToOne: false;
+            referencedRelation: "gro_action_overview";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "gro_action_transitions_action_id_fkey";
             columns: ["action_id"];
@@ -827,6 +841,13 @@ export type Database = {
             foreignKeyName: "gro_effectiveness_reviews_action_id_fkey";
             columns: ["action_id"];
             isOneToOne: false;
+            referencedRelation: "gro_action_overview";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gro_effectiveness_reviews_action_id_fkey";
+            columns: ["action_id"];
+            isOneToOne: false;
             referencedRelation: "gro_actions";
             referencedColumns: ["id"];
           },
@@ -895,6 +916,13 @@ export type Database = {
           status?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "gro_reassessments_action_id_fkey";
+            columns: ["action_id"];
+            isOneToOne: false;
+            referencedRelation: "gro_action_overview";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "gro_reassessments_action_id_fkey";
             columns: ["action_id"];
@@ -2899,6 +2927,78 @@ export type Database = {
       };
     };
     Views: {
+      gro_action_overview: {
+        Row: {
+          approved_review_id: string | null;
+          control_hierarchy: string | null;
+          created_at: string | null;
+          cycle_id: string | null;
+          description: string | null;
+          dimension_key: string | null;
+          dimension_label: string | null;
+          dimension_position: number | null;
+          due_date: string | null;
+          effectiveness_criterion: string | null;
+          id: string | null;
+          latest_effectiveness_at: string | null;
+          latest_effectiveness_result: string | null;
+          next_review_date: string | null;
+          organization_id: string | null;
+          owner_name: string | null;
+          resources: string | null;
+          review_date: string | null;
+          risk_classification: string | null;
+          signal_id: string | null;
+          status: string | null;
+          title: string | null;
+          updated_at: string | null;
+          version: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "gro_actions_approved_review_id_fkey";
+            columns: ["approved_review_id"];
+            isOneToOne: false;
+            referencedRelation: "gro_evidence_lineage";
+            referencedColumns: ["review_id"];
+          },
+          {
+            foreignKeyName: "gro_actions_approved_review_id_fkey";
+            columns: ["approved_review_id"];
+            isOneToOne: false;
+            referencedRelation: "gro_review_versions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gro_actions_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "gro_review_versions_signal_id_fkey";
+            columns: ["signal_id"];
+            isOneToOne: false;
+            referencedRelation: "gro_evidence_lineage";
+            referencedColumns: ["signal_id"];
+          },
+          {
+            foreignKeyName: "gro_review_versions_signal_id_fkey";
+            columns: ["signal_id"];
+            isOneToOne: false;
+            referencedRelation: "psychosocial_signals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "psychosocial_signals_cycle_id_fkey";
+            columns: ["cycle_id"];
+            isOneToOne: false;
+            referencedRelation: "cycles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       gro_evidence_lineage: {
         Row: {
           action_id: string | null;

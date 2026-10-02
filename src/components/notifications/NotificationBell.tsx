@@ -6,6 +6,12 @@ import { Link } from "@tanstack/react-router";
 import { Bell, AlertTriangle, CalendarClock, ShieldCheck, CheckCircle2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { verifyAuditChain } from "@/lib/audit.functions";
+import {
+  actionNotices,
+  fetchGroActions,
+  groActionQueryKeys,
+  operationalToday,
+} from "@/lib/gro/actions";
 
 type Notice = {
   id: string;
@@ -14,6 +20,8 @@ type Notice = {
   title: string;
   body: string;
   to?: string;
+  /** Not dismissible (clears only when its cause is resolved). */
+  persistent?: boolean;
 };
 
 function daysUntil(iso: string | null | undefined) {
@@ -43,17 +51,10 @@ export function NotificationBell() {
     return () => document.removeEventListener("mousedown", handler);
   }, [open]);
 
-  const { data: actions } = useQuery({
-    queryKey: ["notif", "actions"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("action_items")
-        .select("id, title, due_date, status")
-        .neq("status", "concluida")
-        .order("due_date", { ascending: true })
-        .limit(50);
-      return data ?? [];
-    },
+  // Same read contract and deadline rules as /actions and the dashboard.
+  const { data: actions, error: actionsError } = useQuery({
+    queryKey: groActionQueryKeys.notifications(),
+    queryFn: () => fetchGroActions(supabase),
     staleTime: 60_000,
   });
 
@@ -80,27 +81,28 @@ export function NotificationBell() {
 
   const notices = useMemo<Notice[]>(() => {
     const out: Notice[] = [];
-    (actions ?? []).forEach((a: any) => {
-      const d = daysUntil(a.due_date);
-      if (d < 0)
-        out.push({
-          id: `action-late-${a.id}`,
-          tone: "danger",
-          icon: AlertTriangle,
-          title: "Ação vencida",
-          body: `${a.title} · ${Math.abs(d)}d de atraso`,
-          to: "/actions",
-        });
-      else if (d <= 7 && a.due_date)
-        out.push({
-          id: `action-due-${a.id}`,
-          tone: "warn",
-          icon: CalendarClock,
-          title: "Ação vence em breve",
-          body: `${a.title} · em ${d}d`,
-          to: "/actions",
-        });
-    });
+    if (actionsError) {
+      // Never render "Tudo em dia" when deadlines could not be checked.
+      out.push({
+        id: "gro-actions-unavailable",
+        tone: "warn",
+        icon: AlertTriangle,
+        title: "Prazos das ações não verificados",
+        body: "Não foi possível consultar o plano de ação governado.",
+        to: "/actions",
+        persistent: true,
+      });
+    }
+    actionNotices(actions ?? [], operationalToday()).forEach((n) =>
+      out.push({
+        id: n.id,
+        tone: n.tone,
+        icon: n.tone === "danger" ? AlertTriangle : CalendarClock,
+        title: n.title,
+        body: n.body,
+        to: "/actions",
+      }),
+    );
     (cycles ?? []).forEach((c: any) => {
       const dc = daysUntil(c.closes_at);
       if (c.status === "open" && dc >= 0 && dc <= 7)
@@ -132,8 +134,9 @@ export function NotificationBell() {
         body: `${chain.broken} evento(s) com hash inválido de ${chain.total}.`,
         to: "/dashboard",
       });
-    return out.filter((n) => !dismissed.has(n.id));
-  }, [actions, cycles, chain, dismissed]);
+    // The read-failure notice is not dismissible: it must clear only when the read succeeds.
+    return out.filter((n) => n.persistent || !dismissed.has(n.id));
+  }, [actions, actionsError, cycles, chain, dismissed]);
 
   const count = notices.length;
   const danger = notices.some((n) => n.tone === "danger");
@@ -217,13 +220,15 @@ export function NotificationBell() {
                         </Link>
                       )}
                     </div>
-                    <button
-                      onClick={() => dismiss(n.id)}
-                      aria-label="Dispensar"
-                      className="rounded-md p-1 text-muted-foreground opacity-0 transition hover:bg-secondary hover:text-foreground group-hover:opacity-100"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
+                    {!n.persistent && (
+                      <button
+                        onClick={() => dismiss(n.id)}
+                        aria-label="Dispensar"
+                        className="rounded-md p-1 text-muted-foreground opacity-0 transition hover:bg-secondary hover:text-foreground group-hover:opacity-100"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 );
               })
@@ -234,7 +239,9 @@ export function NotificationBell() {
               <button
                 onClick={() => {
                   const all = new Set(dismissed);
-                  notices.forEach((n) => all.add(n.id));
+                  notices.forEach((n) => {
+                    if (!n.persistent) all.add(n.id);
+                  });
                   setDismissed(all);
                   try {
                     localStorage.setItem("nr1.notif.dismissed", JSON.stringify([...all]));
