@@ -98,3 +98,64 @@ jobs:
           path: ${{ runner.temp }}/supabase-types.generated.ts
           if-no-files-found: ignore
           retention-days: 7
+
+  # P2.2 — E2E autenticado em navegador (Playwright) contra app + Supabase
+  # LOCAIS. Autenticação real (GoTrue) e RLS real, usuários/dados sintéticos,
+  # fixtures governados reaproveitados. Desktop + mobile. Artefatos de falha
+  # (report, trace, vídeo) são enviados para revisão.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.115.0
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Start local stack
+        run: supabase start
+
+      - name: DB rebuild (migrations + seed sintético + viewer E2E)
+        run: supabase db reset --local
+
+      - name: Resolve local Supabase keys
+        id: supa
+        run: |
+          echo "url=$(supabase status --output env | grep -E '^API_URL=' | cut -d= -f2- | tr -d '\"')" >> "$GITHUB_OUTPUT"
+          echo "anon=$(supabase status --output env | grep -E '^ANON_KEY=' | cut -d= -f2- | tr -d '\"')" >> "$GITHUB_OUTPUT"
+
+      - name: Install Playwright browser (chromium)
+        run: npx playwright install --with-deps chromium
+
+      - name: Build app against the LOCAL Supabase
+        run: npm run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+          VITE_SUPABASE_URL: ${{ steps.supa.outputs.url }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ steps.supa.outputs.anon }}
+
+      - name: Playwright authenticated E2E
+        run: npx playwright test
+        env:
+          CI: "true"
+          VITE_SUPABASE_URL: ${{ steps.supa.outputs.url }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ steps.supa.outputs.anon }}
+
+      - name: Upload Playwright report + traces (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14

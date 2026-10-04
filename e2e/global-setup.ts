@@ -1,0 +1,79 @@
+// P2.2 — Playwright global setup.
+//
+// 1) Builds the governed synthetic fixtures through the local product API
+//    (owner-authenticated), reusing the proven GRO chain. Horizonte also gets
+//    one governed action, for cross-org/cycle isolation tests.
+// 2) Logs in each role through the REAL login form against the local app and
+//    saves a storageState per role, so specs run with real sessions + RLS.
+//
+// Local-only; refuses non-local Supabase URLs.
+import { chromium, type FullConfig } from "@playwright/test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import {
+  assertLocal,
+  buildGovernedApproval,
+  createAction,
+  CYCLE_AURORA,
+  CYCLE_HORIZONTE,
+  loginApi,
+  ORG_AURORA,
+  ORG_HORIZONTE,
+  PASSWORD,
+  USERS,
+} from "./fixtures/governed";
+
+export const STORAGE = {
+  owner: resolve("e2e/.auth/owner.json"),
+  manager: resolve("e2e/.auth/manager.json"),
+  viewer: resolve("e2e/.auth/viewer.json"),
+  ownerB: resolve("e2e/.auth/ownerB.json"),
+} as const;
+
+export const FIXTURE_IDS = {
+  cycleAurora: CYCLE_AURORA,
+  cycleHorizonte: CYCLE_HORIZONTE,
+  horizonteActionTitle: "E2E Horizonte isolada",
+};
+
+async function saveSignedInState(baseURL: string, email: string, file: string) {
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ baseURL });
+    const page = await context.newPage();
+    await page.goto("/login");
+    await page.getByLabel("E-mail corporativo").fill(email);
+    await page.getByLabel("Senha").fill(PASSWORD);
+    await page.getByRole("button", { name: /entrar/i }).click();
+    // Real auth → app navigates to /dashboard. Wait for an authenticated marker.
+    await page.waitForURL("**/dashboard", { timeout: 30_000 });
+    await page.getByRole("heading", { name: /status nr-1 hoje/i }).waitFor({ timeout: 30_000 });
+    mkdirSync(dirname(file), { recursive: true });
+    await context.storageState({ path: file });
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+}
+
+export default async function globalSetup(config: FullConfig) {
+  assertLocal();
+  const baseURL = config.projects[0]?.use?.baseURL ?? "http://localhost:4173";
+
+  // 1) Governed fixtures via the API (owner of each org).
+  const ownerA = await loginApi(USERS.owner);
+  await buildGovernedApproval(ownerA, ORG_AURORA, CYCLE_AURORA, "aurora");
+
+  const ownerB = await loginApi(USERS.ownerB);
+  const reviewB = await buildGovernedApproval(ownerB, ORG_HORIZONTE, CYCLE_HORIZONTE, "horizonte");
+  // Horizonte gets one action so org-A users can prove they never see it.
+  await createAction(ownerB, reviewB, FIXTURE_IDS.horizonteActionTitle);
+
+  // 2) Per-role storage states via the real login form.
+  await saveSignedInState(baseURL, USERS.owner, STORAGE.owner);
+  await saveSignedInState(baseURL, USERS.manager, STORAGE.manager);
+  await saveSignedInState(baseURL, USERS.viewer, STORAGE.viewer);
+  await saveSignedInState(baseURL, USERS.ownerB, STORAGE.ownerB);
+
+  writeFileSync(resolve("e2e/.auth/fixtures.json"), JSON.stringify(FIXTURE_IDS, null, 2));
+}

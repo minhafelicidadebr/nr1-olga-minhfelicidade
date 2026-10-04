@@ -1,35 +1,80 @@
 import { defineConfig, devices } from "@playwright/test";
+import { STORAGE } from "./e2e/global-setup";
 
 /**
- * Playwright E2E config — App Base NR-1
+ * Playwright E2E — App Base NR-1 (P2.2 authenticated).
  *
- * Roda contra o servidor de preview (vite preview) na porta 4173.
- * Para rodar localmente:
- *   npm run build
- *   npx vite preview &
+ * Runs against `vite preview` (:4173), built with the LOCAL Supabase so real
+ * auth + RLS apply. Public smoke specs run unauthenticated; authenticated
+ * specs run under a per-role storageState produced by global-setup.
+ *
+ * Local run:
+ *   supabase start && supabase db reset --local
+ *   VITE_SUPABASE_URL=http://127.0.0.1:54321 \
+ *   VITE_SUPABASE_PUBLISHABLE_KEY=<local anon> npm run build
  *   npx playwright test
  */
+const BASE_URL = process.env.E2E_BASE_URL ?? "http://localhost:4173";
+
 export default defineConfig({
   testDir: "./e2e",
-  fullyParallel: true,
+  fullyParallel: false,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  reporter: "html",
+  retries: process.env.CI ? 1 : 0,
+  workers: 1,
+  reporter: process.env.CI
+    ? [["html", { open: "never" }], ["list"]]
+    : [["html", { open: "never" }], ["list"]],
+  globalSetup: "./e2e/global-setup.ts",
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   use: {
-    baseURL: "http://localhost:4173",
-    trace: "on-first-retry",
+    baseURL: BASE_URL,
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+    video: "retain-on-failure",
   },
   projects: [
+    // Public (unauthenticated) smoke — desktop only.
     {
-      name: "chromium",
+      name: "public-desktop",
+      testMatch: /smoke\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
+    },
+
+    // Authenticated — desktop. One project per role via storageState.
+    {
+      name: "owner-desktop",
+      testMatch: /authenticated\/.*\.owner\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], storageState: STORAGE.owner },
+    },
+    {
+      name: "manager-desktop",
+      testMatch: /authenticated\/.*\.manager\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], storageState: STORAGE.manager },
+    },
+    {
+      name: "viewer-desktop",
+      testMatch: /authenticated\/.*\.viewer\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], storageState: STORAGE.viewer },
+    },
+
+    // Authenticated — mobile (Pixel 5 viewport) for owner lifecycle + viewer.
+    {
+      name: "owner-mobile",
+      testMatch: /authenticated\/.*\.mobile\.spec\.ts/,
+      use: { ...devices["Pixel 5"], storageState: STORAGE.owner },
+    },
+    {
+      name: "viewer-mobile",
+      testMatch: /authenticated\/.*\.viewer\.spec\.ts/,
+      use: { ...devices["Pixel 5"], storageState: STORAGE.viewer },
     },
   ],
   webServer: {
-    command: "npx vite preview --port 4173",
-    url: "http://localhost:4173",
+    command: "npx vite preview --port 4173 --strictPort",
+    url: BASE_URL,
     reuseExistingServer: !process.env.CI,
-    timeout: 30_000,
+    timeout: 120_000,
   },
 });
