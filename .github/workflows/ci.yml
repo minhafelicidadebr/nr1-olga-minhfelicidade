@@ -135,17 +135,15 @@ jobs:
       - name: Install Playwright browser (chromium)
         run: npx playwright install --with-deps chromium
 
-      - name: Build app against the LOCAL Supabase
-        run: npm run build
-        env:
-          NODE_OPTIONS: --max-old-space-size=6144
-          VITE_SUPABASE_URL: ${{ steps.supa.outputs.url }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ steps.supa.outputs.anon }}
-
+      # TanStack Start (SSR, cloudflare preset) is served by `vite dev` for E2E
+      # — `vite preview` cannot serve this build. The dev server (started by
+      # Playwright's webServer) bakes VITE_* from the environment below, so the
+      # app targets the LOCAL Supabase and never the production fallback.
       - name: Playwright authenticated E2E
         run: npx playwright test
         env:
           CI: "true"
+          NODE_OPTIONS: --max-old-space-size=6144
           VITE_SUPABASE_URL: ${{ steps.supa.outputs.url }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ steps.supa.outputs.anon }}
 

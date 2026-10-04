@@ -14,7 +14,7 @@ import { STORAGE } from "./e2e/global-setup";
  *   VITE_SUPABASE_PUBLISHABLE_KEY=<local anon> npm run build
  *   npx playwright test
  */
-const BASE_URL = process.env.E2E_BASE_URL ?? "http://localhost:4173";
+const BASE_URL = process.env.E2E_BASE_URL ?? "http://127.0.0.1:4173";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -72,9 +72,15 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npx vite preview --port 4173 --strictPort",
+    // TanStack Start is SSR (nitro, cloudflare preset) — `vite preview` cannot
+    // serve the build. `vite dev` runs the full app and bakes VITE_* from the
+    // environment (see vite.config resolvePublicBackend), so E2E hits the LOCAL
+    // Supabase. Slower than a static preview, but correct for this stack.
+    command: "npx vite dev --port 4173 --strictPort --host 127.0.0.1",
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    timeout: 180_000,
+    stdout: "pipe",
+    stderr: "pipe",
   },
 });

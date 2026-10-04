@@ -1,9 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // Viewer (persona viewer, role viewer → NO action_write) must have a
-// consistent read-only experience: actions/states/deadlines visible, evidence
-// "indisponível para este perfil", and no write controls. Runs on desktop AND
-// mobile (project config), so it also guards against horizontal scroll.
+// consistent read-only experience. The /actions route is persona-gated to
+// sst/manager, so a viewer is redirected to /dashboard (no write surface at
+// all). Read-only action data + evidence restriction are verified on /cockpit,
+// which the viewer persona can access. Runs on desktop AND mobile (project
+// config), so it also guards against horizontal scroll.
 
 async function noHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(
@@ -13,26 +15,15 @@ async function noHorizontalScroll(page: Page) {
 }
 
 test.describe("viewer — read-only, evidence restricted", () => {
-  test("sees actions and states but no write controls; evidence is restricted", async ({
+  test("the action plan is not reachable (persona-gated) → redirected to dashboard", async ({
     page,
   }) => {
     await page.goto("/actions");
-    await expect(page.getByRole("heading", { name: /plano de ação governado/i })).toBeVisible();
-
-    // Read-only: the create form is gated as a confirmed denial (viewer).
-    await expect(page.getByTestId("new-action-section")).toHaveAttribute(
-      "data-create-capability",
-      "viewer",
-    );
-    await expect(page.getByTestId("create-readonly")).toBeVisible();
-    await expect(page.getByTestId("create-action-submit")).toHaveCount(0);
-
-    // No write controls anywhere on the page.
-    await expect(page.getByTestId("evidence-form")).toHaveCount(0);
-    await expect(page.getByTestId("action-transitions")).toHaveCount(0);
-    await expect(page.getByTestId("effectiveness-submit")).toHaveCount(0);
-
-    await noHorizontalScroll(page);
+    // Persona guard redirects viewers away from the write surface.
+    await page.waitForURL("**/dashboard", { timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: /status nr-1 hoje/i })).toBeVisible();
+    // The nav never offers the action plan to a viewer.
+    await expect(page.getByRole("link", { name: /plano de ação/i })).toHaveCount(0);
   });
 
   test("cockpit shows actions but evidence metric is 'indisponível', never a false zero", async ({
@@ -49,6 +40,16 @@ test.describe("viewer — read-only, evidence restricted", () => {
     // No "sem evidência" attention alert for a viewer.
     await expect(page.getByText(/sem evidência anexada/i)).toHaveCount(0);
 
+    await noHorizontalScroll(page);
+  });
+
+  test("cockpit action panel is readable (status visible, no write controls)", async ({ page }) => {
+    await page.goto("/cockpit");
+    await expect(page.getByRole("heading", { name: /plano de ação e evidência/i })).toBeVisible();
+    // The cockpit never renders action write controls (those live only on the
+    // persona-gated /actions page, which the viewer cannot reach).
+    await expect(page.getByTestId("evidence-form")).toHaveCount(0);
+    await expect(page.getByTestId("action-transitions")).toHaveCount(0);
     await noHorizontalScroll(page);
   });
 });

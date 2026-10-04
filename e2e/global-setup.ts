@@ -44,7 +44,8 @@ async function saveSignedInState(baseURL: string, email: string, file: string) {
     await page.goto("/login");
     await page.getByLabel("E-mail corporativo").fill(email);
     await page.getByLabel("Senha").fill(PASSWORD);
-    await page.getByRole("button", { name: /entrar/i }).click();
+    // The submit button (type=submit) — not the signin/signup mode toggle.
+    await page.locator('form button[type="submit"]').click();
     // Real auth → app navigates to /dashboard. Wait for an authenticated marker.
     await page.waitForURL("**/dashboard", { timeout: 30_000 });
     await page.getByRole("heading", { name: /status nr-1 hoje/i }).waitFor({ timeout: 30_000 });

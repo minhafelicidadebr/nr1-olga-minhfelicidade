@@ -75,8 +75,18 @@ const ITEM_IDS = [
 const ANSWERS = Object.fromEntries(ITEM_IDS.map((id) => [id, 0]));
 
 export function assertLocal(): void {
-  if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(LOCAL_URL)) {
-    throw new Error(`E2E fixtures require a local Supabase URL; refusing ${LOCAL_URL}`);
+  // Must be set explicitly: a missing env would let the app bundle fall back to
+  // the PRODUCTION Supabase (see vite.config FALLBACK_BACKEND_URL) while this
+  // check silently passed on the default. Require it, and require it local.
+  const fromEnv = process.env.VITE_SUPABASE_URL;
+  if (!fromEnv) {
+    throw new Error(
+      "E2E requires VITE_SUPABASE_URL to be set to the LOCAL Supabase; refusing to run " +
+        "without it (the app bundle would otherwise target the production fallback).",
+    );
+  }
+  if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(fromEnv)) {
+    throw new Error(`E2E fixtures require a local Supabase URL; refusing ${fromEnv}`);
   }
 }
 
