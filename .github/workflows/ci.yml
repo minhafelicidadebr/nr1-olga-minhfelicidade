@@ -123,8 +123,13 @@ jobs:
       - name: Start local stack
         run: supabase start
 
-      - name: DB rebuild (migrations + seed sintético + viewer E2E)
+      - name: DB rebuild (migrations + seed sintético)
         run: supabase db reset --local
+
+      # Viewer is seeded AFTER reset (the gate + Aurora org must already exist;
+      # as a migration it would run too early and skip). Idempotent + guarded.
+      - name: Seed synthetic viewer for E2E (post-reset)
+        run: docker exec -i supabase_db_taoxjkinvloceuoqewci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < e2e/sql/seed-e2e-viewer.sql
 
       - name: Resolve local Supabase keys
         id: supa

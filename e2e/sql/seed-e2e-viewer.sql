@@ -1,14 +1,16 @@
 -- ============================================================================
--- P2.2 — synthetic VIEWER user in Aurora (for authenticated E2E)
+-- P2.2 — synthetic VIEWER user in Aurora (authenticated E2E seed)
 -- ----------------------------------------------------------------------------
 -- The RC1 seed has owner/manager but no viewer. The authenticated Playwright
 -- suite needs a real viewer to prove read-only behaviour under RLS. This adds
--- ONE viewer to the existing synthetic Aurora org, following seed_synthetic_rc1
--- exactly (same password, GoTrue '' token columns, generated identities.email).
+-- ONE viewer to the synthetic Aurora org, following seed_synthetic_rc1 exactly
+-- (same password, GoTrue '' token columns, generated identities.email).
 --
--- Additive and idempotent (ON CONFLICT DO NOTHING / DO UPDATE). It only runs on
--- a declared-synthetic base with no REAL organization — same guard as the seed.
--- Local/CI only; never applied remotely.
+-- Run AFTER `supabase db reset --local` (i.e. after the seed), so the gate and
+-- the Aurora org already exist. It is NOT a migration: as a migration it would
+-- run before the seed, Aurora would not exist and the gate would be off, so it
+-- would skip. Executed only by the E2E CI job (and locally for E2E). Additive,
+-- idempotent, synthetic-guarded. Never applied remotely.
 -- ============================================================================
 
 DO $viewer$
