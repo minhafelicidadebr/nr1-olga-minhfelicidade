@@ -29,6 +29,9 @@ $$;
 
 REVOKE ALL ON FUNCTION public.can_write_gro_actions() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.can_write_gro_actions() TO authenticated;
+-- service_role keeps EXECUTE (BYPASSRLS backend; see test 10 bloco 4b). The
+-- REVOKE ALL above dropped the inherited grant, so re-grant it explicitly.
+GRANT EXECUTE ON FUNCTION public.can_write_gro_actions() TO service_role;
 
 COMMENT ON FUNCTION public.can_write_gro_actions() IS
   'P2.1 UI capability probe: true when the caller holds action_write (owner/admin/manager) in current_org(). Reuses operational_role_allowed; exposes only a boolean. Lets the UI distinguish "no evidence" from "evidence not visible to this role".';
