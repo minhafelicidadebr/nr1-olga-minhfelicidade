@@ -41,14 +41,40 @@ async function saveSignedInState(baseURL: string, email: string, file: string) {
   try {
     const context = await browser.newContext({ baseURL });
     const page = await context.newPage();
+    const authErrors: string[] = [];
+    // Capture any failed GoTrue token request for diagnostics.
+    page.on("response", (res) => {
+      if (res.url().includes("/auth/v1/token") && !res.ok()) {
+        authErrors.push(`token ${res.status()} ${res.url()}`);
+      }
+    });
     await page.goto("/login");
     await page.getByLabel("E-mail corporativo").fill(email);
     await page.getByLabel("Senha").fill(PASSWORD);
     // The submit button (type=submit) — not the signin/signup mode toggle.
     await page.locator('form button[type="submit"]').click();
-    // Real auth → app navigates to /dashboard. Wait for an authenticated marker.
-    await page.waitForURL("**/dashboard", { timeout: 30_000 });
-    await page.getByRole("heading", { name: /status nr-1 hoje/i }).waitFor({ timeout: 30_000 });
+    try {
+      // Real auth → app navigates to /dashboard. Wait for an authenticated marker.
+      await page.waitForURL("**/dashboard", { timeout: 30_000 });
+      await page.getByRole("heading", { name: /status nr-1 hoje/i }).waitFor({ timeout: 30_000 });
+    } catch (err) {
+      // Surface the real reason instead of a bare timeout.
+      mkdirSync(dirname(file), { recursive: true });
+      const shot = file.replace(/\.json$/, ".login-failure.png");
+      await page.screenshot({ path: shot, fullPage: true }).catch(() => {});
+      const visibleError = await page
+        .locator('[role="alert"], .text-destructive')
+        .allInnerTexts()
+        .catch(() => [] as string[]);
+      throw new Error(
+        `login/dashboard failed for ${email}\n` +
+          `  url=${page.url()}\n` +
+          `  authErrors=${JSON.stringify(authErrors)}\n` +
+          `  pageAlerts=${JSON.stringify(visibleError)}\n` +
+          `  screenshot=${shot}\n` +
+          `  cause=${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
     mkdirSync(dirname(file), { recursive: true });
     await context.storageState({ path: file });
     await context.close();

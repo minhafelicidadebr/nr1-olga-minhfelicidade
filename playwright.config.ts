@@ -82,5 +82,12 @@ export default defineConfig({
     timeout: 180_000,
     stdout: "pipe",
     stderr: "pipe",
+    // Pass the LOCAL Supabase explicitly to the dev server so the bundle is
+    // baked against it and NEVER the production fallback (vite.config). Relying
+    // on env inheritance alone is too fragile for a safety-critical guard.
+    env: {
+      VITE_SUPABASE_URL: process.env.VITE_SUPABASE_URL ?? "",
+      VITE_SUPABASE_PUBLISHABLE_KEY: process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? "",
+    },
   },
 });

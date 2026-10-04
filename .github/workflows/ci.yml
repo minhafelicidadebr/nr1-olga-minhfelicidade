@@ -155,5 +155,6 @@ jobs:
           path: |
             playwright-report/
             test-results/
+            e2e/.auth/*.png
           if-no-files-found: ignore
           retention-days: 14
