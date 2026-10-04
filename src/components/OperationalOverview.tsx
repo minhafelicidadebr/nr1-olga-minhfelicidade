@@ -18,6 +18,7 @@ import {
   actionStatusDisplay,
   daysUntilDate,
   evidenceAwaitingState,
+  fetchActionIdsWithEvidence,
   fetchActionWriteCapability,
   fetchGroActions,
   groActionQueryKeys,
@@ -52,7 +53,6 @@ type Review = {
   version: number;
   risk_classification: string | null;
 };
-type EvidenceRow = { id: string; action_id: string };
 type Activation = {
   id: string;
   cycle_id: string;
@@ -136,14 +136,12 @@ export function OperationalOverview({ mode }: Props) {
     queryKey: groActionQueryKeys.actionWrite(),
     queryFn: () => fetchActionWriteCapability(supabase),
   });
+  // Full, paginated set of action ids that have evidence (stable keyset read).
+  // A partial/failed read never becomes a count — see evidenceAwaitingState.
   const evidence = useQuery({
     queryKey: groActionQueryKeys.overviewEvidence(),
     enabled: canWrite.data === true,
-    queryFn: async (): Promise<EvidenceRow[]> => {
-      const { data, error } = await supabase.from("gro_action_evidence").select("id,action_id");
-      if (error) throw error;
-      return data ?? [];
-    },
+    queryFn: () => fetchActionIdsWithEvidence(supabase),
   });
   const activations = useQuery({
     queryKey: ["operational-overview-activations"],
@@ -182,7 +180,7 @@ export function OperationalOverview({ mode }: Props) {
     // The evidence query is disabled for non-writers; its status is only
     // consulted after a writer is confirmed, so "idle while disabled" is fine.
     evidenceStatus: queryStatus(evidence),
-    evidence: evidence.data,
+    actionIdsWithEvidence: evidence.data,
   });
   // Periodic re-review requested by the LATEST effectiveness review of each action.
   const effectivenessDue = actionRows.filter(

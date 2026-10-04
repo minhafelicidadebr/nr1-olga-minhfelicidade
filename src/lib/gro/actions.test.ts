@@ -11,6 +11,7 @@ import {
   actionDeadline,
   createCapabilityState,
   evidenceAwaitingState,
+  fetchActionIdsWithEvidence,
   actionNotices,
   actionStatusDisplay,
   availableActionTransitions,
@@ -412,7 +413,7 @@ describe("evidence 'awaiting' metric state (criterion 2)", () => {
     actionsStatus: "success" as const,
     actions: acts,
     evidenceStatus: "success" as const,
-    evidence: [{ action_id: "a1" }] as { action_id: string }[],
+    actionIdsWithEvidence: new Set(["a1"]) as ReadonlySet<string>,
   };
 
   it("counts only after confirmed capability AND a complete evidence read", () => {
@@ -436,19 +437,27 @@ describe("evidence 'awaiting' metric state (criterion 2)", () => {
   });
   it("does NOT count while the evidence read is still loading (would undercount)", () => {
     expect(
-      evidenceAwaitingState({ ...base, evidenceStatus: "loading", evidence: undefined }),
+      evidenceAwaitingState({
+        ...base,
+        evidenceStatus: "loading",
+        actionIdsWithEvidence: undefined,
+      }),
     ).toEqual({
       kind: "loading",
     });
   });
   it("is error when the evidence read failed or returned no data", () => {
     expect(
-      evidenceAwaitingState({ ...base, evidenceStatus: "error", evidence: undefined }),
+      evidenceAwaitingState({ ...base, evidenceStatus: "error", actionIdsWithEvidence: undefined }),
     ).toEqual({
       kind: "error",
     });
     expect(
-      evidenceAwaitingState({ ...base, evidenceStatus: "success", evidence: undefined }),
+      evidenceAwaitingState({
+        ...base,
+        evidenceStatus: "success",
+        actionIdsWithEvidence: undefined,
+      }),
     ).toEqual({ kind: "error" });
   });
   it("is loading/error when the actions read is not yet complete", () => {
@@ -456,6 +465,56 @@ describe("evidence 'awaiting' metric state (criterion 2)", () => {
       kind: "loading",
     });
     expect(evidenceAwaitingState({ ...base, actionsStatus: "error" })).toEqual({ kind: "error" });
+  });
+});
+
+describe("fetchActionIdsWithEvidence (paginated evidence read)", () => {
+  // Serves evidence rows across id-keyset pages; `failAtPage` makes a later
+  // page error, to prove no partial Set is returned.
+  function evidenceClient(rows: { id: string; action_id: string }[], failAtPage?: number) {
+    const sorted = [...rows].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    let pageIndex = 0;
+    function builder() {
+      let after: string | undefined;
+      const b: Record<string, unknown> = {
+        select: () => b,
+        gt: (_col: string, v: string) => ((after = v), b),
+        order: () => b,
+        limit: (size: number) => {
+          const current = pageIndex++;
+          if (failAtPage !== undefined && current === failAtPage) {
+            return Promise.resolve({ data: null, error: { message: "page read failed" } });
+          }
+          const start = after ? sorted.findIndex((r) => r.id === after) + 1 : 0;
+          return Promise.resolve({ data: sorted.slice(start, start + size), error: null });
+        },
+      };
+      return b;
+    }
+    return { from: () => builder() } as unknown as SupabaseClient<Database>;
+  }
+
+  it("returns the full set across pages, incl. evidence beyond the first page", async () => {
+    // 1500 evidence rows (> one 500-page): action X only on page 3, action Y on page 1.
+    const rows = Array.from({ length: 1500 }, (_, i) => ({
+      id: `e-${String(i).padStart(5, "0")}`,
+      action_id: i === 1200 ? "action-X-late" : i === 10 ? "action-Y-early" : `other-${i}`,
+    }));
+    const set = await fetchActionIdsWithEvidence(evidenceClient(rows));
+    expect(set.has("action-Y-early")).toBe(true);
+    expect(set.has("action-X-late")).toBe(true); // beyond page 1 — not dropped
+    expect(set.size).toBe(1500 - 2 + 2); // distinct ids
+  });
+
+  it("throws (no partial set) when a LATER page fails", async () => {
+    const rows = Array.from({ length: 1200 }, (_, i) => ({
+      id: `e-${String(i).padStart(5, "0")}`,
+      action_id: `a-${i}`,
+    }));
+    // page 0 ok, page 1 ok, page 2 (3rd) fails.
+    await expect(fetchActionIdsWithEvidence(evidenceClient(rows, 2))).rejects.toBeInstanceOf(
+      GroActionsReadError,
+    );
   });
 });
 

@@ -14,6 +14,8 @@
 import { createClient } from "@supabase/supabase-js";
 import {
   availableActionTransitions,
+  evidenceAwaitingState,
+  fetchActionIdsWithEvidence,
   fetchActionWriteCapability,
   fetchGroActions,
   loadDocumentActions,
@@ -555,5 +557,80 @@ check(
   "org B still sees exactly its own action after org A's journey",
   (await fetchGroActions(ownerB.client)).map((r) => r.id).join() === xb,
 );
+
+// ─── evidence read completeness: > 1000 rows, beyond page 1 (criterion 1) ───
+// A third action gets more than one 500-row page of evidence; X2 stays without
+// any. Proves fetchActionIdsWithEvidence returns the full set under RLS and
+// that evidenceAwaitingState then excludes the evidenced action.
+{
+  const EVIDENCE_COUNT = 1001; // > GRO_ACTION_PAGE_SIZE (500) → at least 3 pages
+  const x3 = (
+    await createAction(
+      ownerA,
+      chainA2.approvedId,
+      "P2.1 X3 (muitas evidências)",
+      addDays(today, 5),
+      addDays(today, 30),
+    )
+  ).data;
+  check("third action created for the >1000-evidence read test", typeof x3 === "string");
+  await rpc(
+    "transition_gro_action",
+    { _action_id: x3, _expected_version: 1, _to_status: "in_progress", _notes: "evid-scale" },
+    ownerA.token,
+  );
+  // Attach >1000 evidence rows through the governed RPC (bounded concurrency).
+  let added = 0;
+  const BATCH = 50;
+  for (let start = 0; start < EVIDENCE_COUNT; start += BATCH) {
+    const batch = [];
+    for (let i = start; i < Math.min(start + BATCH, EVIDENCE_COUNT); i += 1) {
+      batch.push(
+        rpc(
+          "add_gro_action_evidence",
+          {
+            _action_id: x3,
+            _artifact_kind: "record",
+            _reference: `evidence://p21/scale/${i}`,
+            _description: `scale ${i}`,
+            _content_hash: i.toString(16).padStart(64, "0"),
+          },
+          ownerA.token,
+        ).then((r) => {
+          if (r.status === 200 && typeof r.data === "string") added += 1;
+        }),
+      );
+    }
+    await Promise.all(batch);
+  }
+  check(
+    `attached ${EVIDENCE_COUNT} evidence rows via RPC`,
+    added === EVIDENCE_COUNT,
+    `added=${added}`,
+  );
+
+  const withEvidence = await fetchActionIdsWithEvidence(ownerA.client);
+  check("paginated evidence read returns the action with >1000 evidences", withEvidence.has(x3));
+  check(
+    "paginated evidence read excludes the action that truly has none (X2)",
+    !withEvidence.has(x2),
+  );
+
+  // The cockpit metric uses the complete set: X3 (in_progress, has evidence) is
+  // NOT awaiting; X2 is planned (not in_progress) so it is not awaiting either.
+  const rowsNow = await fetchGroActions(ownerA.client);
+  const metric = evidenceAwaitingState({
+    capability: { status: "success", canWrite: true },
+    actionsStatus: "success",
+    actions: rowsNow,
+    evidenceStatus: "success",
+    actionIdsWithEvidence: withEvidence,
+  });
+  check(
+    "evidence metric ready and does not flag the >1000-evidence action",
+    metric.kind === "ready",
+    JSON.stringify(metric),
+  );
+}
 
 finish();

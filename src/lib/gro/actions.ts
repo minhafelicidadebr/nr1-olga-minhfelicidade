@@ -184,6 +184,44 @@ export async function fetchGroActions(
   return rows;
 }
 
+/**
+ * Reads the FULL set of action ids that have at least one evidence row, under
+ * the caller's RLS (gro_action_evidence requires action_write). Paginates by
+ * the `id` primary key (stable keyset) so the result is complete regardless of
+ * the API's per-request row cap. Throws `GroActionsReadError` on any page error
+ * or on reaching the safety ceiling — so a partial read is never mistaken for
+ * "these actions have no evidence".
+ *
+ * Returns a Set for O(1) membership. Only `id`/`action_id` are read; evidence
+ * content is never pulled into the client for this metric.
+ */
+export async function fetchActionIdsWithEvidence(
+  client: SupabaseClient<Database>,
+): Promise<Set<string>> {
+  const actionIds = new Set<string>();
+  let seen = 0;
+  let cursorId: string | null = null;
+  for (;;) {
+    let query = client.from("gro_action_evidence").select("id,action_id");
+    if (cursorId) query = query.gt("id", cursorId);
+    const { data, error } = await query
+      .order("id", { ascending: true })
+      .limit(GRO_ACTION_PAGE_SIZE);
+    if (error) throw new GroActionsReadError(error.message);
+    const page = data ?? [];
+    for (const row of page) actionIds.add(row.action_id);
+    seen += page.length;
+    if (seen > GRO_ACTION_MAX_ROWS) {
+      throw new GroActionsReadError(
+        `gro_action_evidence: more than ${GRO_ACTION_MAX_ROWS} rows match; refusing to compute the evidence metric from a truncated read`,
+      );
+    }
+    if (page.length < GRO_ACTION_PAGE_SIZE) break;
+    cursorId = page[page.length - 1].id;
+  }
+  return actionIds;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Canonical states, phases and labels (pt-BR)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -577,7 +615,12 @@ export function evidenceAwaitingState(input: {
   actionsStatus: AsyncStatus;
   actions: readonly Pick<GroActionRow, "id" | "status">[];
   evidenceStatus: AsyncStatus;
-  evidence: readonly { action_id: string }[] | undefined;
+  /**
+   * Set of action ids that have at least one evidence row, from a COMPLETE
+   * paginated read (see fetchActionIdsWithEvidence). `undefined` means the read
+   * did not fully succeed and the count must not be computed.
+   */
+  actionIdsWithEvidence: ReadonlySet<string> | undefined;
 }): EvidenceMetricState {
   if (input.capability.status === "loading" || input.actionsStatus === "loading")
     return { kind: "loading" };
@@ -586,9 +629,10 @@ export function evidenceAwaitingState(input: {
   if (input.actionsStatus === "error") return { kind: "error" };
   // Writer confirmed → the evidence read itself must have fully succeeded.
   if (input.evidenceStatus === "loading") return { kind: "loading" };
-  if (input.evidenceStatus === "error" || input.evidence === undefined) return { kind: "error" };
+  if (input.evidenceStatus === "error" || input.actionIdsWithEvidence === undefined)
+    return { kind: "error" };
   const count = input.actions.filter(
-    (a) => a.status === "in_progress" && !input.evidence!.some((e) => e.action_id === a.id),
+    (a) => a.status === "in_progress" && !input.actionIdsWithEvidence!.has(a.id),
   ).length;
   return { kind: "ready", count };
 }
