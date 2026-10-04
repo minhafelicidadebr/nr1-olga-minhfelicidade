@@ -382,15 +382,10 @@ describe("transitions and labels", () => {
 });
 
 describe("action_write capability (RLS-safe evidence handling)", () => {
-  function rolesClient(rows: { role: string }[] | null, error: { message: string } | null = null) {
-    const calls: Call[] = [];
-    const builder = {
-      select: () => builder,
-      in: (...args: unknown[]) => (calls.push({ method: "in", args }), builder),
-      limit: () => Promise.resolve({ data: rows, error }),
-    };
+  function rpcClient(result: { data: unknown; error: { message: string } | null }) {
+    const calls: { fn: string }[] = [];
     const client = {
-      from: (t: string) => (calls.push({ method: "from", args: [t] }), builder),
+      rpc: (fn: string) => (calls.push({ fn }), Promise.resolve(result)),
     };
     return { client: client as unknown as SupabaseClient<Database>, calls };
   }
@@ -399,20 +394,19 @@ describe("action_write capability (RLS-safe evidence handling)", () => {
     expect([...ACTION_WRITE_ROLES]).toEqual(["owner", "admin", "manager"]);
   });
 
-  it("returns true when the caller has a writer role in user_roles", async () => {
-    const { client, calls } = rolesClient([{ role: "manager" }]);
+  it("calls can_write_gro_actions and returns true for a writer (owner/manager)", async () => {
+    const { client, calls } = rpcClient({ data: true, error: null });
     await expect(fetchActionWriteCapability(client)).resolves.toBe(true);
-    expect(calls[0]).toEqual({ method: "from", args: ["user_roles"] });
-    expect(calls).toContainEqual({ method: "in", args: ["role", ACTION_WRITE_ROLES] });
+    expect(calls).toEqual([{ fn: "can_write_gro_actions" }]);
   });
 
-  it("returns false for a viewer (no writer role rows)", async () => {
-    const { client } = rolesClient([]);
+  it("returns false for a viewer (capability probe false)", async () => {
+    const { client } = rpcClient({ data: false, error: null });
     await expect(fetchActionWriteCapability(client)).resolves.toBe(false);
   });
 
-  it("surfaces a read error instead of silently denying", async () => {
-    const { client } = rolesClient(null, { message: "down" });
+  it("surfaces a probe error instead of silently denying", async () => {
+    const { client } = rpcClient({ data: null, error: { message: "down" } });
     await expect(fetchActionWriteCapability(client)).rejects.toBeInstanceOf(GroActionsReadError);
   });
 });

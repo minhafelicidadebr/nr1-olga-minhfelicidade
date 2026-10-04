@@ -3112,6 +3112,7 @@ export type Database = {
         Returns: string;
       };
       bootstrap_synthetic_environment: { Args: never; Returns: Json };
+      can_write_gro_actions: { Args: never; Returns: boolean };
       check_and_increment_ai_rate_limit: {
         Args: {
           _key: string;

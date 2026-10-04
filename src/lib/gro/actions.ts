@@ -548,26 +548,25 @@ export const ACTION_WRITE_ROLES = [
 
 /**
  * Whether the current user holds `action_write` (owner/admin/manager) in their
- * organization, read from `user_roles`. RLS (`roles_select_org`) only lets the
- * caller see role rows for their own org / their own user, so filtering by role
- * alone is correctly scoped and mirrors the DB predicate.
+ * organization. Calls `can_write_gro_actions()` — a SECURITY DEFINER wrapper
+ * over `operational_role_allowed(current_org(), 'action_write')`, so it needs no
+ * grant on `user_roles` (which the client cannot read) and exposes only this
+ * boolean.
  *
  * Used ONLY to shape the UI — it never grants access; every write still goes
- * through a SECURITY DEFINER RPC and every read is still subject to RLS. It lets
- * the UI tell "no evidence exists" (has action_write, zero evidence rows) apart
- * from "evidence not visible to this role" (no action_write), so an
- * RLS-filtered empty result is never shown as "action without evidence".
+ * through a governed RPC and every read is still subject to RLS. It lets the UI
+ * tell "no evidence exists" (has action_write, zero evidence rows) apart from
+ * "evidence not visible to this role" (no action_write), so an RLS-filtered
+ * empty result is never shown as "action without evidence".
+ *
+ * ACTION_WRITE_ROLES documents the equivalent role set (asserted in tests).
  */
 export async function fetchActionWriteCapability(
   client: SupabaseClient<Database>,
 ): Promise<boolean> {
-  const { data, error } = await client
-    .from("user_roles")
-    .select("role")
-    .in("role", ACTION_WRITE_ROLES)
-    .limit(1);
+  const { data, error } = await client.rpc("can_write_gro_actions");
   if (error) throw new GroActionsReadError(error.message);
-  return (data ?? []).length > 0;
+  return data === true;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

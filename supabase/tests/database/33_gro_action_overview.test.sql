@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(38);
+SELECT plan(44);
 -- ============================================================================
 -- P2.1 — gro_action_overview: operational read contract for GRO actions
 -- ----------------------------------------------------------------------------
@@ -37,6 +37,13 @@ SELECT columns_are('public', 'gro_action_overview', ARRAY[
 ], 'view exposes the documented read contract');
 SELECT ok(obj_description('public.action_items'::regclass, 'pg_class') LIKE 'LEGACY (pre-GRO)%',
   'action_items is documented as legacy');
+-- Capability probe used by the UI to tell "no evidence" from "not visible".
+SELECT ok(has_function_privilege('authenticated', 'public.can_write_gro_actions()', 'EXECUTE'),
+  'authenticated may call can_write_gro_actions()');
+SELECT ok(NOT has_function_privilege('anon', 'public.can_write_gro_actions()', 'EXECUTE'),
+  'anon may not call can_write_gro_actions()');
+SELECT ok(NOT has_table_privilege('authenticated', 'public.user_roles', 'SELECT'),
+  'client cannot read user_roles directly (capability goes through the probe)');
 -- Pre-P2.1 the dashboard, bell and documents read action_items; in the
 -- migrations stack authenticated holds no SELECT on it, so those reads failed
 -- (permission denied) and surfaced as "no actions". P2.1 leaves this ACL as is.
@@ -158,6 +165,7 @@ SELECT is((SELECT count(*)::int FROM public.gro_action_overview), 3, 'manager A 
 -- they both SEE actions/states/deadlines AND read real evidence rows.
 SELECT ok(public.operational_role_allowed('00000000-0000-4000-8000-0000000a7a01', 'action_write'),
   'manager A holds action_write (UI shows the evidence form)');
+SELECT ok(public.can_write_gro_actions(), 'manager A capability probe returns true');
 SELECT is((SELECT count(*)::int FROM public.gro_action_evidence WHERE action_id = '00000000-0000-4000-8000-0000000a7a61'),
   1, 'manager A reads the real evidence row (no false "sem evidência")');
 RESET ROLE;
@@ -165,6 +173,7 @@ SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-0000000a7a11","role":"authenticated"}';
 SELECT ok(public.operational_role_allowed('00000000-0000-4000-8000-0000000a7a01', 'action_write'),
   'owner A holds action_write');
+SELECT ok(public.can_write_gro_actions(), 'owner A capability probe returns true');
 SELECT is((SELECT count(*)::int FROM public.gro_action_evidence WHERE action_id = '00000000-0000-4000-8000-0000000a7a61'),
   1, 'owner A reads the real evidence row');
 RESET ROLE;
@@ -182,6 +191,7 @@ SELECT is((SELECT latest_effectiveness_result FROM public.gro_action_overview WH
 -- "action without evidence" — exactly the misleading state the UI now avoids.
 SELECT ok(NOT public.operational_role_allowed('00000000-0000-4000-8000-0000000a7a01', 'action_write'),
   'viewer A lacks action_write (UI hides evidence form and shows "indisponível")');
+SELECT ok(NOT public.can_write_gro_actions(), 'viewer A capability probe returns false');
 SELECT is((SELECT count(*)::int FROM public.gro_action_evidence WHERE action_id = '00000000-0000-4000-8000-0000000a7a61'),
   0, 'viewer A evidence read is RLS-empty despite evidence existing (not "sem evidência")');
 RESET ROLE;
