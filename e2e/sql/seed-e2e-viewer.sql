@@ -64,8 +64,14 @@ BEGIN
   WHERE NOT EXISTS (
     SELECT 1 FROM auth.identities i WHERE i.user_id = u_viewer AND i.provider = 'email');
 
+  -- persona drives NAV visibility; role drives action_write capability. The
+  -- persona CHECK allows only sst/manager/collaborator (collaborator is signed
+  -- out by the layout). Use persona 'manager' so this user can REACH /actions
+  -- and /cockpit, while role 'viewer' keeps them WITHOUT action_write — which
+  -- is exactly the read-only capability path the E2E must exercise on the
+  -- action surface itself.
   INSERT INTO public.profiles (id, organization_id, full_name, persona, sector)
-  VALUES (u_viewer, org_aurora, 'Vera Lima (fictícia)', 'viewer', 'Administrativo')
+  VALUES (u_viewer, org_aurora, 'Vera Lima (fictícia)', 'manager', 'Administrativo')
   ON CONFLICT (id) DO UPDATE
     SET organization_id = EXCLUDED.organization_id,
         persona         = EXCLUDED.persona,
