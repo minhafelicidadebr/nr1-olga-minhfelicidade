@@ -3,12 +3,40 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { rpcArgsWithNulls } from "@/lib/supabase-rpc-args";
-import {
-  ACTION_STATUS_LABEL,
-  CONTROL_HIERARCHY_LABEL,
-  formatIsoDate,
-  loadDocumentActions,
-} from "@/lib/gro/actions";
+import { loadDocumentActions, toDocumentActions, type GroActionRow } from "@/lib/gro/actions";
+
+/**
+ * Minimal synthetic GroActionRow for demo documents — only the fields
+ * toDocumentActions reads matter; the rest carry inert placeholders.
+ */
+function demoAction(
+  fields: Pick<
+    GroActionRow,
+    "title" | "dimension_label" | "control_hierarchy" | "status" | "owner_name" | "due_date"
+  > & { review_date?: string },
+): GroActionRow {
+  return {
+    id: "demo",
+    organization_id: "demo",
+    cycle_id: "demo",
+    signal_id: "demo",
+    approved_review_id: "demo",
+    dimension_position: 0,
+    dimension_key: "demo",
+    risk_classification: null,
+    description: "",
+    resources: "",
+    effectiveness_criterion: "",
+    review_date: fields.review_date ?? fields.due_date,
+    version: 1,
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+    latest_effectiveness_result: null,
+    latest_effectiveness_at: null,
+    next_review_date: null,
+    ...fields,
+  };
+}
 
 const KindSchema = z.enum([
   "drps",
@@ -242,41 +270,44 @@ export const generateDocumentDemo = createServerFn({ method: "POST" })
     // Demo documents contain only illustrative controls/actions. They never fabricate
     // a COPSOQ score, probability, severity, classification, or cycle delta.
     const riskRows: any[] = [];
-    // Illustrative rows use the same canonical GRO labels as real documents.
-    const actions = [
-      {
+    // Illustrative rows run through the SAME toDocumentActions path as real
+    // documents, so demo output uses the canonical labels and phase-aware
+    // deadline cell (implementation vs effectiveness) identically.
+    const actions = toDocumentActions([
+      demoAction({
         title: "Reduzir reunioes recorrentes em 30%",
-        dimension: "Demandas quantitativas",
-        control_level: CONTROL_HIERARCHY_LABEL.engineering_organizational,
-        status: ACTION_STATUS_LABEL.in_progress,
+        dimension_label: "Demandas quantitativas",
+        control_hierarchy: "engineering_organizational",
+        status: "in_progress",
         owner_name: "Diretoria de Operacoes",
-        due_date: formatIsoDate("2026-08-30"),
-      },
-      {
+        due_date: "2026-08-30",
+      }),
+      demoAction({
         title: "Treinamento NR-1 para liderancas",
-        dimension: "Apoio social",
-        control_level: CONTROL_HIERARCHY_LABEL.administrative,
-        status: ACTION_STATUS_LABEL.planned,
+        dimension_label: "Apoio social",
+        control_hierarchy: "administrative",
+        status: "planned",
         owner_name: "RH",
-        due_date: formatIsoDate("2026-07-15"),
-      },
-      {
+        due_date: "2026-07-15",
+      }),
+      demoAction({
         title: "Canal de denuncia anonimo (ouvidoria externa)",
-        dimension: "Assedio moral",
-        control_level: CONTROL_HIERARCHY_LABEL.elimination,
-        status: ACTION_STATUS_LABEL.closed,
+        dimension_label: "Assedio moral",
+        control_hierarchy: "elimination",
+        status: "closed",
         owner_name: "Compliance",
-        due_date: formatIsoDate("2026-05-01"),
-      },
-      {
+        due_date: "2026-05-01",
+      }),
+      demoAction({
         title: "Politica de desconexao apos expediente",
-        dimension: "Conflito trabalho-vida",
-        control_level: CONTROL_HIERARCHY_LABEL.administrative,
-        status: ACTION_STATUS_LABEL.planned,
+        dimension_label: "Conflito trabalho-vida",
+        control_hierarchy: "administrative",
+        status: "implemented",
         owner_name: "RH",
-        due_date: formatIsoDate("2026-09-10"),
-      },
-    ];
+        due_date: "2026-09-10",
+        review_date: "2026-10-20",
+      }),
+    ]);
     const controls = [
       {
         label: "Politica de prevencao ao assedio",

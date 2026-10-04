@@ -37,7 +37,8 @@ export interface BuildInput {
     control_level: string;
     status: string;
     owner_name?: string | null;
-    due_date?: string | null;
+    /** Deadline for the action's current phase, already labelled (impl. vs eficácia). */
+    deadline?: string | null;
   }>;
   controls?: Array<{ label: string; category: string; dimensions: string[] }>;
   /** Onda 12 — dados de evolução (ciclo anterior → atual) */
@@ -449,16 +450,16 @@ export async function buildPdf(input: BuildInput): Promise<{ bytes: Uint8Array; 
     if (input.actions && input.actions.length) {
       table(
         c,
-        ["Ação", "Dimensão", "Controle", "Resp.", "Prazo", "Status"],
+        ["Ação", "Dimensão", "Controle", "Resp.", "Prazo (fase)", "Status"],
         input.actions.map((a) => [
           a.title,
           a.dimension,
           a.control_level,
           a.owner_name ?? "—",
-          a.due_date ?? "—",
+          a.deadline ?? "—",
           a.status,
         ]),
-        [200, 100, 70, 70, 50, 60],
+        [190, 95, 65, 65, 85, 60],
       );
     } else {
       p(c, "Nenhuma ação cadastrada para este ciclo.");
@@ -491,9 +492,9 @@ export async function buildPdf(input: BuildInput): Promise<{ bytes: Uint8Array; 
     if (input.actions && input.actions.length) {
       table(
         c,
-        ["Ação", "Controle", "Prazo"],
-        input.actions.slice(0, 30).map((a) => [a.title, a.control_level, a.due_date ?? "—"]),
-        [320, 110, 85],
+        ["Ação", "Controle", "Prazo (fase)"],
+        input.actions.slice(0, 30).map((a) => [a.title, a.control_level, a.deadline ?? "—"]),
+        [300, 110, 105],
       );
     } else {
       p(c, "Plano em elaboração.");
@@ -651,9 +652,9 @@ export async function buildPdf(input: BuildInput): Promise<{ bytes: Uint8Array; 
     if (input.actions && input.actions.length) {
       table(
         c,
-        ["Ação aprovada", "Resp.", "Prazo"],
-        input.actions.slice(0, 15).map((a) => [a.title, a.owner_name ?? "—", a.due_date ?? "—"]),
-        [320, 110, 85],
+        ["Ação aprovada", "Resp.", "Prazo (fase)"],
+        input.actions.slice(0, 15).map((a) => [a.title, a.owner_name ?? "—", a.deadline ?? "—"]),
+        [300, 110, 105],
       );
     } else {
       p(c, "Plano de ação a ser consolidado em próxima reunião extraordinária.");

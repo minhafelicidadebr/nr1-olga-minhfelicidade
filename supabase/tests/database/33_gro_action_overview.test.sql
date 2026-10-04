@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(31);
+SELECT plan(38);
 -- ============================================================================
 -- P2.1 — gro_action_overview: operational read contract for GRO actions
 -- ----------------------------------------------------------------------------
@@ -154,12 +154,36 @@ SELECT is((SELECT count(*)::int FROM public.action_items WHERE id = '00000000-00
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-0000000a7a12","role":"authenticated"}';
 SELECT is((SELECT count(*)::int FROM public.gro_action_overview), 3, 'manager A sees org A actions');
+-- Evidence handling (requirement 1): owner and manager hold action_write, so
+-- they both SEE actions/states/deadlines AND read real evidence rows.
+SELECT ok(public.operational_role_allowed('00000000-0000-4000-8000-0000000a7a01', 'action_write'),
+  'manager A holds action_write (UI shows the evidence form)');
+SELECT is((SELECT count(*)::int FROM public.gro_action_evidence WHERE action_id = '00000000-0000-4000-8000-0000000a7a61'),
+  1, 'manager A reads the real evidence row (no false "sem evidência")');
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SET LOCAL "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-0000000a7a11","role":"authenticated"}';
+SELECT ok(public.operational_role_allowed('00000000-0000-4000-8000-0000000a7a01', 'action_write'),
+  'owner A holds action_write');
+SELECT is((SELECT count(*)::int FROM public.gro_action_evidence WHERE action_id = '00000000-0000-4000-8000-0000000a7a61'),
+  1, 'owner A reads the real evidence row');
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-0000000a7a13","role":"authenticated"}';
+-- Viewer: KEEPS seeing actions, states and deadlines...
 SELECT is((SELECT count(*)::int FROM public.gro_action_overview), 3, 'viewer A sees org A actions (executive_read)');
+SELECT is((SELECT status FROM public.gro_action_overview WHERE id = '00000000-0000-4000-8000-0000000a7a61'),
+  'implemented', 'viewer A sees the action status');
 SELECT is((SELECT latest_effectiveness_result FROM public.gro_action_overview WHERE id = '00000000-0000-4000-8000-0000000a7a61'),
   'partial', 'viewer A sees the effectiveness result');
+-- ...but has no action_write, so the UI hides the evidence form/transitions and
+-- shows "indisponível para este perfil" instead of querying evidence. Proving
+-- WHY: a direct evidence read returns RLS-empty, which must NOT be read as
+-- "action without evidence" — exactly the misleading state the UI now avoids.
+SELECT ok(NOT public.operational_role_allowed('00000000-0000-4000-8000-0000000a7a01', 'action_write'),
+  'viewer A lacks action_write (UI hides evidence form and shows "indisponível")');
+SELECT is((SELECT count(*)::int FROM public.gro_action_evidence WHERE action_id = '00000000-0000-4000-8000-0000000a7a61'),
+  0, 'viewer A evidence read is RLS-empty despite evidence existing (not "sem evidência")');
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" = '{"sub":"00000000-0000-4000-8000-0000000a7a14","role":"authenticated"}';

@@ -12,6 +12,7 @@ import {
   actionStatusDisplay,
   actionTransitionLabel,
   availableActionTransitions,
+  fetchActionWriteCapability,
   fetchGroActions,
   formatIsoDate,
   groActionQueryKeys,
@@ -92,6 +93,12 @@ function ActionsPage() {
   const actions = useQuery({
     queryKey: [...groActionQueryKeys.list(), cycleFilter || "all"],
     queryFn: () => fetchGroActions(supabase, { cycleId: cycleFilter || null }),
+  });
+  // Role capability: decides whether evidence/effectiveness UI is shown at all.
+  // Undefined while loading → treat as not-yet-known, never as "no evidence".
+  const canWrite = useQuery({
+    queryKey: groActionQueryKeys.actionWrite(),
+    queryFn: () => fetchActionWriteCapability(supabase),
   });
   const today = operationalToday();
   const summary = useMemo(
@@ -274,6 +281,7 @@ function ActionsPage() {
               action={action}
               cycleName={cycleName.get(action.cycle_id)}
               today={today}
+              canWrite={canWrite.data ?? false}
               refresh={refresh}
             />
           ))}
@@ -287,11 +295,14 @@ function ActionCard({
   action,
   cycleName,
   today,
+  canWrite,
   refresh,
 }: {
   action: GroActionRow;
   cycleName: string | undefined;
   today: string;
+  /** Caller holds action_write (owner/admin/manager). Gates evidence/effectiveness/transitions. */
+  canWrite: boolean;
   refresh: () => Promise<void>;
 }) {
   const [evidenceForm, setEvidenceForm] = useState({
@@ -311,8 +322,12 @@ function ActionCard({
     criterion: "",
     nextReviewDate: "",
   });
+  // Evidence is only readable with action_write (RLS). Querying it as a viewer
+  // returns an RLS-filtered empty list, which must NOT be shown as "no
+  // evidence". So we only issue the query for writers; viewers see "—".
   const evidenceRows = useQuery({
     queryKey: groActionQueryKeys.evidence(action.id),
+    enabled: canWrite,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("gro_action_evidence")
@@ -433,7 +448,7 @@ function ActionCard({
           <dd>{action.effectiveness_criterion}</dd>
         </div>
       </dl>
-      {action.status !== "closed" && (
+      {canWrite && action.status !== "closed" && (
         <div className="mt-5 rounded-xl border border-border bg-background p-3">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Evidência de implementação
@@ -471,20 +486,35 @@ function ActionCard({
           </button>
         </div>
       )}
-      {evidenceRows.error ? (
-        <p className="mt-3 text-[11px] text-destructive">
-          Não foi possível carregar as evidências: {(evidenceRows.error as Error).message}
+      <div className="mt-3">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          Evidências
         </p>
-      ) : evidenceRows.data?.length ? (
-        <ul className="mt-3 space-y-1 text-[11px] text-muted-foreground">
-          {evidenceRows.data.map((row) => (
-            <li key={row.id} className="truncate">
-              {row.id} · {row.reference} · {row.content_hash}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {action.status === "implemented" && (
+        {!canWrite ? (
+          // Viewer: evidence is RLS-restricted. Show the restriction explicitly;
+          // never present it as "no evidence".
+          <p className="mt-1 text-[11px] text-muted-foreground">Indisponível para este perfil</p>
+        ) : evidenceRows.error ? (
+          <p className="mt-1 text-[11px] text-destructive">
+            Não foi possível carregar as evidências: {(evidenceRows.error as Error).message}
+          </p>
+        ) : evidenceRows.isLoading ? (
+          <p className="mt-1 text-[11px] text-muted-foreground">Carregando…</p>
+        ) : evidenceRows.data?.length ? (
+          <ul className="mt-1 space-y-1 text-[11px] text-muted-foreground">
+            {evidenceRows.data.map((row) => (
+              <li key={row.id} className="truncate">
+                {row.id} · {row.reference} · {row.content_hash}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            Nenhuma evidência registrada ainda.
+          </p>
+        )}
+      </div>
+      {canWrite && action.status === "implemented" && (
         <div className="mt-3 rounded-xl border border-border bg-background p-3">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Verificação de eficácia
@@ -553,7 +583,7 @@ function ActionCard({
           </button>
         </div>
       )}
-      {transitions.length > 0 && (
+      {canWrite && transitions.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-2">
           {transitions.map((to) => (
             <button

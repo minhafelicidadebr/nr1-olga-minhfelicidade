@@ -59,8 +59,16 @@ export type GroActionRow = {
 export const GRO_ACTION_OVERVIEW_COLUMNS =
   "id,organization_id,cycle_id,signal_id,approved_review_id,dimension_position,dimension_key,dimension_label,risk_classification,title,description,control_hierarchy,owner_name,due_date,review_date,resources,effectiveness_criterion,status,version,created_at,updated_at,latest_effectiveness_result,latest_effectiveness_at,next_review_date";
 
-/** Upper bound per read; documents must never be silently truncated below a real plan size. */
-export const GRO_ACTION_FETCH_LIMIT = 1000;
+/** Page size for reading `gro_action_overview` (PostgREST's own per-request cap is 1000). */
+export const GRO_ACTION_PAGE_SIZE = 500;
+
+/**
+ * Hard safety ceiling on a single read. Real organizational plans are
+ * expected to stay several orders of magnitude below this. Reaching it raises
+ * `GroActionsReadError` instead of returning a truncated list — a document or
+ * dashboard must never silently drop actions past this point.
+ */
+export const GRO_ACTION_MAX_ROWS = 20_000;
 
 export class GroActionsReadError extends Error {
   constructor(message: string) {
@@ -128,22 +136,52 @@ export type GroActionFilter = {
 };
 
 /**
- * Reads governed actions. Throws `GroActionsReadError` on any query error, so
- * callers can distinguish "no actions" (empty array) from "could not read".
+ * Reads EVERY governed action matching `filter`, paginating explicitly so no
+ * row is silently dropped below `GRO_ACTION_MAX_ROWS`. Throws
+ * `GroActionsReadError` on any query error or on reaching the safety ceiling,
+ * so callers can distinguish "no actions" (empty array) from "could not read
+ * the full list".
  */
 export async function fetchGroActions(
   client: SupabaseClient<Database>,
   filter: GroActionFilter = {},
 ): Promise<GroActionRow[]> {
-  let query = client.from("gro_action_overview").select(GRO_ACTION_OVERVIEW_COLUMNS);
-  if (filter.organizationId) query = query.eq("organization_id", filter.organizationId);
-  if (filter.cycleId) query = query.eq("cycle_id", filter.cycleId);
-  const { data, error } = await query
-    .order("due_date", { ascending: true })
-    .order("created_at", { ascending: true })
-    .limit(GRO_ACTION_FETCH_LIMIT);
-  if (error) throw new GroActionsReadError(error.message);
-  return (data ?? []).map((row) => parseGroActionRow(row));
+  const rows: GroActionRow[] = [];
+  // Keyset pagination on (due_date, created_at, id) — all three are part of
+  // the fixed read contract, so the page boundary is deterministic even with
+  // duplicate due_date/created_at values, and no row can be skipped or
+  // repeated across pages regardless of concurrent writes between requests.
+  let cursor: { due_date: string; created_at: string; id: string } | null = null;
+  for (;;) {
+    let query = client.from("gro_action_overview").select(GRO_ACTION_OVERVIEW_COLUMNS);
+    if (filter.organizationId) query = query.eq("organization_id", filter.organizationId);
+    if (filter.cycleId) query = query.eq("cycle_id", filter.cycleId);
+    if (cursor) {
+      const { due_date, created_at, id } = cursor;
+      query = query.or(
+        `due_date.gt.${due_date},` +
+          `and(due_date.eq.${due_date},created_at.gt.${created_at}),` +
+          `and(due_date.eq.${due_date},created_at.eq.${created_at},id.gt.${id})`,
+      );
+    }
+    const { data, error } = await query
+      .order("due_date", { ascending: true })
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(GRO_ACTION_PAGE_SIZE);
+    if (error) throw new GroActionsReadError(error.message);
+    const page = (data ?? []).map((row) => parseGroActionRow(row));
+    rows.push(...page);
+    if (rows.length > GRO_ACTION_MAX_ROWS) {
+      throw new GroActionsReadError(
+        `gro_action_overview: more than ${GRO_ACTION_MAX_ROWS} rows match this filter; refusing to return a silently truncated list`,
+      );
+    }
+    if (page.length < GRO_ACTION_PAGE_SIZE) break;
+    const last = page[page.length - 1];
+    cursor = { due_date: last.due_date, created_at: last.created_at, id: last.id };
+  }
+  return rows;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -466,8 +504,25 @@ export type DocumentAction = {
   control_level: string;
   status: string;
   owner_name: string | null;
-  due_date: string | null;
+  /**
+   * The deadline for the action's CURRENT phase, already labelled, so the PDF
+   * never shows a stale implementation date for an action that is past it:
+   *  - execution → "Impl.: dd/mm/aaaa" (implementation due date);
+   *  - implemented → "Eficácia: dd/mm/aaaa" (effectiveness review date);
+   *  - effectiveness_reviewed / closed → "—" (no pending dated commitment).
+   */
+  deadline: string;
 };
+
+/** Phase-aware deadline cell for documents (date + short phase marker). */
+export function documentDeadlineCell(
+  action: Pick<GroActionRow, "status" | "due_date" | "review_date">,
+): string {
+  const phase = ACTION_PHASE[action.status];
+  if (phase === "execution") return `Impl.: ${formatIsoDate(action.due_date)}`;
+  if (phase === "awaiting_effectiveness") return `Eficácia: ${formatIsoDate(action.review_date)}`;
+  return "—";
+}
 
 export function toDocumentActions(rows: readonly GroActionRow[]): DocumentAction[] {
   return rows.map((a) => ({
@@ -476,8 +531,43 @@ export function toDocumentActions(rows: readonly GroActionRow[]): DocumentAction
     control_level: CONTROL_HIERARCHY_LABEL[a.control_hierarchy],
     status: actionStatusDisplay(a),
     owner_name: a.owner_name,
-    due_date: formatIsoDate(a.due_date),
+    deadline: documentDeadlineCell(a),
   }));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Role capability (client-side mirror of operational_role_allowed action_write)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Roles that `operational_role_allowed(..., 'action_write')` accepts (DB B3). */
+export const ACTION_WRITE_ROLES = [
+  "owner",
+  "admin",
+  "manager",
+] as const satisfies readonly Database["public"]["Enums"]["app_role"][];
+
+/**
+ * Whether the current user holds `action_write` (owner/admin/manager) in their
+ * organization, read from `user_roles`. RLS (`roles_select_org`) only lets the
+ * caller see role rows for their own org / their own user, so filtering by role
+ * alone is correctly scoped and mirrors the DB predicate.
+ *
+ * Used ONLY to shape the UI — it never grants access; every write still goes
+ * through a SECURITY DEFINER RPC and every read is still subject to RLS. It lets
+ * the UI tell "no evidence exists" (has action_write, zero evidence rows) apart
+ * from "evidence not visible to this role" (no action_write), so an
+ * RLS-filtered empty result is never shown as "action without evidence".
+ */
+export async function fetchActionWriteCapability(
+  client: SupabaseClient<Database>,
+): Promise<boolean> {
+  const { data, error } = await client
+    .from("user_roles")
+    .select("role")
+    .in("role", ACTION_WRITE_ROLES)
+    .limit(1);
+  if (error) throw new GroActionsReadError(error.message);
+  return (data ?? []).length > 0;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -497,6 +587,7 @@ export const groActionQueryKeys = {
   overviewEffectiveness: () => [...GRO_ACTIONS_QUERY_ROOT, "overview-effectiveness"] as const,
   evidence: (actionId: string) => [...GRO_ACTIONS_QUERY_ROOT, "evidence", actionId] as const,
   approvedReviews: () => [...GRO_ACTIONS_QUERY_ROOT, "approved-reviews"] as const,
+  actionWrite: () => [...GRO_ACTIONS_QUERY_ROOT, "action-write-capability"] as const,
 };
 
 /** Minimal structural type so this module stays free of a React Query import. */

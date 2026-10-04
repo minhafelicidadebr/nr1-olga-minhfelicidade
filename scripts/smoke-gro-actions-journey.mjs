@@ -14,9 +14,11 @@
 import { createClient } from "@supabase/supabase-js";
 import {
   availableActionTransitions,
+  fetchActionWriteCapability,
   fetchGroActions,
   loadDocumentActions,
   actionNotices,
+  formatIsoDate,
   operationalToday,
   summarizeGroActions,
 } from "../src/lib/gro/actions.ts";
@@ -137,6 +139,7 @@ async function login(email) {
   return { token, userId: r.data.user.id, client };
 }
 
+const formatBr = (iso) => formatIsoDate(iso); // dd/mm/aaaa, no TZ shift
 function addDays(iso, days) {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
@@ -385,6 +388,16 @@ check(
     docA1[0].dimension === chainA1.dimensionLabel,
 );
 check(
+  "document deadline cell shows the implementation date for an execution-phase action",
+  docA1[0].deadline === `Impl.: ${formatBr(addDays(today, -3))}`,
+  docA1[0].deadline,
+);
+check(
+  "owner and manager hold action_write (UI shows evidence form)",
+  (await fetchActionWriteCapability(ownerA.client)) === true &&
+    (await fetchActionWriteCapability(managerA.client)) === true,
+);
+check(
   "org A document for org B's cycle is empty",
   (await loadDocumentActions(ownerA.client, ORG_A, CYCLE_B1)).length === 0,
 );
@@ -475,10 +488,17 @@ check(
   JSON.stringify(s),
 );
 check("bell: X1 no longer overdue", !notices.some((id) => id.endsWith(x1)));
-check(
-  "document shows 'Implementada'",
-  (await loadDocumentActions(ownerA.client, ORG_A, CYCLE_A1))[0]?.status === "Implementada",
-);
+{
+  const doc = (await loadDocumentActions(ownerA.client, ORG_A, CYCLE_A1))[0];
+  check("document shows 'Implementada'", doc?.status === "Implementada");
+  // Phase changed: the deadline cell must now point to the effectiveness review
+  // date, not the (past) implementation date.
+  check(
+    "document deadline cell switches to the effectiveness review date once implemented",
+    doc?.deadline === `Eficácia: ${formatBr(addDays(today, 10))}`,
+    doc?.deadline,
+  );
+}
 await effectiveness(ev1, "ineffective");
 await move("effectiveness_reviewed");
 a = await reread();

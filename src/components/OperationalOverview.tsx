@@ -16,6 +16,7 @@ import {
   DUE_SOON_DAYS,
   actionStatusDisplay,
   daysUntilDate,
+  fetchActionWriteCapability,
   fetchGroActions,
   groActionQueryKeys,
   operationalToday,
@@ -119,8 +120,16 @@ export function OperationalOverview({ mode }: Props) {
       };
     },
   });
+  // action_write capability (owner/admin/manager). Gates the evidence read so
+  // viewers never issue a query whose RLS-filtered empty result would be
+  // misread as "actions without evidence".
+  const canWrite = useQuery({
+    queryKey: groActionQueryKeys.actionWrite(),
+    queryFn: () => fetchActionWriteCapability(supabase),
+  });
   const evidence = useQuery({
     queryKey: groActionQueryKeys.overviewEvidence(),
+    enabled: canWrite.data === true,
     queryFn: async (): Promise<EvidenceRow[]> => {
       const { data, error } = await supabase.from("gro_action_evidence").select("id,action_id");
       if (error) throw error;
@@ -155,11 +164,17 @@ export function OperationalOverview({ mode }: Props) {
   const today = operationalToday();
   const actionRows = actions.data ?? [];
   const actionSummary = summarizeGroActions(actionRows, today);
-  const actionsAwaitingEvidence = actionRows.filter(
-    (action) =>
-      action.status === "in_progress" &&
-      !(evidence.data ?? []).some((e) => e.action_id === action.id),
-  );
+  // "Awaiting evidence" is only meaningful with action_write: without it,
+  // gro_action_evidence reads back empty under RLS and would misreport every
+  // in-progress action as lacking evidence. For viewers it is "indisponível".
+  const canReadEvidence = canWrite.data === true;
+  const actionsAwaitingEvidence = canReadEvidence
+    ? actionRows.filter(
+        (action) =>
+          action.status === "in_progress" &&
+          !(evidence.data ?? []).some((e) => e.action_id === action.id),
+      )
+    : null;
   // Periodic re-review requested by the LATEST effectiveness review of each action.
   const effectivenessDue = actionRows.filter(
     (a) => a.next_review_date && daysUntilDate(a.next_review_date, today) <= DUE_SOON_DAYS,
@@ -190,7 +205,7 @@ export function OperationalOverview({ mode }: Props) {
       to: "/actions",
     });
   }
-  if (actionsAwaitingEvidence.length > 0) {
+  if (actionsAwaitingEvidence && actionsAwaitingEvidence.length > 0) {
     attentionItems.push({
       label: `${actionsAwaitingEvidence.length} ação(ões) em implementação sem evidência anexada`,
       to: "/actions",
@@ -369,8 +384,10 @@ export function OperationalOverview({ mode }: Props) {
           <Metric label="Revisões aprovadas" value={approved.length} hint="decisão registrada" />
           <Metric
             label="Ações sem evidência"
-            value={actionMetric(actionsAwaitingEvidence.length)}
-            hint="em implementação"
+            value={
+              actions.error ? "—" : actionsAwaitingEvidence ? actionsAwaitingEvidence.length : "—"
+            }
+            hint={canReadEvidence ? "em implementação" : "indisponível para este perfil"}
           />
           <Metric
             label="Prazos vencidos"

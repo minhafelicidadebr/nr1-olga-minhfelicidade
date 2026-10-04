@@ -4,12 +4,17 @@ import type { Database } from "@/integrations/supabase/types";
 import { ACTION_STATUS, type ActionStatus } from "./operational";
 import {
   ACTION_TRANSITIONS,
+  ACTION_WRITE_ROLES,
+  GRO_ACTION_MAX_ROWS,
+  GRO_ACTION_PAGE_SIZE,
   GroActionsReadError,
   actionDeadline,
   actionNotices,
   actionStatusDisplay,
   availableActionTransitions,
   daysUntilDate,
+  documentDeadlineCell,
+  fetchActionWriteCapability,
   fetchGroActions,
   formatIsoDate,
   groActionQueryKeys,
@@ -55,16 +60,64 @@ function row(overrides: Partial<GroActionRow> = {}): GroActionRow {
 }
 
 type Call = { method: string; args: unknown[] };
-function mockClient(result: { data: unknown[] | null; error: { message: string } | null }) {
+
+/**
+ * Mock that serves ALL rows across keyset pages: each query resolves at most
+ * GRO_ACTION_PAGE_SIZE rows (ordered by due_date, created_at, id) strictly
+ * after the cursor encoded in the last `.or(...)`. A single `error` short-
+ * circuits every page.
+ */
+function mockClient(opts: { data?: unknown[] | null; error?: { message: string } | null }) {
   const calls: Call[] = [];
-  const builder = {
-    select: (...args: unknown[]) => (calls.push({ method: "select", args }), builder),
-    eq: (...args: unknown[]) => (calls.push({ method: "eq", args }), builder),
-    order: (...args: unknown[]) => (calls.push({ method: "order", args }), builder),
-    limit: (...args: unknown[]) => (calls.push({ method: "limit", args }), Promise.resolve(result)),
-  };
+  const all = (opts.data ?? []) as GroActionRow[];
+  const error = opts.error ?? null;
+  const sorted = [...all].sort((a, b) =>
+    a.due_date !== b.due_date
+      ? a.due_date < b.due_date
+        ? -1
+        : 1
+      : a.created_at !== b.created_at
+        ? a.created_at < b.created_at
+          ? -1
+          : 1
+        : a.id < b.id
+          ? -1
+          : a.id > b.id
+            ? 1
+            : 0,
+  );
+
+  function makeBuilder() {
+    let orFilter: string | undefined;
+    const builder: Record<string, unknown> = {
+      select: (...args: unknown[]) => (calls.push({ method: "select", args }), builder),
+      eq: (...args: unknown[]) => (calls.push({ method: "eq", args }), builder),
+      in: (...args: unknown[]) => (calls.push({ method: "in", args }), builder),
+      or: (...args: unknown[]) => {
+        calls.push({ method: "or", args });
+        orFilter = args[0] as string;
+        return builder;
+      },
+      order: (...args: unknown[]) => (calls.push({ method: "order", args }), builder),
+      limit: (size: number) => {
+        calls.push({ method: "limit", args: [size] });
+        if (error) return Promise.resolve({ data: null, error });
+        // Decode the keyset cursor from the last `.or(...)`, if any.
+        let after = -1;
+        if (orFilter) {
+          const m = orFilter.match(/id\.gt\.([^)]+)/);
+          const cursorId = m?.[1];
+          after = sorted.findIndex((r) => r.id === cursorId);
+        }
+        const page = sorted.slice(after + 1, after + 1 + size);
+        return Promise.resolve({ data: page, error: null });
+      },
+    };
+    return builder;
+  }
+
   const client = {
-    from: (table: string) => (calls.push({ method: "from", args: [table] }), builder),
+    from: (table: string) => (calls.push({ method: "from", args: [table] }), makeBuilder()),
   };
   return { client: client as unknown as SupabaseClient<Database>, calls };
 }
@@ -120,9 +173,33 @@ describe("read contract", () => {
         control_level: "Administrativo",
         status: "Eficácia avaliada (Parcialmente eficaz)",
         owner_name: "Resp",
-        due_date: "10/10/2026",
+        // effectiveness_reviewed → no pending dated commitment.
+        deadline: "—",
       },
     ]);
+  });
+
+  it("reads every page without silently truncating a list larger than one page", async () => {
+    const big = Array.from({ length: GRO_ACTION_PAGE_SIZE * 2 + 7 }, (_, i) =>
+      row({ id: `a-${String(i).padStart(5, "0")}`, due_date: "2026-10-10" }),
+    );
+    const { client, calls } = mockClient({ data: big });
+    const rows = await fetchGroActions(client);
+    expect(rows).toHaveLength(big.length);
+    // No duplicates and no gaps: every id present exactly once.
+    expect(new Set(rows.map((r) => r.id)).size).toBe(big.length);
+    // Pagination actually happened (more than one page fetched, cursor used).
+    const pages = calls.filter((c) => c.method === "limit").length;
+    expect(pages).toBe(3);
+    expect(calls.some((c) => c.method === "or")).toBe(true);
+  });
+
+  it("fails loudly instead of truncating past the safety ceiling", async () => {
+    const over = Array.from({ length: GRO_ACTION_MAX_ROWS + 1 }, (_, i) =>
+      row({ id: `a-${String(i).padStart(6, "0")}`, due_date: "2026-10-10" }),
+    );
+    const { client } = mockClient({ data: over });
+    await expect(fetchGroActions(client)).rejects.toThrow(/more than .* rows/);
   });
 
   it("document generation fails (does not claim 'no actions') when the read fails", async () => {
@@ -285,6 +362,58 @@ describe("transitions and labels", () => {
       status: "Encerrada",
       dimension: "Demandas quantitativas",
     });
+  });
+
+  it("document deadline cell matches the current phase, not the stale due date", () => {
+    // Execution → implementation due date.
+    expect(documentDeadlineCell(row({ status: "planned", due_date: "2026-10-10" }))).toBe(
+      "Impl.: 10/10/2026",
+    );
+    // Implemented → effectiveness review date, clearly identified (not the past due date).
+    expect(
+      documentDeadlineCell(
+        row({ status: "implemented", due_date: "2026-01-01", review_date: "2026-11-20" }),
+      ),
+    ).toBe("Eficácia: 20/11/2026");
+    // Reviewed / closed → no pending dated commitment.
+    expect(documentDeadlineCell(row({ status: "effectiveness_reviewed" }))).toBe("—");
+    expect(documentDeadlineCell(row({ status: "closed" }))).toBe("—");
+  });
+});
+
+describe("action_write capability (RLS-safe evidence handling)", () => {
+  function rolesClient(rows: { role: string }[] | null, error: { message: string } | null = null) {
+    const calls: Call[] = [];
+    const builder = {
+      select: () => builder,
+      in: (...args: unknown[]) => (calls.push({ method: "in", args }), builder),
+      limit: () => Promise.resolve({ data: rows, error }),
+    };
+    const client = {
+      from: (t: string) => (calls.push({ method: "from", args: [t] }), builder),
+    };
+    return { client: client as unknown as SupabaseClient<Database>, calls };
+  }
+
+  it("owner/manager/admin roles are exactly the DB action_write set", () => {
+    expect([...ACTION_WRITE_ROLES]).toEqual(["owner", "admin", "manager"]);
+  });
+
+  it("returns true when the caller has a writer role in user_roles", async () => {
+    const { client, calls } = rolesClient([{ role: "manager" }]);
+    await expect(fetchActionWriteCapability(client)).resolves.toBe(true);
+    expect(calls[0]).toEqual({ method: "from", args: ["user_roles"] });
+    expect(calls).toContainEqual({ method: "in", args: ["role", ACTION_WRITE_ROLES] });
+  });
+
+  it("returns false for a viewer (no writer role rows)", async () => {
+    const { client } = rolesClient([]);
+    await expect(fetchActionWriteCapability(client)).resolves.toBe(false);
+  });
+
+  it("surfaces a read error instead of silently denying", async () => {
+    const { client } = rolesClient(null, { message: "down" });
+    await expect(fetchActionWriteCapability(client)).rejects.toBeInstanceOf(GroActionsReadError);
   });
 });
 
