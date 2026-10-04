@@ -14,14 +14,23 @@ import {
 } from "@/lib/pilot-runtime-state";
 import {
   DUE_SOON_DAYS,
+  type AsyncStatus,
   actionStatusDisplay,
   daysUntilDate,
+  evidenceAwaitingState,
   fetchActionWriteCapability,
   fetchGroActions,
   groActionQueryKeys,
   operationalToday,
   summarizeGroActions,
 } from "@/lib/gro/actions";
+
+/** Maps a React Query result to the shared AsyncStatus (success requires data). */
+function queryStatus(q: { isError: boolean; isSuccess: boolean }): AsyncStatus {
+  if (q.isError) return "error";
+  if (q.isSuccess) return "success";
+  return "loading";
+}
 
 type Props = { mode: "cockpit" | "executive" };
 type Signal = {
@@ -164,17 +173,17 @@ export function OperationalOverview({ mode }: Props) {
   const today = operationalToday();
   const actionRows = actions.data ?? [];
   const actionSummary = summarizeGroActions(actionRows, today);
-  // "Awaiting evidence" is only meaningful with action_write: without it,
-  // gro_action_evidence reads back empty under RLS and would misreport every
-  // in-progress action as lacking evidence. For viewers it is "indisponível".
-  const canReadEvidence = canWrite.data === true;
-  const actionsAwaitingEvidence = canReadEvidence
-    ? actionRows.filter(
-        (action) =>
-          action.status === "in_progress" &&
-          !(evidence.data ?? []).some((e) => e.action_id === action.id),
-      )
-    : null;
+  // "Ações sem evidência" só é confiável com capacidade confirmada E leitura de
+  // evidências concluída com sucesso. Regra compartilhada e testável:
+  const evidenceMetric = evidenceAwaitingState({
+    capability: { status: queryStatus(canWrite), canWrite: canWrite.data },
+    actionsStatus: queryStatus(actions),
+    actions: actionRows,
+    // The evidence query is disabled for non-writers; its status is only
+    // consulted after a writer is confirmed, so "idle while disabled" is fine.
+    evidenceStatus: queryStatus(evidence),
+    evidence: evidence.data,
+  });
   // Periodic re-review requested by the LATEST effectiveness review of each action.
   const effectivenessDue = actionRows.filter(
     (a) => a.next_review_date && daysUntilDate(a.next_review_date, today) <= DUE_SOON_DAYS,
@@ -205,9 +214,11 @@ export function OperationalOverview({ mode }: Props) {
       to: "/actions",
     });
   }
-  if (actionsAwaitingEvidence && actionsAwaitingEvidence.length > 0) {
+  // Alert only when the count is trustworthy (ready). Loading/restricted/error
+  // never produce an "ação sem evidência" alert.
+  if (evidenceMetric.kind === "ready" && evidenceMetric.count > 0) {
     attentionItems.push({
-      label: `${actionsAwaitingEvidence.length} ação(ões) em implementação sem evidência anexada`,
+      label: `${evidenceMetric.count} ação(ões) em implementação sem evidência anexada`,
       to: "/actions",
     });
   }
@@ -384,10 +395,16 @@ export function OperationalOverview({ mode }: Props) {
           <Metric label="Revisões aprovadas" value={approved.length} hint="decisão registrada" />
           <Metric
             label="Ações sem evidência"
-            value={
-              actions.error ? "—" : actionsAwaitingEvidence ? actionsAwaitingEvidence.length : "—"
+            value={evidenceMetric.kind === "ready" ? evidenceMetric.count : "—"}
+            hint={
+              evidenceMetric.kind === "ready"
+                ? "em implementação"
+                : evidenceMetric.kind === "loading"
+                  ? "verificando…"
+                  : evidenceMetric.kind === "restricted"
+                    ? "indisponível para este perfil"
+                    : "falha ao consultar evidências"
             }
-            hint={canReadEvidence ? "em implementação" : "indisponível para este perfil"}
           />
           <Metric
             label="Prazos vencidos"

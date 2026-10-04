@@ -12,6 +12,7 @@ import {
   actionStatusDisplay,
   actionTransitionLabel,
   availableActionTransitions,
+  createCapabilityState,
   fetchActionWriteCapability,
   fetchGroActions,
   formatIsoDate,
@@ -132,6 +133,14 @@ function ActionsPage() {
     !!form.criterion.trim() &&
     !!form.reviewDate;
 
+  // Creation requires action_write. "não verificada" (probe loading/error) is
+  // kept distinct from a confirmed denial (viewer). Shared, testable rule.
+  const createCapability = createCapabilityState({
+    status: canWrite.isError ? "error" : canWrite.isSuccess ? "success" : "loading",
+    canWrite: canWrite.data,
+  });
+  const canCreate = createCapability === "writer";
+
   return (
     <div className="px-6 py-10 sm:px-10">
       <header>
@@ -146,88 +155,112 @@ function ActionsPage() {
       </header>
       <section className="mt-8 rounded-2xl border border-border bg-card p-5 shadow-soft">
         <h2 className="font-display font-semibold">Nova ação</h2>
-        {reviews.error && (
+        {createCapability === "viewer" && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Modo somente leitura: seu perfil não pode criar ou alterar ações governadas.
+          </p>
+        )}
+        {createCapability === "loading" && (
+          <p className="mt-3 text-sm text-muted-foreground" role="status">
+            Verificando permissão… As ações de edição ficam indisponíveis até a confirmação.
+          </p>
+        )}
+        {createCapability === "error" && (
+          <p className="mt-3 text-sm text-destructive" role="alert">
+            Não foi possível verificar sua permissão. A criação fica indisponível até nova
+            verificação — isto não é uma negativa de acesso.
+          </p>
+        )}
+        {canCreate && reviews.error && (
           <p role="alert" className="mt-3 text-sm text-destructive">
             Não foi possível carregar as revisões aprovadas: {(reviews.error as Error).message}
           </p>
         )}
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          <label className="text-xs">
-            Risco aprovado
-            <select
-              value={form.review}
-              onChange={(e) => setForm({ ...form, review: e.target.value })}
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2"
+        {canCreate && (
+          <>
+            <div className="mt-4 grid gap-3 md:grid-cols-2">
+              <label className="text-xs">
+                Risco aprovado
+                <select
+                  value={form.review}
+                  onChange={(e) => setForm({ ...form, review: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2"
+                >
+                  <option value="">Selecione</option>
+                  {reviews.data?.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.dimension_label ?? "Dimensão"} · {cycleName.get(r.cycle_id) ?? "ciclo"} ·{" "}
+                      {r.risk_classification ?? "classificação humana"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Input
+                label="Título"
+                value={form.title}
+                set={(title) => setForm({ ...form, title })}
+              />
+              <Input
+                label="Descrição"
+                value={form.description}
+                set={(description) => setForm({ ...form, description })}
+              />
+              <label className="text-xs">
+                Hierarquia de controle
+                <select
+                  value={form.hierarchy}
+                  onChange={(e) => setForm({ ...form, hierarchy: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2"
+                >
+                  {CONTROL_HIERARCHY.map((h) => (
+                    <option key={h} value={h}>
+                      {CONTROL_HIERARCHY_LABEL[h]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Input
+                label="Responsável"
+                value={form.owner}
+                set={(owner) => setForm({ ...form, owner })}
+              />
+              <Input
+                label="Prazo de implementação"
+                type="date"
+                value={form.due}
+                set={(due) => setForm({ ...form, due })}
+              />
+              <Input
+                label="Recursos"
+                value={form.resources}
+                set={(resources) => setForm({ ...form, resources })}
+              />
+              <Input
+                label="Critério de eficácia"
+                value={form.criterion}
+                set={(criterion) => setForm({ ...form, criterion })}
+              />
+              <Input
+                label="Data da revisão de eficácia"
+                type="date"
+                value={form.reviewDate}
+                set={(reviewDate) => setForm({ ...form, reviewDate })}
+              />
+            </div>
+            {create.error && (
+              <p role="alert" className="mt-3 text-sm text-destructive">
+                {(create.error as Error).message}
+              </p>
+            )}
+            <button
+              onClick={() => create.mutate()}
+              disabled={!canCreate || !formComplete || create.isPending}
+              className="mt-4 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
             >
-              <option value="">Selecione</option>
-              {reviews.data?.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.dimension_label ?? "Dimensão"} · {cycleName.get(r.cycle_id) ?? "ciclo"} ·{" "}
-                  {r.risk_classification ?? "classificação humana"}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Input label="Título" value={form.title} set={(title) => setForm({ ...form, title })} />
-          <Input
-            label="Descrição"
-            value={form.description}
-            set={(description) => setForm({ ...form, description })}
-          />
-          <label className="text-xs">
-            Hierarquia de controle
-            <select
-              value={form.hierarchy}
-              onChange={(e) => setForm({ ...form, hierarchy: e.target.value })}
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2"
-            >
-              {CONTROL_HIERARCHY.map((h) => (
-                <option key={h} value={h}>
-                  {CONTROL_HIERARCHY_LABEL[h]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Input
-            label="Responsável"
-            value={form.owner}
-            set={(owner) => setForm({ ...form, owner })}
-          />
-          <Input
-            label="Prazo de implementação"
-            type="date"
-            value={form.due}
-            set={(due) => setForm({ ...form, due })}
-          />
-          <Input
-            label="Recursos"
-            value={form.resources}
-            set={(resources) => setForm({ ...form, resources })}
-          />
-          <Input
-            label="Critério de eficácia"
-            value={form.criterion}
-            set={(criterion) => setForm({ ...form, criterion })}
-          />
-          <Input
-            label="Data da revisão de eficácia"
-            type="date"
-            value={form.reviewDate}
-            set={(reviewDate) => setForm({ ...form, reviewDate })}
-          />
-        </div>
-        {create.error && (
-          <p role="alert" className="mt-3 text-sm text-destructive">
-            {(create.error as Error).message}
-          </p>
+              {create.isPending ? "Criando…" : "Criar ação planejada"}
+            </button>
+          </>
         )}
-        <button
-          onClick={() => create.mutate()}
-          disabled={!formComplete || create.isPending}
-          className="mt-4 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-        >
-          {create.isPending ? "Criando…" : "Criar ação planejada"}
-        </button>
       </section>
 
       <section className="mt-8 flex flex-wrap items-end justify-between gap-4">

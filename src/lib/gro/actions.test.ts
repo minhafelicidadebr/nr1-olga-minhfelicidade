@@ -9,6 +9,8 @@ import {
   GRO_ACTION_PAGE_SIZE,
   GroActionsReadError,
   actionDeadline,
+  createCapabilityState,
+  evidenceAwaitingState,
   actionNotices,
   actionStatusDisplay,
   availableActionTransitions,
@@ -378,6 +380,82 @@ describe("transitions and labels", () => {
     // Reviewed / closed → no pending dated commitment.
     expect(documentDeadlineCell(row({ status: "effectiveness_reviewed" }))).toBe("—");
     expect(documentDeadlineCell(row({ status: "closed" }))).toBe("—");
+  });
+});
+
+describe("create capability state (criterion 3)", () => {
+  it("confirms writer only when the probe succeeded with canWrite=true", () => {
+    expect(createCapabilityState({ status: "success", canWrite: true })).toBe("writer");
+  });
+  it("treats a confirmed non-writer as viewer (read-only)", () => {
+    expect(createCapabilityState({ status: "success", canWrite: false })).toBe("viewer");
+    expect(createCapabilityState({ status: "success", canWrite: undefined })).toBe("viewer");
+  });
+  it("keeps probe loading/error distinct from a confirmed denial", () => {
+    // Not "viewer": the UI must say "não verificada", not deny permission.
+    expect(createCapabilityState({ status: "loading", canWrite: undefined })).toBe("loading");
+    expect(createCapabilityState({ status: "error", canWrite: undefined })).toBe("error");
+    // Even a stale canWrite=true during loading/error must not enable creation.
+    expect(createCapabilityState({ status: "loading", canWrite: true })).toBe("loading");
+    expect(createCapabilityState({ status: "error", canWrite: true })).toBe("error");
+  });
+});
+
+describe("evidence 'awaiting' metric state (criterion 2)", () => {
+  const acts = [
+    { id: "a1", status: "in_progress" as const },
+    { id: "a2", status: "in_progress" as const },
+    { id: "a3", status: "implemented" as const },
+  ];
+  const base = {
+    capability: { status: "success" as const, canWrite: true },
+    actionsStatus: "success" as const,
+    actions: acts,
+    evidenceStatus: "success" as const,
+    evidence: [{ action_id: "a1" }] as { action_id: string }[],
+  };
+
+  it("counts only after confirmed capability AND a complete evidence read", () => {
+    // a1 has evidence, a2 does not, a3 is not in_progress → 1 awaiting.
+    expect(evidenceAwaitingState(base)).toEqual({ kind: "ready", count: 1 });
+  });
+  it("is restricted for a confirmed non-writer (never a count, never 0)", () => {
+    expect(
+      evidenceAwaitingState({ ...base, capability: { status: "success", canWrite: false } }),
+    ).toEqual({ kind: "restricted" });
+  });
+  it("is loading while the capability probe is loading", () => {
+    expect(
+      evidenceAwaitingState({ ...base, capability: { status: "loading", canWrite: undefined } }),
+    ).toEqual({ kind: "loading" });
+  });
+  it("is error when the capability probe failed", () => {
+    expect(
+      evidenceAwaitingState({ ...base, capability: { status: "error", canWrite: undefined } }),
+    ).toEqual({ kind: "error" });
+  });
+  it("does NOT count while the evidence read is still loading (would undercount)", () => {
+    expect(
+      evidenceAwaitingState({ ...base, evidenceStatus: "loading", evidence: undefined }),
+    ).toEqual({
+      kind: "loading",
+    });
+  });
+  it("is error when the evidence read failed or returned no data", () => {
+    expect(
+      evidenceAwaitingState({ ...base, evidenceStatus: "error", evidence: undefined }),
+    ).toEqual({
+      kind: "error",
+    });
+    expect(
+      evidenceAwaitingState({ ...base, evidenceStatus: "success", evidence: undefined }),
+    ).toEqual({ kind: "error" });
+  });
+  it("is loading/error when the actions read is not yet complete", () => {
+    expect(evidenceAwaitingState({ ...base, actionsStatus: "loading" })).toEqual({
+      kind: "loading",
+    });
+    expect(evidenceAwaitingState({ ...base, actionsStatus: "error" })).toEqual({ kind: "error" });
   });
 });
 

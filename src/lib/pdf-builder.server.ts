@@ -493,7 +493,8 @@ export async function buildPdf(input: BuildInput): Promise<{ bytes: Uint8Array; 
       table(
         c,
         ["Ação", "Controle", "Prazo (fase)"],
-        input.actions.slice(0, 30).map((a) => [a.title, a.control_level, a.deadline ?? "—"]),
+        // All actions in scope: table() paginates row-by-row (need()), so no slice cap.
+        input.actions.map((a) => [a.title, a.control_level, a.deadline ?? "—"]),
         [300, 110, 105],
       );
     } else {
@@ -653,7 +654,8 @@ export async function buildPdf(input: BuildInput): Promise<{ bytes: Uint8Array; 
       table(
         c,
         ["Ação aprovada", "Resp.", "Prazo (fase)"],
-        input.actions.slice(0, 15).map((a) => [a.title, a.owner_name ?? "—", a.deadline ?? "—"]),
+        // All approved actions: table() paginates row-by-row, so no slice cap.
+        input.actions.map((a) => [a.title, a.owner_name ?? "—", a.deadline ?? "—"]),
         [300, 110, 105],
       );
     } else {

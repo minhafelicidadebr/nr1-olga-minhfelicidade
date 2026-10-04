@@ -536,6 +536,64 @@ export function toDocumentActions(rows: readonly GroActionRow[]): DocumentAction
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// UI capability/metric states (pure; shared by actions page and cockpit so the
+// gating rules are identical and unit-testable without a DOM).
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Async read status, modelled on React Query's flags (success requires data). */
+export type AsyncStatus = "loading" | "error" | "success";
+
+/**
+ * Create/mutate capability for the actions page. A mutation is offered ONLY
+ * when the capability probe has confirmed the writer role. Probe loading/error
+ * is kept distinct from a confirmed denial (viewer) — "não verificada" must
+ * never be presented as a confirmed "no permission".
+ */
+export type CreateCapability = "writer" | "viewer" | "loading" | "error";
+
+export function createCapabilityState(probe: {
+  status: AsyncStatus;
+  canWrite: boolean | undefined;
+}): CreateCapability {
+  if (probe.status === "loading") return "loading";
+  if (probe.status === "error") return "error";
+  return probe.canWrite === true ? "writer" : "viewer";
+}
+
+/**
+ * "Ações sem evidência" metric state. The count is trustworthy ONLY when the
+ * capability probe confirmed a writer AND the evidence read fully succeeded.
+ * Any other combination is ambiguous and yields loading / restricted / error —
+ * never a number, and never an "action without evidence" alert.
+ */
+export type EvidenceMetricState =
+  | { kind: "ready"; count: number }
+  | { kind: "loading" }
+  | { kind: "restricted" }
+  | { kind: "error" };
+
+export function evidenceAwaitingState(input: {
+  capability: { status: AsyncStatus; canWrite: boolean | undefined };
+  actionsStatus: AsyncStatus;
+  actions: readonly Pick<GroActionRow, "id" | "status">[];
+  evidenceStatus: AsyncStatus;
+  evidence: readonly { action_id: string }[] | undefined;
+}): EvidenceMetricState {
+  if (input.capability.status === "loading" || input.actionsStatus === "loading")
+    return { kind: "loading" };
+  if (input.capability.status === "error") return { kind: "error" };
+  if (input.capability.canWrite !== true) return { kind: "restricted" };
+  if (input.actionsStatus === "error") return { kind: "error" };
+  // Writer confirmed → the evidence read itself must have fully succeeded.
+  if (input.evidenceStatus === "loading") return { kind: "loading" };
+  if (input.evidenceStatus === "error" || input.evidence === undefined) return { kind: "error" };
+  const count = input.actions.filter(
+    (a) => a.status === "in_progress" && !input.evidence!.some((e) => e.action_id === a.id),
+  ).length;
+  return { kind: "ready", count };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Role capability (client-side mirror of operational_role_allowed action_write)
 // ─────────────────────────────────────────────────────────────────────────────
 

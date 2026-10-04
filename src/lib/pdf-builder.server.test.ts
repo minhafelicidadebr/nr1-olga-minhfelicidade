@@ -1,5 +1,47 @@
 import { describe, it, expect } from "vitest";
+import { PDFDocument, PDFRawStream } from "pdf-lib";
+import { inflateSync, unzlibSync } from "fflate";
 import { buildPdf, type BuildInput } from "./pdf-builder.server";
+
+/**
+ * Extracts the drawn text from a generated PDF, proving document CONTENT (not
+ * just the input array). pdf-lib emits WinAnsi hex strings "<..> Tj" in
+ * zlib-compressed content streams; this inflates every page's stream and
+ * decodes those operands in order.
+ */
+function inflateStream(raw: Uint8Array): Uint8Array {
+  try {
+    return unzlibSync(raw);
+  } catch {
+    /* not zlib-wrapped */
+  }
+  try {
+    return inflateSync(raw);
+  } catch {
+    return raw;
+  }
+}
+async function extractPdfText(bytes: Uint8Array): Promise<string> {
+  const doc = await PDFDocument.load(bytes);
+  let out = "";
+  for (const page of doc.getPages()) {
+    const contents = page.node.Contents();
+    if (!contents) continue;
+    const refs =
+      "asArray" in contents && typeof contents.asArray === "function"
+        ? contents.asArray()
+        : [contents];
+    for (const ref of refs) {
+      const stream = page.doc.context.lookup(ref);
+      if (!(stream instanceof PDFRawStream)) continue;
+      const text = Buffer.from(inflateStream(stream.contents)).toString("latin1");
+      for (const m of text.matchAll(/<([0-9A-Fa-f]+)>\s*Tj/g)) {
+        out += Buffer.from(m[1], "hex").toString("latin1");
+      }
+    }
+  }
+  return out;
+}
 
 describe("buildPdf — Relatório de Evolução (kind: evolucao)", () => {
   const baseInput: BuildInput = {
@@ -87,6 +129,75 @@ describe("buildPdf — Relatório de Evolução (kind: evolucao)", () => {
     const { bytes: normalPdf } = await buildPdf({ ...baseInput, demo: false });
     // Demo PDF should be larger (has extra watermark on every page)
     expect(demoPdf.byteLength).toBeGreaterThan(normalPdf.byteLength);
+  });
+});
+
+describe("buildPdf — action tables paginate without silent truncation", () => {
+  const org = { name: "Org Paginação" };
+  const cycle = { name: "Ciclo P", instrument: "copsoq_short" };
+  function actions(n: number) {
+    return Array.from({ length: n }, (_, i) => ({
+      title: `ACAO_${String(i).padStart(3, "0")}`,
+      dimension: "Demandas",
+      control_level: "Administrativo",
+      status: "Planejada",
+      owner_name: "Resp",
+      deadline: "Impl.: 01/01/2026",
+    }));
+  }
+
+  // plano_acao previously did input.actions.slice(0, 30). ra_nr1's consolidated
+  // table also used slice(0, 30). 31 proves the row beyond the old cap renders.
+  it("plano_acao renders every action, including the one past the old 30 limit", async () => {
+    const { bytes } = await buildPdf({
+      kind: "plano_acao",
+      organization: org,
+      cycle,
+      riskRows: [],
+      actions: actions(31),
+      controls: [],
+      evolution: null,
+      version: 1,
+    });
+    const text = await extractPdfText(bytes);
+    expect(text).toContain("ACAO_000");
+    expect(text).toContain("ACAO_029"); // last under the old cap
+    expect(text).toContain("ACAO_030"); // beyond the old cap — must not be dropped
+    expect((text.match(/ACAO_\d{3}/g) ?? []).length).toBe(31);
+  });
+
+  it("ra_nr1 consolidated plan renders every action past the old 30 limit", async () => {
+    const { bytes } = await buildPdf({
+      kind: "ra_nr1",
+      organization: org,
+      cycle,
+      riskRows: [],
+      actions: actions(31),
+      controls: [],
+      evolution: null,
+      version: 1,
+    });
+    const text = await extractPdfText(bytes);
+    expect(text).toContain("ACAO_030");
+    expect((text.match(/ACAO_\d{3}/g) ?? []).length).toBe(31);
+  });
+
+  // ata_cipa previously did input.actions.slice(0, 15). 16 proves the extra row.
+  it("ata_cipa deliberations render every action, including the one past the old 15 limit", async () => {
+    const { bytes } = await buildPdf({
+      kind: "ata_cipa",
+      organization: org,
+      cycle,
+      riskRows: [],
+      actions: actions(16),
+      controls: [],
+      evolution: null,
+      version: 1,
+    });
+    const text = await extractPdfText(bytes);
+    expect(text).toContain("ACAO_014"); // last under the old cap
+    expect(text).toContain("ACAO_015"); // beyond the old cap
+    expect((text.match(/ACAO_\d{3}/g) ?? []).length).toBe(16);
   });
 });
 
