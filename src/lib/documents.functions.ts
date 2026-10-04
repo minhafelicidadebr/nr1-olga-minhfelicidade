@@ -3,6 +3,40 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { rpcArgsWithNulls } from "@/lib/supabase-rpc-args";
+import { loadDocumentActions, toDocumentActions, type GroActionRow } from "@/lib/gro/actions";
+
+/**
+ * Minimal synthetic GroActionRow for demo documents — only the fields
+ * toDocumentActions reads matter; the rest carry inert placeholders.
+ */
+function demoAction(
+  fields: Pick<
+    GroActionRow,
+    "title" | "dimension_label" | "control_hierarchy" | "status" | "owner_name" | "due_date"
+  > & { review_date?: string },
+): GroActionRow {
+  return {
+    id: "demo",
+    organization_id: "demo",
+    cycle_id: "demo",
+    signal_id: "demo",
+    approved_review_id: "demo",
+    dimension_position: 0,
+    dimension_key: "demo",
+    risk_classification: null,
+    description: "",
+    resources: "",
+    effectiveness_criterion: "",
+    review_date: fields.review_date ?? fields.due_date,
+    version: 1,
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+    latest_effectiveness_result: null,
+    latest_effectiveness_at: null,
+    next_review_date: null,
+    ...fields,
+  };
+}
 
 const KindSchema = z.enum([
   "drps",
@@ -53,23 +87,25 @@ export const generateDocument = createServerFn({ method: "POST" })
       closes_at: string | null;
     } | null = null;
     if (data.cycleId) {
-      const { data: c } = await supabase
+      const { data: c, error: cycleError } = await supabase
         .from("cycles")
         .select("name, instrument, opens_at, closes_at")
         .eq("id", data.cycleId)
+        .eq("organization_id", orgId)
         .maybeSingle();
-      cycle = c ?? null;
+      if (cycleError) throw new Error(cycleError.message);
+      // Never fall back to an org-wide document when the requested cycle is
+      // not this org's: that would mix other cycles' actions into it.
+      if (!c) throw new Error("Ciclo não encontrado.");
+      cycle = c;
     }
 
     // O-XL deliberately does not export automatic risk decisions. Frozen signals
     // are consumed by the operational UI and qualified-human review workflow.
     const risks: any[] = [];
-    const { data: actions } = await supabase
-      .from("action_items")
-      .select("title, dimension, control_level, status, owner_name, due_date")
-      .eq("organization_id", orgId)
-      .order("created_at", { ascending: false })
-      .limit(60);
+    // Governed GRO actions (P2.1): this cycle only, or the whole org when the
+    // document is not tied to a cycle. Read errors abort generation.
+    const actions = await loadDocumentActions(supabase, orgId, data.cycleId ?? null);
 
     // Controls (declared) — used by `controles_implantados`
     const { data: ctrlRows } = await supabase
@@ -126,7 +162,7 @@ export const generateDocument = createServerFn({ method: "POST" })
         n_responses: r.n_responses,
         unit: r.unit_id ? (unitMap.get(r.unit_id) ?? null) : null,
       })),
-      actions: actions ?? [],
+      actions,
       controls,
       evolution,
       version,
@@ -234,40 +270,44 @@ export const generateDocumentDemo = createServerFn({ method: "POST" })
     // Demo documents contain only illustrative controls/actions. They never fabricate
     // a COPSOQ score, probability, severity, classification, or cycle delta.
     const riskRows: any[] = [];
-    const actions = [
-      {
+    // Illustrative rows run through the SAME toDocumentActions path as real
+    // documents, so demo output uses the canonical labels and phase-aware
+    // deadline cell (implementation vs effectiveness) identically.
+    const actions = toDocumentActions([
+      demoAction({
         title: "Reduzir reunioes recorrentes em 30%",
-        dimension: "Demandas quantitativas",
-        control_level: "engenharia",
-        status: "em_andamento",
+        dimension_label: "Demandas quantitativas",
+        control_hierarchy: "engineering_organizational",
+        status: "in_progress",
         owner_name: "Diretoria de Operacoes",
         due_date: "2026-08-30",
-      },
-      {
+      }),
+      demoAction({
         title: "Treinamento NR-1 para liderancas",
-        dimension: "Apoio social",
-        control_level: "administrativo",
-        status: "planejada",
+        dimension_label: "Apoio social",
+        control_hierarchy: "administrative",
+        status: "planned",
         owner_name: "RH",
         due_date: "2026-07-15",
-      },
-      {
+      }),
+      demoAction({
         title: "Canal de denuncia anonimo (ouvidoria externa)",
-        dimension: "Assedio moral",
-        control_level: "eliminacao",
-        status: "concluida",
+        dimension_label: "Assedio moral",
+        control_hierarchy: "elimination",
+        status: "closed",
         owner_name: "Compliance",
         due_date: "2026-05-01",
-      },
-      {
+      }),
+      demoAction({
         title: "Politica de desconexao apos expediente",
-        dimension: "Conflito trabalho-vida",
-        control_level: "administrativo",
-        status: "planejada",
+        dimension_label: "Conflito trabalho-vida",
+        control_hierarchy: "administrative",
+        status: "implemented",
         owner_name: "RH",
         due_date: "2026-09-10",
-      },
-    ];
+        review_date: "2026-10-20",
+      }),
+    ]);
     const controls = [
       {
         label: "Politica de prevencao ao assedio",
@@ -361,23 +401,21 @@ export const generateBundle = createServerFn({ method: "POST" })
       .maybeSingle();
     if (!org) throw new Error("Organização não encontrada.");
 
-    const { data: cyc } = await supabase
+    const { data: cyc, error: cycleError } = await supabase
       .from("cycles")
       .select("name, instrument, opens_at, closes_at")
       .eq("id", data.cycleId)
+      .eq("organization_id", orgId)
       .maybeSingle();
+    if (cycleError) throw new Error(cycleError.message);
     if (!cyc) throw new Error("Ciclo não encontrado.");
 
     // Bundles do not include legacy automatic risk decisions. They remain
     // available only for governed action/control material until human review is exported.
     const risks: any[] = [];
-    const [{ data: actions }, { data: ctrlRows }] = await Promise.all([
-      supabase
-        .from("action_items")
-        .select("title, dimension, control_level, status, owner_name, due_date")
-        .eq("organization_id", orgId)
-        .order("created_at", { ascending: false })
-        .limit(120),
+    // Governed GRO actions of THIS cycle only (P2.1). Read errors abort the bundle.
+    const [actions, { data: ctrlRows }] = await Promise.all([
+      loadDocumentActions(supabase, orgId, data.cycleId),
       supabase
         .from("org_controls")
         .select(
@@ -431,7 +469,7 @@ export const generateBundle = createServerFn({ method: "POST" })
         organization: orgInfo,
         cycle: cycleInfo,
         riskRows,
-        actions: actions ?? [],
+        actions,
         controls,
         version,
         generatedBy: userId,

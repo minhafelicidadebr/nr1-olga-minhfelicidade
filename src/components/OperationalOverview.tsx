@@ -12,6 +12,26 @@ import {
   deriveReadinessChecklist,
   nextBestAction,
 } from "@/lib/pilot-runtime-state";
+import {
+  DUE_SOON_DAYS,
+  type AsyncStatus,
+  actionStatusDisplay,
+  daysUntilDate,
+  evidenceAwaitingState,
+  fetchActionIdsWithEvidence,
+  fetchActionWriteCapability,
+  fetchGroActions,
+  groActionQueryKeys,
+  operationalToday,
+  summarizeGroActions,
+} from "@/lib/gro/actions";
+
+/** Maps a React Query result to the shared AsyncStatus (success requires data). */
+function queryStatus(q: { isError: boolean; isSuccess: boolean }): AsyncStatus {
+  if (q.isError) return "error";
+  if (q.isSuccess) return "success";
+  return "loading";
+}
 
 type Props = { mode: "cockpit" | "executive" };
 type Signal = {
@@ -33,20 +53,6 @@ type Review = {
   version: number;
   risk_classification: string | null;
 };
-type Action = {
-  id: string;
-  title: string;
-  status: string;
-  due_date: string;
-  approved_review_id: string;
-};
-type EvidenceRow = { id: string; action_id: string };
-type EffectivenessRow = {
-  id: string;
-  action_id: string;
-  result: string;
-  next_review_date: string | null;
-};
 type Activation = {
   id: string;
   cycle_id: string;
@@ -63,12 +69,7 @@ const statusLabels: Record<string, string> = {
   technical_review: "Revisão técnica",
   approved: "Aprovado por humano",
   superseded: "Substituído",
-  planned: "Planejada",
-  in_progress: "Em implementação",
-  implemented: "Implementada",
-  effectiveness_reviewed: "Eficácia revisada",
-  closed: "Encerrada",
-  blocked: "Bloqueada",
+  // Action statuses use the shared GRO labels (src/lib/gro/actions.ts).
   requested: "Solicitado — aguardando aprovação DPO",
   activated: "Ativado — coleta habilitada",
   revoked: "Revogado",
@@ -111,15 +112,8 @@ export function OperationalOverview({ mode }: Props) {
     },
   });
   const actions = useQuery({
-    queryKey: ["operational-overview-actions"],
-    queryFn: async (): Promise<Action[]> => {
-      const { data, error } = await supabase
-        .from("gro_actions")
-        .select("id,title,status,due_date,approved_review_id")
-        .order("due_date");
-      if (error) throw error;
-      return data ?? [];
-    },
+    queryKey: groActionQueryKeys.overview(),
+    queryFn: () => fetchGroActions(supabase),
   });
   const health = useQuery({
     queryKey: ["operational-health"],
@@ -135,23 +129,19 @@ export function OperationalOverview({ mode }: Props) {
       };
     },
   });
-  const evidence = useQuery({
-    queryKey: ["operational-overview-evidence"],
-    queryFn: async (): Promise<EvidenceRow[]> => {
-      const { data, error } = await supabase.from("gro_action_evidence").select("id,action_id");
-      if (error) throw error;
-      return data ?? [];
-    },
+  // action_write capability (owner/admin/manager). Gates the evidence read so
+  // viewers never issue a query whose RLS-filtered empty result would be
+  // misread as "actions without evidence".
+  const canWrite = useQuery({
+    queryKey: groActionQueryKeys.actionWrite(),
+    queryFn: () => fetchActionWriteCapability(supabase),
   });
-  const effectiveness = useQuery({
-    queryKey: ["operational-overview-effectiveness"],
-    queryFn: async (): Promise<EffectivenessRow[]> => {
-      const { data, error } = await supabase
-        .from("gro_effectiveness_reviews")
-        .select("id,action_id,result,next_review_date");
-      if (error) throw error;
-      return data ?? [];
-    },
+  // Full, paginated set of action ids that have evidence (stable keyset read).
+  // A partial/failed read never becomes a count — see evidenceAwaitingState.
+  const evidence = useQuery({
+    queryKey: groActionQueryKeys.overviewEvidence(),
+    enabled: canWrite.data === true,
+    queryFn: () => fetchActionIdsWithEvidence(supabase),
   });
   const activations = useQuery({
     queryKey: ["operational-overview-activations"],
@@ -178,18 +168,25 @@ export function OperationalOverview({ mode }: Props) {
   const pendingReviews = (reviews.data ?? []).filter(
     (review) => review.status !== "approved" && review.status !== "superseded",
   );
-  const activeActions = (actions.data ?? []).filter(
-    (action) => !["closed"].includes(action.status),
+  const today = operationalToday();
+  const actionRows = actions.data ?? [];
+  const actionSummary = summarizeGroActions(actionRows, today);
+  // "Ações sem evidência" só é confiável com capacidade confirmada E leitura de
+  // evidências concluída com sucesso. Regra compartilhada e testável:
+  const evidenceMetric = evidenceAwaitingState({
+    capability: { status: queryStatus(canWrite), canWrite: canWrite.data },
+    actionsStatus: queryStatus(actions),
+    actions: actionRows,
+    // The evidence query is disabled for non-writers; its status is only
+    // consulted after a writer is confirmed, so "idle while disabled" is fine.
+    evidenceStatus: queryStatus(evidence),
+    actionIdsWithEvidence: evidence.data,
+  });
+  // Periodic re-review requested by the LATEST effectiveness review of each action.
+  const effectivenessDue = actionRows.filter(
+    (a) => a.next_review_date && daysUntilDate(a.next_review_date, today) <= DUE_SOON_DAYS,
   );
-  const actionsAwaitingEvidence = activeActions.filter(
-    (action) =>
-      action.status === "in_progress" &&
-      !(evidence.data ?? []).some((e) => e.action_id === action.id),
-  );
-  const today = new Date();
-  const effectivenessDue = (effectiveness.data ?? []).filter(
-    (e) => e.next_review_date && new Date(e.next_review_date) <= today,
-  );
+  const actionMetric = (value: number) => (actions.error ? "—" : value);
   const latestActivation = latestCycle
     ? activations.data?.find((a) => a.cycle_id === latestCycle.id)
     : undefined;
@@ -203,9 +200,23 @@ export function OperationalOverview({ mode }: Props) {
       to: "/risk-review",
     });
   }
-  if (actionsAwaitingEvidence.length > 0) {
+  if (actions.error) {
     attentionItems.push({
-      label: `${actionsAwaitingEvidence.length} ação(ões) em implementação sem evidência anexada`,
+      label: "Não foi possível consultar as ações governadas — indicadores de ação indisponíveis",
+      to: "/actions",
+    });
+  }
+  if (actionSummary.overdue > 0) {
+    attentionItems.push({
+      label: `${actionSummary.overdue} ação(ões) com prazo vencido (${actionSummary.overdueImplementation} de implementação, ${actionSummary.overdueEffectivenessReview} de revisão de eficácia)`,
+      to: "/actions",
+    });
+  }
+  // Alert only when the count is trustworthy (ready). Loading/restricted/error
+  // never produce an "ação sem evidência" alert.
+  if (evidenceMetric.kind === "ready" && evidenceMetric.count > 0) {
+    attentionItems.push({
+      label: `${evidenceMetric.count} ação(ões) em implementação sem evidência anexada`,
       to: "/actions",
     });
   }
@@ -284,7 +295,7 @@ export function OperationalOverview({ mode }: Props) {
         />
         <Metric
           label="Ações abertas"
-          value={activeActions.length}
+          value={actionMetric(actionSummary.open)}
           hint="evidência e eficácia governadas"
         />
         <Metric
@@ -382,15 +393,47 @@ export function OperationalOverview({ mode }: Props) {
           <Metric label="Revisões aprovadas" value={approved.length} hint="decisão registrada" />
           <Metric
             label="Ações sem evidência"
-            value={actionsAwaitingEvidence.length}
-            hint="em implementação"
+            value={evidenceMetric.kind === "ready" ? evidenceMetric.count : "—"}
+            hint={
+              evidenceMetric.kind === "ready"
+                ? "em implementação"
+                : evidenceMetric.kind === "loading"
+                  ? "verificando…"
+                  : evidenceMetric.kind === "restricted"
+                    ? "indisponível para este perfil"
+                    : "falha ao consultar evidências"
+            }
           />
           <Metric
-            label="Eficácia a revisar"
-            value={effectivenessDue.length}
-            hint="vencida ou a vencer"
+            label="Prazos vencidos"
+            value={actionMetric(actionSummary.overdue)}
+            hint="implementação ou revisão de eficácia"
           />
-          <Metric label="Ações abertas" value={activeActions.length} hint="ciclo PDCA em curso" />
+          <Metric
+            label="Em execução"
+            value={actionMetric(actionSummary.execution)}
+            hint={`planejadas, em implementação ou bloqueadas (${actionSummary.blocked} bloq.)`}
+          />
+          <Metric
+            label="Aguardando eficácia"
+            value={actionMetric(actionSummary.awaitingEffectiveness)}
+            hint="implementadas, sem avaliação registrada"
+          />
+          <Metric
+            label="Eficácia avaliada"
+            value={actionMetric(actionSummary.effectivenessReviewed)}
+            hint="aguardando encerramento ou correção"
+          />
+          <Metric
+            label="Encerradas"
+            value={actionMetric(actionSummary.closed)}
+            hint="PDCA concluído com resultado eficaz"
+          />
+          <Metric
+            label="Reavaliação periódica"
+            value={actionMetric(effectivenessDue.length)}
+            hint={`vencida ou nos próximos ${DUE_SOON_DAYS} dias`}
+          />
         </div>
       </section>
 
@@ -417,15 +460,19 @@ export function OperationalOverview({ mode }: Props) {
         <StatusPanel
           title="Plano de ação e evidência"
           empty="Nenhuma ação criada a partir de uma aprovação humana."
-          items={actions.data ?? []}
+          error={actions.error ? "Não foi possível carregar as ações governadas." : undefined}
+          items={actionRows}
           render={(action) => (
             <div
               key={action.id}
               className="flex items-center justify-between gap-3 border-b border-border py-3 last:border-0"
             >
-              <span className="min-w-0 truncate text-sm">{action.title}</span>
+              <span className="min-w-0 truncate text-sm">
+                {action.title}
+                <span className="ml-2 text-xs text-muted-foreground">{action.dimension_label}</span>
+              </span>
               <span className="shrink-0 text-xs font-semibold text-primary">
-                {statusLabels[action.status] ?? action.status}
+                {actionStatusDisplay(action)}
               </span>
             </div>
           )}
@@ -609,18 +656,25 @@ function SignalRow({ signal }: { signal: Signal }) {
 function StatusPanel<T>({
   title,
   empty,
+  error,
   items,
   render,
 }: {
   title: string;
   empty: string;
+  /** When set, shown instead of the empty message (a failed read is not "no items"). */
+  error?: string;
   items: T[];
   render: (item: T) => React.ReactNode;
 }) {
   return (
     <section className="rounded-2xl border border-border bg-card p-5 shadow-soft">
       <h2 className="font-display text-lg font-semibold">{title}</h2>
-      {items.length ? (
+      {error ? (
+        <p role="alert" className="mt-4 text-sm text-destructive">
+          {error}
+        </p>
+      ) : items.length ? (
         <div className="mt-3">{items.map(render)}</div>
       ) : (
         <p className="mt-4 text-sm text-muted-foreground">{empty}</p>

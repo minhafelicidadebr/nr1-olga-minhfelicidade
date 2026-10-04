@@ -72,10 +72,18 @@ jobs:
       - name: Smoke de concorrência real (rate limit do chat de IA)
         run: node scripts/smoke-ai-rate-limit-concurrency.mjs
 
+      - name: Install dependencies (supabase-js p/ jornada; prettier p/ types-drift)
+        run: npm ci
+
+      # P2.1 — jornada integrada de ações GRO (dados sintéticos, APIs locais):
+      # fluxo governado → superfícies (lista, dashboard, sino, documentos) com
+      # as MESMAS regras de src/lib/gro/actions.ts, isolamento org/ciclo e
+      # todos os estados canônicos.
+      - name: Jornada integrada de ações GRO (P2.1)
+        run: node scripts/smoke-gro-actions-journey.mjs
+
       # P2.0 — types.ts precisa refletir o schema das migrations. Gera a
       # partir do banco LOCAL (nunca remoto) e falha em caso de drift.
-      - name: Install dependencies (prettier para o types-drift)
-        run: npm ci
 
       - name: Types drift (types.ts vs schema das migrations)
         run: npm run types:check

@@ -26,6 +26,15 @@ import { computeMaturity, radarPath, type MaturityAxis } from "@/lib/maturity";
 import { parseErgoLabel, scoreErgonomics } from "@/lib/ergonomics";
 import { instrumentShortLabel } from "@/lib/instruments/display";
 import { getBenchmark, listAuditEvents, verifyAuditChain } from "@/lib/audit.functions";
+import {
+  ACTION_DEADLINE_LABEL,
+  actionDeadline,
+  fetchGroActions,
+  formatIsoDate,
+  groActionQueryKeys,
+  operationalToday,
+  summarizeGroActions,
+} from "@/lib/gro/actions";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardPage,
@@ -38,14 +47,6 @@ type Cycle = {
   status: string;
   opens_at: string | null;
   closes_at: string | null;
-};
-
-type ActionItem = {
-  id: string;
-  title: string;
-  status: string | null;
-  due_date: string | null;
-  dimension: string | null;
 };
 
 function DashboardPage() {
@@ -71,17 +72,10 @@ function DashboardPage() {
     },
   });
 
-  const { data: actions } = useQuery({
-    queryKey: ["action_items", "dashboard"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("action_items")
-        .select("id, title, status, due_date, dimension, owner_name")
-        .order("due_date", { ascending: true, nullsFirst: false })
-        .limit(200);
-      if (error) throw error;
-      return (data ?? []) as (ActionItem & { owner_name: string | null })[];
-    },
+  // Governed GRO actions of the caller's org (RLS-scoped), all cycles.
+  const { data: actions, error: actionsError } = useQuery({
+    queryKey: groActionQueryKeys.dashboard(),
+    queryFn: () => fetchGroActions(supabase),
   });
 
   const { data: invitations } = useQuery({
@@ -164,26 +158,34 @@ function DashboardPage() {
   const activeCycles = cycles?.filter((c) => c.status === "open").length ?? 0;
 
   const now = Date.now();
-  const overdueCount = useMemo(
-    () =>
-      (actions ?? []).filter(
-        (a) => a.due_date && a.status !== "done" && new Date(a.due_date).getTime() < now,
-      ).length,
-    [actions, now],
+  const today = operationalToday();
+  const actionSummary = useMemo(
+    () => (actions ? summarizeGroActions(actions, today) : null),
+    [actions, today],
   );
-  const nextAction = useMemo(
-    () =>
-      (actions ?? [])
-        .filter((a) => a.due_date && a.status !== "done" && new Date(a.due_date).getTime() >= now)
-        .sort((a, b) => new Date(a.due_date!).getTime() - new Date(b.due_date!).getTime())[0],
-    [actions, now],
-  );
+  const overdueCount = actionSummary?.overdue ?? 0;
+  // Next pending dated commitment (implementation or effectiveness review).
+  const nextAction = actionSummary?.next
+    ? {
+        title: actionSummary.next.action.title,
+        due_date: actionSummary.next.deadline.date,
+        kind: actionSummary.next.deadline.kind,
+      }
+    : null;
 
-  // 90-day timeline events: cycle opens/closes + action due dates
+  // 90-day timeline events: cycle opens/closes + pending action deadlines
   const timelineEvents = useMemo(() => {
     const end = now + 90 * 24 * 3600 * 1000;
-    const evs: { date: number; label: string; kind: "open" | "close" | "action"; tone: string }[] =
-      [];
+    const evs: {
+      date: number;
+      label: string;
+      kind: "open" | "close" | "action";
+      tone: string;
+      /** Date-only events carry their own calendar day count and label. */
+      days?: number;
+      dateLabel?: string;
+      kindLabel?: string;
+    }[] = [];
     (cycles ?? []).forEach((c) => {
       if (c.opens_at) {
         const d = new Date(c.opens_at).getTime();
@@ -197,25 +199,28 @@ function DashboardPage() {
       }
     });
     (actions ?? []).forEach((a) => {
-      if (a.due_date && a.status !== "done") {
-        const d = new Date(a.due_date).getTime();
-        if (d >= now && d <= end)
-          evs.push({
-            date: d,
-            label: a.title,
-            kind: "action",
-            tone: "var(--brand-sun)",
-          });
-      }
+      const deadline = actionDeadline(a, today);
+      if (!deadline || deadline.overdue || deadline.daysLeft > 90) return;
+      evs.push({
+        // Sort key only: noon UTC of the deadline day.
+        date: Date.parse(`${deadline.date}T12:00:00Z`),
+        label: a.title,
+        kind: "action",
+        tone: "var(--brand-sun)",
+        days: deadline.daysLeft,
+        dateLabel: formatIsoDate(deadline.date, "short"),
+        kindLabel: ACTION_DEADLINE_LABEL[deadline.kind],
+      });
     });
     return evs.sort((x, y) => x.date - y.date).slice(0, 12);
-  }, [cycles, actions, now]);
+  }, [cycles, actions, now, today]);
 
   const closedCycles = cycles?.filter((c) => c.status === "closed").length ?? 0;
   const invitationsTotal = invitations?.length ?? 0;
   const invitationsUses = invitations?.reduce((s, i) => s + (i.uses ?? 0), 0) ?? 0;
-  const actionsDone = (actions ?? []).filter((a) => a.status === "done").length;
-  const actionsWithOwner = (actions ?? []).filter((a) => a.owner_name?.trim()).length;
+  // "Done" for maturity = PDCA concluded (closed), not merely implemented.
+  const actionsDone = actionSummary?.closed ?? 0;
+  const actionsWithOwner = (actions ?? []).filter((a) => a.owner_name.trim()).length;
 
   const maturity = useMemo(
     () =>
@@ -303,9 +308,9 @@ function DashboardPage() {
           </p>
           <div className="mt-3 flex items-start gap-3">
             <span
-              className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${overdueCount > 0 ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success"}`}
+              className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${actionsError || overdueCount > 0 ? "bg-destructive/10 text-destructive" : "bg-success/10 text-success"}`}
             >
-              {overdueCount > 0 ? (
+              {actionsError || overdueCount > 0 ? (
                 <AlertTriangle className="h-5 w-5" />
               ) : (
                 <CheckCircle2 className="h-5 w-5" />
@@ -313,33 +318,41 @@ function DashboardPage() {
             </span>
             <div>
               <h2 className="font-display text-xl font-semibold text-foreground">
-                {overdueCount > 0
-                  ? `${overdueCount} ${overdueCount === 1 ? "ação exige" : "ações exigem"} atenção`
-                  : nextAction
-                    ? "Operação no prazo"
-                    : "Estrutura pronta para avançar"}
+                {actionsError
+                  ? "Plano de ação indisponível"
+                  : overdueCount > 0
+                    ? `${overdueCount} ${overdueCount === 1 ? "ação exige" : "ações exigem"} atenção`
+                    : nextAction
+                      ? "Operação no prazo"
+                      : "Estrutura pronta para avançar"}
               </h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                {overdueCount > 0
-                  ? "Revise responsáveis e prazos para recuperar o SLA do plano de ação."
-                  : nextAction?.due_date
-                    ? `Próximo compromisso: ${truncate(nextAction.title, 56)}, em ${formatShortDate(nextAction.due_date)}.`
-                    : "Inicie um ciclo COPSOQ ou registre o próximo compromisso operacional."}
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground" role="status">
+                {actionsError
+                  ? "Não foi possível consultar as ações governadas. Os prazos não foram verificados."
+                  : overdueCount > 0
+                    ? "Revise responsáveis e prazos para recuperar o SLA do plano de ação."
+                    : nextAction
+                      ? `Próximo compromisso: ${truncate(nextAction.title, 56)} (${ACTION_DEADLINE_LABEL[nextAction.kind].toLowerCase()}), em ${formatIsoDate(nextAction.due_date, "short")}.`
+                      : "Inicie um ciclo COPSOQ ou registre o próximo compromisso operacional."}
               </p>
             </div>
           </div>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <Link
-              to={overdueCount > 0 || nextAction ? "/actions" : "/cycles"}
+              to={actionsError || overdueCount > 0 || nextAction ? "/actions" : "/cycles"}
               className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90 focus-ring"
             >
-              {overdueCount > 0 || nextAction ? "Resolver agora" : "Iniciar próximo passo"}
+              {actionsError
+                ? "Abrir plano de ação"
+                : overdueCount > 0 || nextAction
+                  ? "Resolver agora"
+                  : "Iniciar próximo passo"}
               <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
-            {nextAction?.due_date && (
+            {nextAction && !actionsError && (
               <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                 <CalendarClock className="h-3.5 w-3.5" />
-                Prazo {formatShortDate(nextAction.due_date)}
+                Prazo {formatIsoDate(nextAction.due_date, "short")}
               </span>
             )}
           </div>
@@ -401,15 +414,27 @@ function DashboardPage() {
         />
         <ExecutiveMetricCard
           label="Ações atrasadas"
-          value={overdueCount}
-          hint={overdueCount === 0 ? "tudo no prazo" : "requer atenção"}
-          icon={overdueCount > 0 ? AlertTriangle : CheckCircle2}
-          progress={
-            actions?.length
-              ? Math.round(((actions.length - overdueCount) / actions.length) * 100)
-              : 100
+          value={actionsError ? "—" : overdueCount}
+          hint={
+            actionsError
+              ? "falha ao consultar ações"
+              : !actionSummary
+                ? "carregando…"
+                : actionSummary.total === 0
+                  ? "nenhuma ação governada"
+                  : overdueCount === 0
+                    ? "tudo no prazo"
+                    : `${actionSummary.overdueImplementation} implementação · ${actionSummary.overdueEffectivenessReview} eficácia`
           }
-          critical={overdueCount > 0}
+          icon={actionsError || overdueCount > 0 ? AlertTriangle : CheckCircle2}
+          progress={
+            actionSummary?.total
+              ? Math.round(((actionSummary.total - overdueCount) / actionSummary.total) * 100)
+              : actionsError
+                ? 0
+                : 100
+          }
+          critical={!!actionsError || overdueCount > 0}
           to="/actions"
         />
       </section>
@@ -440,7 +465,7 @@ function DashboardPage() {
           ) : (
             <ol className="relative space-y-3 border-l-2 border-border pl-5">
               {timelineEvents.map((e, i) => {
-                const days = Math.max(0, Math.round((e.date - now) / (24 * 3600 * 1000)));
+                const days = e.days ?? Math.max(0, Math.round((e.date - now) / (24 * 3600 * 1000)));
                 return (
                   <li
                     key={i}
@@ -460,12 +485,12 @@ function DashboardPage() {
                             ? "Abertura"
                             : e.kind === "close"
                               ? "Fechamento"
-                              : "Ação"}
+                              : (e.kindLabel ?? "Ação")}
                         </p>
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="text-xs font-semibold text-foreground">
-                          {formatShortDate(new Date(e.date).toISOString())}
+                          {e.dateLabel ?? formatShortDate(new Date(e.date).toISOString())}
                         </p>
                         <p className="text-[11px] text-muted-foreground">
                           {days === 0 ? "hoje" : `em ${days}d`}
@@ -766,7 +791,7 @@ function MaturityRadarCard({
     levelLabel: string;
     axes: MaturityAxis[];
   };
-  nextAction?: { title: string; due_date: string | null } | null;
+  nextAction?: { title: string; due_date: string } | null;
 }) {
   const size = 220;
   const cx = size / 2;
@@ -796,13 +821,13 @@ function MaturityRadarCard({
               Foco: {weakestAxis.label} · {weakestAxis.score}%
             </span>
           )}
-          {nextAction?.due_date && (
+          {nextAction && (
             <Link
               to="/actions"
               className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-primary/40 hover:bg-surface-1"
             >
               <CalendarClock className="h-3.5 w-3.5 text-primary" aria-hidden />
-              Próxima ação: {formatShortDate(nextAction.due_date)} ·{" "}
+              Próxima ação: {formatIsoDate(nextAction.due_date, "short")} ·{" "}
               {truncate(nextAction.title, 28)}
             </Link>
           )}
