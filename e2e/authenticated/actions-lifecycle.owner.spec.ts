@@ -76,11 +76,15 @@ test.describe("owner — governed action lifecycle", () => {
     await c.getByTestId("transition-implemented").click();
     await expect(c).toHaveAttribute("data-action-status", "implemented");
 
-    // Record an INEFFECTIVE effectiveness review → effectiveness_reviewed.
+    // Record an INEFFECTIVE effectiveness review. Recording only inserts the
+    // review (status stays implemented); the transition to effectiveness_reviewed
+    // is a separate governed step.
     await c.getByTestId("effectiveness-evidence").selectOption({ index: 1 });
     await c.getByTestId("effectiveness-result").selectOption("ineffective");
     await c.getByLabel("Resultado observado").fill("Critério não atingido");
     await c.getByTestId("effectiveness-submit").click();
+    await expect(c.getByTestId("transition-effectiveness_reviewed")).toBeVisible();
+    await c.getByTestId("transition-effectiveness_reviewed").click();
     await expect(c).toHaveAttribute("data-action-status", "effectiveness_reviewed");
     await expect(c.getByTestId("action-status")).toContainText("Ineficaz");
 
@@ -105,6 +109,8 @@ test.describe("owner — governed action lifecycle", () => {
     await c.getByTestId("effectiveness-result").selectOption("effective");
     await c.getByLabel("Resultado observado").fill("Critério atingido");
     await c.getByTestId("effectiveness-submit").click();
+    await expect(c.getByTestId("transition-effectiveness_reviewed")).toBeVisible();
+    await c.getByTestId("transition-effectiveness_reviewed").click();
     await expect(c).toHaveAttribute("data-action-status", "effectiveness_reviewed");
     await c.getByTestId("transition-closed").click();
     await expect(c).toHaveAttribute("data-action-status", "closed");

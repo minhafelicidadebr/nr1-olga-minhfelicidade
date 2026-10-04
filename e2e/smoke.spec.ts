@@ -11,7 +11,9 @@ test.describe("Smoke tests — landing page", () => {
 
   test("título principal está visível", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: /inteligência viva/i })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /o risco psicossocial já está no seu balanço/i }),
+    ).toBeVisible();
   });
 
   test("link para /terms funciona", async ({ page }) => {
@@ -34,12 +36,7 @@ test.describe("Smoke tests — landing page", () => {
 
   test("página de login carrega", async ({ page }) => {
     await page.goto("/login");
-    await expect(
-      page
-        .getByRole("heading", { name: /entrar/i })
-        .or(page.getByText(/login/i))
-        .first(),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: /acessar plataforma/i })).toBeVisible();
   });
 });
 
