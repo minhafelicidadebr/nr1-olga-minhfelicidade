@@ -48,14 +48,32 @@ async function saveSignedInState(baseURL: string, email: string, file: string) {
         authErrors.push(`token ${res.status()} ${res.url()}`);
       }
     });
-    await page.goto("/login");
+    await page.goto("/login", { waitUntil: "networkidle" });
     await page.getByLabel("E-mail corporativo").fill(email);
     await page.getByLabel("Senha").fill(PASSWORD);
-    // The submit button (type=submit) — not the signin/signup mode toggle.
-    await page.locator('form button[type="submit"]').click();
     try {
-      // Real auth → app navigates to /dashboard. Wait for an authenticated marker.
-      await page.waitForURL("**/dashboard", { timeout: 30_000 });
+      // SSR: the React island must hydrate before the submit handler
+      // (preventDefault + signInWithPassword) is attached — otherwise the click
+      // triggers a native GET to /login? and no auth request is made. Submit
+      // and, if we are still on /login after a short grace, re-submit until the
+      // client handler takes over (bounded retries).
+      const submit = page.locator('form button[type="submit"]');
+      await submit.waitFor({ state: "visible" });
+      for (let attempt = 1; attempt <= 5; attempt += 1) {
+        await submit.click();
+        const navigated = await page
+          .waitForURL("**/dashboard", { timeout: 8_000 })
+          .then(() => true)
+          .catch(() => false);
+        if (navigated) break;
+        if (attempt === 5) {
+          // Last attempt waits the full budget before failing with diagnostics.
+          await page.waitForURL("**/dashboard", { timeout: 15_000 });
+        }
+        // Re-fill in case a native GET submit reset the fields, then retry.
+        await page.getByLabel("E-mail corporativo").fill(email);
+        await page.getByLabel("Senha").fill(PASSWORD);
+      }
       await page.getByRole("heading", { name: /status nr-1 hoje/i }).waitFor({ timeout: 30_000 });
     } catch (err) {
       // Surface the real reason instead of a bare timeout.
