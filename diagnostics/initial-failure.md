@@ -1,6 +1,6 @@
 # Preserved initial E2E finding
 
-The first corrected owner lifecycle diagnosis used `--retries=0` and failed before `page.reload()` at the effectiveness transition. The action remained `implemented` while the test expected `effectiveness_reviewed`; later two executions passed. The finding was fixed by preserving deterministic fixture/setup behavior and the final three runs passed.
+The first corrected owner lifecycle diagnosis used `--retries=0` and failed before `page.reload()` at the effectiveness transition. The action remained `implemented` while the test expected `effectiveness_reviewed`; later two executions passed. The finding was fixed by preserving deterministic fixture/setup behavior and the final three runs passed. The structured record is retained in [`initial-failure.json`](./initial-failure.json), including the original artifact paths and their retention status.
 
 Original artifact paths emitted by Playwright before the default report directory was reused:
 
