@@ -41,8 +41,12 @@ async function checkOne(
   windowSeconds: number,
 ): Promise<void> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  type RateLimitRow = { allowed: boolean; retry_after_seconds: number };
   const call = () =>
-    supabaseAdmin.rpc("check_and_increment_ai_rate_limit", {
+    (supabaseAdmin as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{
+      data: RateLimitRow[] | null;
+      error: { message: string } | null;
+    }> }).rpc("check_and_increment_ai_rate_limit", {
       _scope: scope,
       _key: key,
       _limit: limit,

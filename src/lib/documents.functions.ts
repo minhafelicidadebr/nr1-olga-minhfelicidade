@@ -133,7 +133,7 @@ export const generateDocument = createServerFn({ method: "POST" })
       "next_document_version",
       rpcArgsWithNulls("next_document_version", ["_cycle"], {
         _org: orgId,
-        _kind: data.kind,
+        _kind: data.kind as never,
         _cycle: data.cycleId ?? null,
       }),
     );
@@ -193,7 +193,7 @@ export const generateDocument = createServerFn({ method: "POST" })
       .insert({
         organization_id: orgId,
         cycle_id: data.cycleId ?? null,
-        kind: data.kind,
+        kind: data.kind as never,
         version,
         title,
         storage_path: path,
