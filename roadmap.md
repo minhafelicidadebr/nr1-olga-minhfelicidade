@@ -8,3 +8,5 @@
 - [ ] Ampliar a Sra. EstratégIA como hub com abas, tags inteligentes e conteúdo visual
 - [ ] Aplicar cinco melhorias de experiência no dashboard executivo
 - [ ] Validar chat e dashboard em desktop e celular
+- [x] Redesenhar `/services` com narrativa de decisão, ciência da aprendizagem e recursos visuais instrucionais
+- [x] Validar `/services` em desktop e celular
