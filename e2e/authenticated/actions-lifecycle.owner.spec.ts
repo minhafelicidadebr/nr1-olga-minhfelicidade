@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -15,7 +15,7 @@ test.beforeAll(() => {
 // creation, every transition, evidence, effectiveness, the corrective loop,
 // closing, persistence after reload, and propagation to dashboard + cockpit.
 
-const uniqueTitle = `E2E Owner Ação ${Date.now()}`;
+const uniqueTitle = `E2E Owner Ação ${Date.now()}-${process.pid}`;
 
 async function openActions(page: Page) {
   await page.goto("/actions");
@@ -42,10 +42,79 @@ function futureDate(days: number) {
   return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 }
 
+type ReloadDiagnostics = {
+  console: string[];
+  pageErrors: string[];
+  failedRequests: string[];
+  responses: string[];
+};
+
+function collectReloadDiagnostics(page: Page): ReloadDiagnostics {
+  const diagnostics: ReloadDiagnostics = {
+    console: [],
+    pageErrors: [],
+    failedRequests: [],
+    responses: [],
+  };
+  page.on("console", (message) => {
+    if (message.type() === "error" || message.type() === "warning") {
+      diagnostics.console.push(`${message.type()}: ${message.text()}`);
+    }
+  });
+  page.on("pageerror", (error) => diagnostics.pageErrors.push(error.message));
+  page.on("requestfailed", (request) =>
+    diagnostics.failedRequests.push(
+      `${request.method()} ${request.url()} :: ${request.failure()?.errorText ?? "unknown"}`,
+    ),
+  );
+  page.on("response", (response) => {
+    if (!response.ok() || /\/rest\/v1\/|\/auth\/v1\//.test(response.url())) {
+      diagnostics.responses.push(
+        `${response.status()} ${response.request().method()} ${response.url()}`,
+      );
+    }
+  });
+  return diagnostics;
+}
+
+async function attachReloadDiagnostics(
+  page: Page,
+  testInfo: TestInfo,
+  diagnostics: ReloadDiagnostics,
+  outcome: "pass" | "failure",
+  error?: unknown,
+) {
+  const screenshotPath = testInfo.outputPath(`owner-reload-${outcome}.png`);
+  const screenshot = await page
+    .screenshot({ path: screenshotPath, fullPage: true })
+    .catch(() => null);
+  if (screenshot) {
+    await testInfo.attach(`owner-reload-${outcome}`, {
+      path: screenshotPath,
+      contentType: "image/png",
+    });
+  }
+  await testInfo.attach("owner-reload-diagnostics", {
+    body: JSON.stringify(
+      {
+        outcome,
+        url: page.url(),
+        title: uniqueTitle,
+        error: error instanceof Error ? (error.stack ?? error.message) : (error ?? null),
+        ...diagnostics,
+      },
+      null,
+      2,
+    ),
+    contentType: "application/json",
+  });
+}
+
 test.describe("owner — governed action lifecycle", () => {
   test("creates, transitions, evidences, reviews, corrects, closes; persists and propagates", async ({
     page,
-  }) => {
+  }, testInfo) => {
+    const reloadDiagnostics = collectReloadDiagnostics(page);
     // The create form is available to a confirmed writer.
     await openActions(page);
     await expect(page.getByTestId("new-action-section")).toHaveAttribute(
@@ -57,7 +126,9 @@ test.describe("owner — governed action lifecycle", () => {
     // Confirm the governed fixture is present before exercising a separate lifecycle.
     const known = card(page, fixtures.auroraActionTitle);
     await expect(known).toHaveCount(1);
-    await expect(known.getByText(fixtures.auroraEvidenceReference)).toBeVisible();
+    await expect(
+      known.getByTestId("evidence-list").getByText(fixtures.auroraEvidenceReference),
+    ).toBeVisible();
 
     // Create.
     await fillRequired(page);
@@ -130,9 +201,21 @@ test.describe("owner — governed action lifecycle", () => {
     await c.getByTestId("transition-closed").click();
     await expect(c).toHaveAttribute("data-action-status", "closed");
 
-    // Persistence after reload: still closed.
-    await page.reload();
-    await expect(card(page, uniqueTitle)).toHaveAttribute("data-action-status", "closed");
+    // Persistence after reload: still closed. Keep a per-run diagnostic record
+    // even when this assertion passes; failed runs retain Playwright's trace,
+    // screenshot and video in the run-specific output directory.
+    try {
+      const reloadResponse = await page.reload({ waitUntil: "domcontentloaded" });
+      reloadDiagnostics.responses.push(
+        `reload ${reloadResponse?.status() ?? "no-response"} ${page.url()}`,
+      );
+      await expect(page.getByRole("heading", { name: /plano de ação governado/i })).toBeVisible();
+      await expect(card(page, uniqueTitle)).toHaveAttribute("data-action-status", "closed");
+      await attachReloadDiagnostics(page, testInfo, reloadDiagnostics, "pass");
+    } catch (error) {
+      await attachReloadDiagnostics(page, testInfo, reloadDiagnostics, "failure", error);
+      throw error;
+    }
 
     // Propagation: cockpit lists the action under its canonical label.
     await page.goto("/cockpit");

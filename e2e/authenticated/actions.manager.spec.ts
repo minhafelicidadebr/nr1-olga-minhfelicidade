@@ -38,7 +38,9 @@ test.describe("manager — writer capability", () => {
     const secondAuroraAction = card(page, fixtures.auroraSecondActionTitle);
     await expect(knownAction).toHaveCount(1);
     await expect(knownAction.getByTestId("action-status")).toContainText(/implementada/i);
-    await expect(knownAction.getByText(fixtures.auroraEvidenceReference)).toBeVisible();
+    await expect(
+      knownAction.getByTestId("evidence-list").getByText(fixtures.auroraEvidenceReference),
+    ).toBeVisible();
     await expect(secondAuroraAction).toHaveCount(1);
     await expect(secondAuroraAction.getByTestId("action-status")).toContainText(/planejada/i);
 

@@ -11,17 +11,26 @@ import { chromium, type FullConfig } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import {
+  addEffectiveness,
   addEvidence,
   assertLocal,
   AURORA_ACTION_TITLE,
   AURORA_EVIDENCE_REFERENCE,
+  AURORA_EFFECTIVENESS_ACTION_TITLE,
+  AURORA_EFFECTIVENESS_EVIDENCE_REFERENCE,
+  AURORA_NOTICE_ACTION_TITLE,
+  AURORA_NOTICE_EVIDENCE_REFERENCE,
   AURORA_SECOND_ACTION_TITLE,
   buildGovernedApproval,
   createAction,
   CYCLE_AURORA,
+  CYCLE_AURORA_NAME,
   CYCLE_AURORA_SECOND,
+  CYCLE_AURORA_SECOND_NAME,
   CYCLE_HORIZONTE,
+  CYCLE_HORIZONTE_NAME,
   HORIZONTE_ACTION_TITLE,
+  HORIZONTE_ORGANIZATION_NAME,
   loginApi,
   ORG_AURORA,
   ORG_HORIZONTE,
@@ -39,12 +48,20 @@ export const STORAGE = {
 
 export const FIXTURE_IDS = {
   cycleAurora: CYCLE_AURORA,
+  cycleAuroraName: CYCLE_AURORA_NAME,
   cycleAuroraSecond: CYCLE_AURORA_SECOND,
+  cycleAuroraSecondName: CYCLE_AURORA_SECOND_NAME,
   cycleHorizonte: CYCLE_HORIZONTE,
+  cycleHorizonteName: CYCLE_HORIZONTE_NAME,
   auroraActionTitle: AURORA_ACTION_TITLE,
   auroraSecondActionTitle: AURORA_SECOND_ACTION_TITLE,
   auroraEvidenceReference: AURORA_EVIDENCE_REFERENCE,
+  auroraNoticeActionTitle: AURORA_NOTICE_ACTION_TITLE,
+  auroraNoticeEvidenceReference: AURORA_NOTICE_EVIDENCE_REFERENCE,
+  auroraEffectivenessActionTitle: AURORA_EFFECTIVENESS_ACTION_TITLE,
+  auroraEffectivenessEvidenceReference: AURORA_EFFECTIVENESS_EVIDENCE_REFERENCE,
   horizonteActionTitle: HORIZONTE_ACTION_TITLE,
+  horizonteOrganizationName: HORIZONTE_ORGANIZATION_NAME,
 };
 
 async function saveSignedInState(baseURL: string, email: string, file: string) {
@@ -135,6 +152,42 @@ export default async function globalSetup(config: FullConfig) {
     AURORA_SECOND_ACTION_TITLE,
   );
 
+  // A known overdue action keeps an evidence row while it is in implementation.
+  // The browser lifecycle transitions it to implemented and proves every surface
+  // drops the stale overdue notice through the shared query invalidation.
+  const auroraNoticeActionId = await createAction(ownerA, reviewA, AURORA_NOTICE_ACTION_TITLE, {
+    dueDays: -3,
+    reviewDays: 30,
+  });
+  await transitionAction(ownerA, auroraNoticeActionId, "in_progress");
+  const auroraNoticeEvidenceId = await addEvidence(
+    ownerA,
+    auroraNoticeActionId,
+    AURORA_NOTICE_EVIDENCE_REFERENCE,
+  );
+
+  // A second first-cycle action exercises the effectiveness-reviewed state and
+  // keeps a known evidence reference available to owner/manager reads.
+  const auroraEffectivenessActionId = await createAction(
+    ownerA,
+    reviewA,
+    AURORA_EFFECTIVENESS_ACTION_TITLE,
+  );
+  await transitionAction(ownerA, auroraEffectivenessActionId, "in_progress");
+  const auroraEffectivenessEvidenceId = await addEvidence(
+    ownerA,
+    auroraEffectivenessActionId,
+    AURORA_EFFECTIVENESS_EVIDENCE_REFERENCE,
+  );
+  await transitionAction(ownerA, auroraEffectivenessActionId, "implemented");
+  await addEffectiveness(
+    ownerA,
+    auroraEffectivenessActionId,
+    auroraEffectivenessEvidenceId,
+    "effective",
+  );
+  await transitionAction(ownerA, auroraEffectivenessActionId, "effectiveness_reviewed");
+
   const ownerB = await loginApi(USERS.ownerB);
   const reviewB = await buildGovernedApproval(ownerB, ORG_HORIZONTE, CYCLE_HORIZONTE, "horizonte");
   // Horizonte gets one action so org-A users can prove they never see it.
@@ -149,7 +202,16 @@ export default async function globalSetup(config: FullConfig) {
   writeFileSync(
     resolve("e2e/.auth/fixtures.json"),
     JSON.stringify(
-      { ...FIXTURE_IDS, auroraActionId, auroraSecondActionId, horizonteActionId },
+      {
+        ...FIXTURE_IDS,
+        auroraActionId,
+        auroraSecondActionId,
+        auroraNoticeActionId,
+        auroraNoticeEvidenceId,
+        auroraEffectivenessActionId,
+        auroraEffectivenessEvidenceId,
+        horizonteActionId,
+      },
       null,
       2,
     ),

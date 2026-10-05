@@ -89,14 +89,16 @@ test.describe("owner — capability not confirmed", () => {
     );
     await expect(knownAction).toHaveCount(1);
 
-    // Mounting the shared capability query again triggers a refetch while the
-    // previous true value remains cached; the failed probe must fail closed.
-    await page.goto("/cockpit");
+    // Preserve the first confirmed writer result, then navigate within the
+    // same React Query client so the second probe fails with true still cached.
+    await page.getByRole("link", { name: /cockpit operacional/i }).click();
+    await expect(page.getByRole("heading", { name: /cockpit operacional/i })).toBeVisible();
     await expect(page.getByTestId("metric-awaiting-evidence")).toHaveAttribute(
       "data-state",
-      "ready",
+      "error",
     );
-    await page.goto("/actions");
+    await page.getByRole("link", { name: /plano de ação/i }).click();
+    await expect(page.getByRole("heading", { name: /plano de ação governado/i })).toBeVisible();
     await expect(page.getByTestId("new-action-section")).toHaveAttribute(
       "data-create-capability",
       "error",

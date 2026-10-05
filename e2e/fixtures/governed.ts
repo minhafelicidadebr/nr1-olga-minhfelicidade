@@ -30,10 +30,18 @@ const PRIVACY_VERSION = "copsoq2-br-short-privacy-v1";
 export const CYCLE_AURORA = "00000000-0000-4000-8000-00000e2e0a01";
 export const CYCLE_AURORA_SECOND = "00000000-0000-4000-8000-00000e2e0a02";
 export const CYCLE_HORIZONTE = "00000000-0000-4000-8000-00000e2e0b01";
+export const CYCLE_AURORA_NAME = "E2E aurora";
+export const CYCLE_AURORA_SECOND_NAME = "E2E aurora-second";
+export const CYCLE_HORIZONTE_NAME = "E2E horizonte";
 export const AURORA_ACTION_TITLE = "E2E Aurora ação com evidência";
 export const AURORA_SECOND_ACTION_TITLE = "E2E Aurora segunda ação";
 export const AURORA_EVIDENCE_REFERENCE = "evidence://e2e/aurora-known";
+export const AURORA_NOTICE_ACTION_TITLE = "E2E Aurora ação para atualização";
+export const AURORA_NOTICE_EVIDENCE_REFERENCE = "evidence://e2e/aurora-notice";
+export const AURORA_EFFECTIVENESS_ACTION_TITLE = "E2E Aurora ação avaliada";
+export const AURORA_EFFECTIVENESS_EVIDENCE_REFERENCE = "evidence://e2e/aurora-effectiveness";
 export const HORIZONTE_ACTION_TITLE = "E2E Horizonte isolada";
+export const HORIZONTE_ORGANIZATION_NAME = "Horizonte Saúde Integrada (demonstração sintética)";
 
 const ITEM_IDS = [
   "1A",
@@ -286,11 +294,14 @@ export async function createAction(
   owner: SessionUser,
   approvedReviewId: string,
   title: string,
+  dates: { dueDays?: number; reviewDays?: number } = {},
 ): Promise<string> {
   const existing = await findAction(owner, approvedReviewId, title);
   if (existing) return existing.id;
 
   const plus = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10);
+  const dueDate = plus(dates.dueDays ?? 10);
+  const reviewDate = plus(dates.reviewDays ?? 30);
   const r = await rpc(
     "create_gro_action",
     {
@@ -299,10 +310,10 @@ export async function createAction(
       _description: "E2E",
       _control_hierarchy: "administrative",
       _owner_name: "Responsável E2E",
-      _due_date: plus(10),
+      _due_date: dueDate,
       _resources: "Equipe E2E",
       _effectiveness_criterion: "Critério E2E",
-      _review_date: plus(30),
+      _review_date: reviewDate,
     },
     owner.token,
   );
@@ -315,7 +326,7 @@ export async function createAction(
 export async function transitionAction(
   owner: SessionUser,
   actionId: string,
-  toStatus: "in_progress" | "implemented",
+  toStatus: "in_progress" | "implemented" | "effectiveness_reviewed",
 ): Promise<void> {
   const r = await http(`/rest/v1/gro_action_overview?id=eq.${actionId}&select=id,status,version`, {
     token: owner.token,
@@ -323,10 +334,28 @@ export async function transitionAction(
   if (r.status !== 200) throw new Error(`read action state: ${r.status} ${JSON.stringify(r.data)}`);
   const current = (r.data as ActionState[])[0];
   if (!current) throw new Error(`action ${actionId} not found`);
-  if (current.status === toStatus) return;
-  const allowed: Record<string, "in_progress" | "implemented" | undefined> = {
+  const rank: Record<string, number> = {
+    planned: 0,
+    in_progress: 1,
+    blocked: 1,
+    implemented: 2,
+    effectiveness_reviewed: 3,
+    closed: 4,
+  };
+  // The fixture setup is intentionally idempotent. A previously completed
+  // step is already good enough; never attempt a backwards transition.
+  if (
+    current.status === toStatus ||
+    (current.status !== "blocked" && (rank[current.status] ?? -1) >= (rank[toStatus] ?? -1))
+  )
+    return;
+  const allowed: Record<
+    string,
+    "in_progress" | "implemented" | "effectiveness_reviewed" | undefined
+  > = {
     planned: "in_progress",
     in_progress: "implemented",
+    implemented: "effectiveness_reviewed",
   };
   if (allowed[current.status] !== toStatus) {
     throw new Error(`cannot transition ${actionId} from ${current.status} to ${toStatus}`);
@@ -374,6 +403,40 @@ export async function addEvidence(
   );
   if (r.status !== 200 || typeof r.data !== "string") {
     throw new Error(`add_gro_action_evidence: ${r.status} ${JSON.stringify(r.data)}`);
+  }
+  return r.data;
+}
+
+/** Records a deterministic effectiveness review once for a fixture action. */
+export async function addEffectiveness(
+  owner: SessionUser,
+  actionId: string,
+  evidenceId: string,
+  result: "effective" | "ineffective",
+): Promise<string> {
+  const existing = await http(
+    `/rest/v1/gro_effectiveness_reviews?action_id=eq.${actionId}&result=eq.${result}&select=id&order=version.desc&limit=1`,
+    { token: owner.token },
+  );
+  if (existing.status !== 200) {
+    throw new Error(`find effectiveness: ${existing.status} ${JSON.stringify(existing.data)}`);
+  }
+  const rows = existing.data as { id: string }[];
+  if (rows[0]) return rows[0].id;
+  const r = await rpc(
+    "review_gro_action_effectiveness",
+    {
+      _action_id: actionId,
+      _evidence_id: evidenceId,
+      _result: result,
+      _criterion_result: result === "effective" ? "Critério atingido" : "Critério em correção",
+      _reviewer_role: "sst",
+      _next_review_date: null,
+    },
+    owner.token,
+  );
+  if (r.status !== 200 || typeof r.data !== "string") {
+    throw new Error(`review_gro_action_effectiveness: ${r.status} ${JSON.stringify(r.data)}`);
   }
   return r.data;
 }

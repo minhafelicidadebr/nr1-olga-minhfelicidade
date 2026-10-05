@@ -6,6 +6,9 @@ let fixtures: {
   auroraActionTitle: string;
   auroraSecondActionTitle: string;
   auroraEvidenceReference: string;
+  auroraNoticeActionTitle: string;
+  auroraEffectivenessActionTitle: string;
+  horizonteActionTitle: string;
 };
 
 test.beforeAll(() => {
@@ -42,11 +45,20 @@ test.describe("viewer (role) — read-only on the action surface", () => {
     const secondAuroraAction = page.locator(
       `[data-testid="action-card"][data-action-title="${fixtures.auroraSecondActionTitle}"]`,
     );
+    const overdueAuroraAction = page.locator(
+      `[data-testid="action-card"][data-action-title="${fixtures.auroraNoticeActionTitle}"]`,
+    );
+    const reviewedAuroraAction = page.locator(
+      `[data-testid="action-card"][data-action-title="${fixtures.auroraEffectivenessActionTitle}"]`,
+    );
     await expect(knownAction).toHaveCount(1);
     await expect(knownAction.getByTestId("action-status")).toContainText(/implementada/i);
     await expect(knownAction).toContainText("Prazo de implementação");
     await expect(secondAuroraAction).toHaveCount(1);
     await expect(secondAuroraAction.getByTestId("action-status")).toContainText(/planejada/i);
+    await expect(overdueAuroraAction).toHaveCount(1);
+    await expect(reviewedAuroraAction).toHaveCount(1);
+    await expect(page.getByText(fixtures.horizonteActionTitle)).toHaveCount(0);
 
     // Confirmed denial (viewer), NOT "não verificada".
     await expect(page.getByTestId("new-action-section")).toHaveAttribute(

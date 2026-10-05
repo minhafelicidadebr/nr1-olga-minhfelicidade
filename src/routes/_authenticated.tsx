@@ -311,7 +311,7 @@ function Sidebar({
 }) {
   const isPlatformAdmin = useIsPlatformAdmin();
   return (
-    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-card/80 px-4 py-6 backdrop-blur lg:flex">
+    <aside className="relative z-10 sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-card/80 px-4 py-6 backdrop-blur lg:flex">
       <Link to="/dashboard" className="flex items-center gap-2 px-2">
         <img src={logoMark} alt="" className="h-9 w-9" />
         <div className="leading-tight">
