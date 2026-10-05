@@ -63,17 +63,17 @@ export const registerMethodologicalRationale = createServerFn({ method: "POST" }
     const { data: documentId, error } = await source.rpc(
       "register_methodological_rationale",
       // _organization_id NULL = platform-level rationale (per-type CHECK in SQL).
-      rpcArgsWithNulls("register_methodological_rationale", ["_organization_id"], {
+      {
         _instrument_version_id: data.instrumentVersionId,
         _organization_id: null,
         _version: data.version,
         _reference: data.reference,
         _expected_release_hash: data.expectedReleaseHash,
         _confirm: data.confirm,
-      }),
+      },
     );
     if (error) throw new Error(error.message);
-    return { governanceDocumentId: documentId };
+    return { governanceDocumentId: documentId as string | null };
   });
 
 export const listLicenseDecisionHistory = createServerFn({ method: "GET" })
