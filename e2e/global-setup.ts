@@ -11,15 +11,22 @@ import { chromium, type FullConfig } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import {
+  addEvidence,
   assertLocal,
+  AURORA_ACTION_TITLE,
+  AURORA_EVIDENCE_REFERENCE,
+  AURORA_SECOND_ACTION_TITLE,
   buildGovernedApproval,
   createAction,
   CYCLE_AURORA,
+  CYCLE_AURORA_SECOND,
   CYCLE_HORIZONTE,
+  HORIZONTE_ACTION_TITLE,
   loginApi,
   ORG_AURORA,
   ORG_HORIZONTE,
   PASSWORD,
+  transitionAction,
   USERS,
 } from "./fixtures/governed";
 
@@ -32,8 +39,12 @@ export const STORAGE = {
 
 export const FIXTURE_IDS = {
   cycleAurora: CYCLE_AURORA,
+  cycleAuroraSecond: CYCLE_AURORA_SECOND,
   cycleHorizonte: CYCLE_HORIZONTE,
-  horizonteActionTitle: "E2E Horizonte isolada",
+  auroraActionTitle: AURORA_ACTION_TITLE,
+  auroraSecondActionTitle: AURORA_SECOND_ACTION_TITLE,
+  auroraEvidenceReference: AURORA_EVIDENCE_REFERENCE,
+  horizonteActionTitle: HORIZONTE_ACTION_TITLE,
 };
 
 async function saveSignedInState(baseURL: string, email: string, file: string) {
@@ -107,12 +118,27 @@ export default async function globalSetup(config: FullConfig) {
 
   // 1) Governed fixtures via the API (owner of each org).
   const ownerA = await loginApi(USERS.owner);
-  await buildGovernedApproval(ownerA, ORG_AURORA, CYCLE_AURORA, "aurora");
+  const reviewA = await buildGovernedApproval(ownerA, ORG_AURORA, CYCLE_AURORA, "aurora");
+  const reviewASecond = await buildGovernedApproval(
+    ownerA,
+    ORG_AURORA,
+    CYCLE_AURORA_SECOND,
+    "aurora-second",
+  );
+  const auroraActionId = await createAction(ownerA, reviewA, AURORA_ACTION_TITLE);
+  await transitionAction(ownerA, auroraActionId, "in_progress");
+  await addEvidence(ownerA, auroraActionId, AURORA_EVIDENCE_REFERENCE);
+  await transitionAction(ownerA, auroraActionId, "implemented");
+  const auroraSecondActionId = await createAction(
+    ownerA,
+    reviewASecond,
+    AURORA_SECOND_ACTION_TITLE,
+  );
 
   const ownerB = await loginApi(USERS.ownerB);
   const reviewB = await buildGovernedApproval(ownerB, ORG_HORIZONTE, CYCLE_HORIZONTE, "horizonte");
   // Horizonte gets one action so org-A users can prove they never see it.
-  await createAction(ownerB, reviewB, FIXTURE_IDS.horizonteActionTitle);
+  const horizonteActionId = await createAction(ownerB, reviewB, FIXTURE_IDS.horizonteActionTitle);
 
   // 2) Per-role storage states via the real login form.
   await saveSignedInState(baseURL, USERS.owner, STORAGE.owner);
@@ -120,5 +146,12 @@ export default async function globalSetup(config: FullConfig) {
   await saveSignedInState(baseURL, USERS.viewer, STORAGE.viewer);
   await saveSignedInState(baseURL, USERS.ownerB, STORAGE.ownerB);
 
-  writeFileSync(resolve("e2e/.auth/fixtures.json"), JSON.stringify(FIXTURE_IDS, null, 2));
+  writeFileSync(
+    resolve("e2e/.auth/fixtures.json"),
+    JSON.stringify(
+      { ...FIXTURE_IDS, auroraActionId, auroraSecondActionId, horizonteActionId },
+      null,
+      2,
+    ),
+  );
 }

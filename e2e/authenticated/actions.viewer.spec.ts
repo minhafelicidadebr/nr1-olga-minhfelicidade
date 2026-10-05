@@ -1,4 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+let fixtures: {
+  auroraActionTitle: string;
+  auroraSecondActionTitle: string;
+  auroraEvidenceReference: string;
+};
+
+test.beforeAll(() => {
+  fixtures = JSON.parse(
+    readFileSync(resolve("e2e/.auth/fixtures.json"), "utf8"),
+  ) as typeof fixtures;
+});
 
 // The E2E "viewer" has persona=manager (so it can reach /actions and /cockpit)
 // but role=viewer (so it has NO action_write). This is the read-only CAPABILITY
@@ -21,6 +35,19 @@ test.describe("viewer (role) — read-only on the action surface", () => {
     await page.goto("/actions");
     await expect(page.getByRole("heading", { name: /plano de ação governado/i })).toBeVisible();
 
+    // Prove the permitted Aurora fixtures exist before asserting read-only behaviour.
+    const knownAction = page.locator(
+      `[data-testid="action-card"][data-action-title="${fixtures.auroraActionTitle}"]`,
+    );
+    const secondAuroraAction = page.locator(
+      `[data-testid="action-card"][data-action-title="${fixtures.auroraSecondActionTitle}"]`,
+    );
+    await expect(knownAction).toHaveCount(1);
+    await expect(knownAction.getByTestId("action-status")).toContainText(/implementada/i);
+    await expect(knownAction).toContainText("Prazo de implementação");
+    await expect(secondAuroraAction).toHaveCount(1);
+    await expect(secondAuroraAction.getByTestId("action-status")).toContainText(/planejada/i);
+
     // Confirmed denial (viewer), NOT "não verificada".
     await expect(page.getByTestId("new-action-section")).toHaveAttribute(
       "data-create-capability",
@@ -40,14 +67,13 @@ test.describe("viewer (role) — read-only on the action surface", () => {
 
   test("/actions: evidence is restricted, never shown as absent", async ({ page }) => {
     await page.goto("/actions");
-    // If any action card is present, its evidence block is the restricted
-    // notice — not "Nenhuma evidência registrada".
-    const cards = page.getByTestId("action-card");
-    const count = await cards.count();
-    if (count > 0) {
-      await expect(cards.first().getByTestId("evidence-restricted")).toBeVisible();
-      await expect(cards.first().getByText(/nenhuma evidência registrada/i)).toHaveCount(0);
-    }
+    const knownAction = page.locator(
+      `[data-testid="action-card"][data-action-title="${fixtures.auroraActionTitle}"]`,
+    );
+    await expect(knownAction).toHaveCount(1);
+    await expect(knownAction.getByTestId("evidence-restricted")).toBeVisible();
+    await expect(knownAction.getByText(fixtures.auroraEvidenceReference)).toHaveCount(0);
+    await expect(knownAction.getByText(/nenhuma evidência registrada/i)).toHaveCount(0);
   });
 
   test("cockpit: evidence metric is 'indisponível', never a false zero or alert", async ({

@@ -28,7 +28,12 @@ const PRIVACY_VERSION = "copsoq2-br-short-privacy-v1";
 // Deterministic fixture cycles created by the E2E setup (distinct from the
 // seed's open cycles and from the journey/rehearsal ids).
 export const CYCLE_AURORA = "00000000-0000-4000-8000-00000e2e0a01";
+export const CYCLE_AURORA_SECOND = "00000000-0000-4000-8000-00000e2e0a02";
 export const CYCLE_HORIZONTE = "00000000-0000-4000-8000-00000e2e0b01";
+export const AURORA_ACTION_TITLE = "E2E Aurora ação com evidência";
+export const AURORA_SECOND_ACTION_TITLE = "E2E Aurora segunda ação";
+export const AURORA_EVIDENCE_REFERENCE = "evidence://e2e/aurora-known";
+export const HORIZONTE_ACTION_TITLE = "E2E Horizonte isolada";
 
 const ITEM_IDS = [
   "1A",
@@ -260,13 +265,31 @@ export async function buildGovernedApproval(
   return ap.data as string;
 }
 
-/** Creates one governed action from an approved review (for isolation fixtures). */
+type ActionState = { id: string; status: string; version: number };
+
+async function findAction(
+  owner: SessionUser,
+  approvedReviewId: string,
+  title: string,
+): Promise<ActionState | null> {
+  const r = await http(
+    `/rest/v1/gro_action_overview?approved_review_id=eq.${approvedReviewId}&title=eq.${encodeURIComponent(title)}&select=id,status,version`,
+    { token: owner.token },
+  );
+  if (r.status !== 200) throw new Error(`find action: ${r.status} ${JSON.stringify(r.data)}`);
+  const rows = r.data as ActionState[];
+  return rows[0] ?? null;
+}
+
+/** Creates one governed action idempotently for a deterministic fixture. */
 export async function createAction(
   owner: SessionUser,
   approvedReviewId: string,
   title: string,
 ): Promise<string> {
-  const today = new Date().toISOString().slice(0, 10);
+  const existing = await findAction(owner, approvedReviewId, title);
+  if (existing) return existing.id;
+
   const plus = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10);
   const r = await rpc(
     "create_gro_action",
@@ -284,6 +307,73 @@ export async function createAction(
     owner.token,
   );
   if (r.status !== 200 || typeof r.data !== "string")
-    throw new Error(`create_gro_action: ${r.status} ${JSON.stringify(r.data)} (today ${today})`);
+    throw new Error(`create_gro_action: ${r.status} ${JSON.stringify(r.data)}`);
+  return r.data;
+}
+
+/** Advances a deterministic fixture action once, without duplicating transitions. */
+export async function transitionAction(
+  owner: SessionUser,
+  actionId: string,
+  toStatus: "in_progress" | "implemented",
+): Promise<void> {
+  const r = await http(`/rest/v1/gro_action_overview?id=eq.${actionId}&select=id,status,version`, {
+    token: owner.token,
+  });
+  if (r.status !== 200) throw new Error(`read action state: ${r.status} ${JSON.stringify(r.data)}`);
+  const current = (r.data as ActionState[])[0];
+  if (!current) throw new Error(`action ${actionId} not found`);
+  if (current.status === toStatus) return;
+  const allowed: Record<string, "in_progress" | "implemented" | undefined> = {
+    planned: "in_progress",
+    in_progress: "implemented",
+  };
+  if (allowed[current.status] !== toStatus) {
+    throw new Error(`cannot transition ${actionId} from ${current.status} to ${toStatus}`);
+  }
+  const changed = await rpc(
+    "transition_gro_action",
+    {
+      _action_id: actionId,
+      _expected_version: current.version,
+      _to_status: toStatus,
+      _notes: "E2E governed fixture",
+    },
+    owner.token,
+  );
+  if (changed.status !== 200) {
+    throw new Error(`transition_gro_action: ${changed.status} ${JSON.stringify(changed.data)}`);
+  }
+}
+
+/** Inserts known evidence once, preserving the fixture across repeated setup. */
+export async function addEvidence(
+  owner: SessionUser,
+  actionId: string,
+  reference: string,
+): Promise<string> {
+  const existing = await http(
+    `/rest/v1/gro_action_evidence?action_id=eq.${actionId}&reference=eq.${encodeURIComponent(reference)}&select=id`,
+    { token: owner.token },
+  );
+  if (existing.status !== 200) {
+    throw new Error(`find evidence: ${existing.status} ${JSON.stringify(existing.data)}`);
+  }
+  const rows = existing.data as { id: string }[];
+  if (rows[0]) return rows[0].id;
+  const r = await rpc(
+    "add_gro_action_evidence",
+    {
+      _action_id: actionId,
+      _artifact_kind: "record",
+      _reference: reference,
+      _description: "Evidência conhecida da fixture Aurora",
+      _content_hash: "a".repeat(64),
+    },
+    owner.token,
+  );
+  if (r.status !== 200 || typeof r.data !== "string") {
+    throw new Error(`add_gro_action_evidence: ${r.status} ${JSON.stringify(r.data)}`);
+  }
   return r.data;
 }

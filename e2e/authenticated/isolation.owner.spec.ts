@@ -7,7 +7,14 @@ import { resolve } from "node:path";
 // title and cycle id come from global-setup.
 // Read lazily at run time (the file is produced by global-setup), never at
 // collection time.
-type Fixtures = { cycleHorizonte: string; horizonteActionTitle: string };
+type Fixtures = {
+  cycleAurora: string;
+  cycleAuroraSecond: string;
+  cycleHorizonte: string;
+  auroraActionTitle: string;
+  auroraSecondActionTitle: string;
+  horizonteActionTitle: string;
+};
 let fixtures: Fixtures;
 test.beforeAll(() => {
   fixtures = JSON.parse(readFileSync(resolve("e2e/.auth/fixtures.json"), "utf8")) as Fixtures;
@@ -16,13 +23,15 @@ test.beforeAll(() => {
 test.describe("owner A — org/cycle isolation", () => {
   test("actions list never shows Horizonte's action", async ({ page }) => {
     await page.goto("/actions");
-    await expect(page.getByRole("heading", { name: /plano de ação governado/i })).toBeVisible();
+    // Prove Aurora data is permitted before checking foreign-data absence.
+    await expect(page.getByText(fixtures.auroraActionTitle)).toHaveCount(1);
+    await expect(page.getByText(fixtures.auroraSecondActionTitle)).toHaveCount(1);
     await expect(page.getByText(fixtures.horizonteActionTitle)).toHaveCount(0);
-  });
-
-  test("cockpit never shows Horizonte's action", async ({ page }) => {
     await page.goto("/cockpit");
     await expect(page.getByRole("heading", { name: /cockpit operacional/i })).toBeVisible();
+    // The Aurora action is visible before proving Horizonte is absent.
+    await expect(page.getByText(fixtures.auroraActionTitle)).toHaveCount(1);
+    await expect(page.getByText(fixtures.auroraSecondActionTitle)).toHaveCount(1);
     await expect(page.getByText(fixtures.horizonteActionTitle)).toHaveCount(0);
   });
 
@@ -35,6 +44,8 @@ test.describe("owner A — org/cycle isolation", () => {
     const optionValues = await page
       .locator("header select option")
       .evaluateAll((opts) => opts.map((o) => (o as HTMLOptionElement).value));
+    expect(optionValues).toContain(fixtures.cycleAurora);
+    expect(optionValues).not.toContain(fixtures.cycleAuroraSecond);
     expect(optionValues).not.toContain(fixtures.cycleHorizonte);
   });
 });

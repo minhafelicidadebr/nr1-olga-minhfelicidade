@@ -1,4 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+let fixtures: { auroraActionTitle: string; auroraEvidenceReference: string };
+
+test.beforeAll(() => {
+  fixtures = JSON.parse(
+    readFileSync(resolve("e2e/.auth/fixtures.json"), "utf8"),
+  ) as typeof fixtures;
+});
 
 // Owner (persona sst, role owner → action_write) drives the full governed
 // lifecycle through the real UI, against the local backend under RLS. Covers
@@ -43,6 +53,11 @@ test.describe("owner — governed action lifecycle", () => {
       "writer",
     );
     await expect(page.getByTestId("create-action-submit")).toBeVisible();
+
+    // Confirm the governed fixture is present before exercising a separate lifecycle.
+    const known = card(page, fixtures.auroraActionTitle);
+    await expect(known).toHaveCount(1);
+    await expect(known.getByText(fixtures.auroraEvidenceReference)).toBeVisible();
 
     // Create.
     await fillRequired(page);

@@ -1,4 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+let fixtures: { auroraActionTitle: string };
+
+test.beforeAll(() => {
+  fixtures = JSON.parse(
+    readFileSync(resolve("e2e/.auth/fixtures.json"), "utf8"),
+  ) as typeof fixtures;
+});
 
 // Capability/read failure scenarios (simulated failures ONLY here, per the
 // task's "simulate failures only for error scenarios"). The owner session is
@@ -17,6 +27,18 @@ async function blockCapability(page: Page, mode: "error" | "hang") {
       // Never resolve → the probe stays "loading".
       await new Promise((r) => setTimeout(r, 15_000));
       await route.abort();
+    }
+  });
+}
+
+async function failAfterFirstCapability(page: Page) {
+  let calls = 0;
+  await page.route(RPC_CAPABILITY, async (route) => {
+    calls += 1;
+    if (calls === 1) {
+      await route.continue();
+    } else {
+      await route.fulfill({ status: 500, contentType: "application/json", body: "{}" });
     }
   });
 }
@@ -51,6 +73,42 @@ test.describe("owner — capability not confirmed", () => {
     // Transition/evidence controls are not offered while capability is unknown.
     await expect(page.getByTestId("action-transitions")).toHaveCount(0);
     await expect(page.getByTestId("evidence-form")).toHaveCount(0);
+  });
+
+  test("successful capability followed by refetch failure disables every write control", async ({
+    page,
+  }) => {
+    await failAfterFirstCapability(page);
+    await page.goto("/actions");
+    await expect(page.getByTestId("new-action-section")).toHaveAttribute(
+      "data-create-capability",
+      "writer",
+    );
+    const knownAction = page.locator(
+      `[data-testid="action-card"][data-action-title="${fixtures.auroraActionTitle}"]`,
+    );
+    await expect(knownAction).toHaveCount(1);
+
+    // Mounting the shared capability query again triggers a refetch while the
+    // previous true value remains cached; the failed probe must fail closed.
+    await page.goto("/cockpit");
+    await expect(page.getByTestId("metric-awaiting-evidence")).toHaveAttribute(
+      "data-state",
+      "ready",
+    );
+    await page.goto("/actions");
+    await expect(page.getByTestId("new-action-section")).toHaveAttribute(
+      "data-create-capability",
+      "error",
+    );
+    await expect(page.getByTestId("create-unverified")).toBeVisible();
+    await expect(page.getByTestId("create-readonly")).toHaveCount(0);
+    await expect(page.getByTestId("create-action-submit")).toHaveCount(0);
+    await expect(knownAction).toHaveCount(1);
+    await expect(knownAction.getByTestId("action-transitions")).toHaveCount(0);
+    await expect(knownAction.getByTestId("evidence-form")).toHaveCount(0);
+    await expect(knownAction.getByTestId("effectiveness-submit")).toHaveCount(0);
+    await expect(knownAction.getByTestId("evidence-unverified")).toBeVisible();
   });
 
   test("cockpit evidence read FAILURE → metric '—' (error), never a false count or alert", async ({

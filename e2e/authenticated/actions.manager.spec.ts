@@ -1,4 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+let fixtures: {
+  auroraActionTitle: string;
+  auroraSecondActionTitle: string;
+  auroraEvidenceReference: string;
+};
+
+test.beforeAll(() => {
+  fixtures = JSON.parse(
+    readFileSync(resolve("e2e/.auth/fixtures.json"), "utf8"),
+  ) as typeof fixtures;
+});
 
 // Manager (persona manager, role manager → action_write) is a writer: the
 // create form is available, and evidence is readable (not "indisponível").
@@ -19,6 +33,14 @@ test.describe("manager — writer capability", () => {
       "data-create-capability",
       "writer",
     );
+
+    const knownAction = card(page, fixtures.auroraActionTitle);
+    const secondAuroraAction = card(page, fixtures.auroraSecondActionTitle);
+    await expect(knownAction).toHaveCount(1);
+    await expect(knownAction.getByTestId("action-status")).toContainText(/implementada/i);
+    await expect(knownAction.getByText(fixtures.auroraEvidenceReference)).toBeVisible();
+    await expect(secondAuroraAction).toHaveCount(1);
+    await expect(secondAuroraAction.getByTestId("action-status")).toContainText(/planejada/i);
 
     await page.getByLabel("Risco aprovado").selectOption({ index: 1 });
     await page.getByLabel("Título").fill(title);

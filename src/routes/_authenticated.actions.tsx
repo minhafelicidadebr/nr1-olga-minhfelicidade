@@ -20,6 +20,7 @@ import {
   invalidateGroActionQueries,
   operationalToday,
   summarizeGroActions,
+  type CreateCapability,
   type EffectivenessResult,
   type GroActionRow,
 } from "@/lib/gro/actions";
@@ -323,7 +324,7 @@ function ActionsPage() {
               action={action}
               cycleName={cycleName.get(action.cycle_id)}
               today={today}
-              canWrite={canWrite.data ?? false}
+              capability={createCapability}
               refresh={refresh}
             />
           ))}
@@ -337,16 +338,17 @@ function ActionCard({
   action,
   cycleName,
   today,
-  canWrite,
+  capability,
   refresh,
 }: {
   action: GroActionRow;
   cycleName: string | undefined;
   today: string;
-  /** Caller holds action_write (owner/admin/manager). Gates evidence/effectiveness/transitions. */
-  canWrite: boolean;
+  /** Confirmed capability state; only the writer state enables mutations. */
+  capability: CreateCapability;
   refresh: () => Promise<void>;
 }) {
+  const canWrite = capability === "writer";
   const [evidenceForm, setEvidenceForm] = useState({
     artifactKind: "record",
     reference: "",
@@ -545,11 +547,17 @@ function ActionCard({
           Evidências
         </p>
         {!canWrite ? (
-          // Viewer: evidence is RLS-restricted. Show the restriction explicitly;
-          // never present it as "no evidence".
-          <p className="mt-1 text-[11px] text-muted-foreground" data-testid="evidence-restricted">
-            Indisponível para este perfil
-          </p>
+          capability === "viewer" ? (
+            // Viewer: evidence is RLS-restricted. Show the restriction explicitly;
+            // never present it as "no evidence".
+            <p className="mt-1 text-[11px] text-muted-foreground" data-testid="evidence-restricted">
+              Indisponível para este perfil
+            </p>
+          ) : (
+            <p className="mt-1 text-[11px] text-muted-foreground" data-testid="evidence-unverified">
+              Evidência indisponível até a permissão ser verificada.
+            </p>
+          )
         ) : evidenceRows.error ? (
           <p className="mt-1 text-[11px] text-destructive">
             Não foi possível carregar as evidências: {(evidenceRows.error as Error).message}
