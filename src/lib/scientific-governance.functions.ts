@@ -33,11 +33,13 @@ export const getMethodologicalRationaleState = createServerFn({ method: "GET" })
   .inputValidator((input) => z.object({ instrumentVersionId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const { data: rows, error } = await supabase.rpc("get_methodological_rationale_state", {
+    const source = supabase as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }> };
+    const { data: rawRows, error } = await source.rpc("get_methodological_rationale_state", {
       _instrument_version_id: data.instrumentVersionId,
     });
     if (error) throw new Error(error.message);
     // Generator types RETURNS TABLE columns as non-null; SQL may return NULLs.
+    const rows = rawRows as MethodologicalRationaleState[] | null;
     const row: MethodologicalRationaleState | null = rows?.[0] ?? null;
     return row;
   });
@@ -57,7 +59,8 @@ export const registerMethodologicalRationale = createServerFn({ method: "POST" }
   )
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const { data: documentId, error } = await supabase.rpc(
+    const source = supabase as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }> };
+    const { data: documentId, error } = await source.rpc(
       "register_methodological_rationale",
       // _organization_id NULL = platform-level rationale (per-type CHECK in SQL).
       rpcArgsWithNulls("register_methodological_rationale", ["_organization_id"], {
@@ -78,10 +81,12 @@ export const listLicenseDecisionHistory = createServerFn({ method: "GET" })
   .inputValidator((input) => z.object({ instrumentVersionId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const { data: rows, error } = await supabase.rpc("list_license_decisions", {
+    const source = supabase as unknown as { rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }> };
+    const { data: rawRows, error } = await source.rpc("list_license_decisions", {
       _instrument_version_id: data.instrumentVersionId,
     });
     if (error) throw new Error(error.message);
+    const rows = rawRows as LicenseDecisionState[] | null;
     const history: LicenseDecisionState[] = rows ?? [];
     return history;
   });

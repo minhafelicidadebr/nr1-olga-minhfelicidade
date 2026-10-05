@@ -146,6 +146,7 @@ export async function fetchGroActions(
   client: SupabaseClient<Database>,
   filter: GroActionFilter = {},
 ): Promise<GroActionRow[]> {
+  const source = client as unknown as SupabaseClient;
   const rows: GroActionRow[] = [];
   // Keyset pagination on (due_date, created_at, id) — all three are part of
   // the fixed read contract, so the page boundary is deterministic even with
@@ -153,7 +154,7 @@ export async function fetchGroActions(
   // repeated across pages regardless of concurrent writes between requests.
   let cursor: { due_date: string; created_at: string; id: string } | null = null;
   for (;;) {
-    let query = client.from("gro_action_overview").select(GRO_ACTION_OVERVIEW_COLUMNS);
+    let query = source.from("gro_action_overview").select(GRO_ACTION_OVERVIEW_COLUMNS);
     if (filter.organizationId) query = query.eq("organization_id", filter.organizationId);
     if (filter.cycleId) query = query.eq("cycle_id", filter.cycleId);
     if (cursor) {
@@ -170,7 +171,7 @@ export async function fetchGroActions(
       .order("id", { ascending: true })
       .limit(GRO_ACTION_PAGE_SIZE);
     if (error) throw new GroActionsReadError(error.message);
-    const page = (data ?? []).map((row) => parseGroActionRow(row));
+    const page = (data ?? []).map((row) => parseGroActionRow(row as RawRow));
     rows.push(...page);
     if (rows.length > GRO_ACTION_MAX_ROWS) {
       throw new GroActionsReadError(
@@ -666,7 +667,8 @@ export const ACTION_WRITE_ROLES = [
 export async function fetchActionWriteCapability(
   client: SupabaseClient<Database>,
 ): Promise<boolean> {
-  const { data, error } = await client.rpc("can_write_gro_actions");
+  const source = client as unknown as SupabaseClient;
+  const { data, error } = await source.rpc("can_write_gro_actions");
   if (error) throw new GroActionsReadError(error.message);
   return data === true;
 }
