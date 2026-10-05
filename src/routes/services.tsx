@@ -1,194 +1,486 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { getAvailableServices, getConditionalServices } from "@/lib/services-catalog";
+import {
+  ArrowDown,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  CircleCheck,
+  ClipboardCheck,
+  Clock3,
+  FileCheck2,
+  Fingerprint,
+  Layers3,
+  LockKeyhole,
+  RouteIcon,
+  ShieldCheck,
+  Sparkles,
+  Target,
+  UsersRound,
+} from "lucide-react";
+import committeeImage from "@/assets/lp/comite.jpg";
+import sstImage from "@/assets/lp/sst.jpg";
+import rhImage from "@/assets/lp/rh.jpg";
+import logo from "@/assets/ifpt-logo-full.png";
 import { WaitlistForm } from "@/components/WaitlistForm";
+import { Button } from "@/components/ui/button";
+import {
+  getAvailableServices,
+  getConditionalServices,
+  type Service,
+} from "@/lib/services-catalog";
 
 export const Route = createFileRoute("/services")({
   head: () => ({
     meta: [
-      { title: "Serviços · Instituto Felicidade Para Todos" },
+      { title: "Serviços de prontidão NR-1 · Instituto Felicidade Para Todos" },
       {
         name: "description",
         content:
-          "Serviços de prontidão e governança NR-1: diagnóstico executivo, sprint de governança, buyer trust. Demonstração segura sem dados reais.",
+          "Uma jornada assistida para compreender riscos, estruturar governança e preparar evidências NR-1 com clareza, privacidade e rigor técnico.",
+      },
+      {
+        property: "og:title",
+        content: "Serviços de prontidão NR-1 · Instituto Felicidade Para Todos",
+      },
+      {
+        property: "og:description",
+        content:
+          "Diagnóstico executivo, governança e evidências para preparar sua organização para a gestão de fatores psicossociais.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      {
+        name: "twitter:title",
+        content: "Serviços de prontidão NR-1 · Instituto Felicidade Para Todos",
+      },
+      {
+        name: "twitter:description",
+        content:
+          "Uma jornada assistida para preparar governança, decisões e evidências NR-1.",
       },
     ],
   }),
   component: ServicesPage,
 });
 
+const SERVICE_VISUALS: Record<
+  string,
+  { icon: typeof Target; outcome: string; cue: string; image: string; imageAlt: string }
+> = {
+  "diagnostico-prontidao": {
+    icon: Target,
+    outcome: "Sair da incerteza com prioridades executivas visíveis.",
+    cue: "Escolha este ponto de partida quando a organização ainda precisa saber onde está.",
+    image: committeeImage,
+    imageAlt: "Comitê executivo analisando prioridades organizacionais",
+  },
+  "sprint-governanca": {
+    icon: RouteIcon,
+    outcome: "Transformar intenção em papéis, critérios e fluxo de implantação.",
+    cue: "Avance para esta etapa quando já existe patrocínio e é hora de organizar a execução.",
+    image: rhImage,
+    imageAlt: "Liderança de pessoas conduzindo conversa de governança",
+  },
+  "buyer-trust": {
+    icon: FileCheck2,
+    outcome: "Responder à diligência com evidências organizadas e linguagem confiável.",
+    cue: "Use esta entrega quando jurídico, compras ou compliance precisam avaliar a solução.",
+    image: sstImage,
+    imageAlt: "Profissional de segurança analisando evidências em uma tela",
+  },
+};
+
+const DECISION_PATH = [
+  {
+    number: "01",
+    title: "Compreender",
+    text: "Torne visíveis maturidade, lacunas e dependências antes de investir energia na execução.",
+    icon: Target,
+  },
+  {
+    number: "02",
+    title: "Preparar",
+    text: "Organize responsáveis, privacidade, comunicação e critérios de abertura da campanha.",
+    icon: Layers3,
+  },
+  {
+    number: "03",
+    title: "Comprovar",
+    text: "Converta decisões em um conjunto rastreável de evidências para as áreas de controle.",
+    icon: ClipboardCheck,
+  },
+];
+
 function ServicesPage() {
   const available = getAvailableServices();
   const conditional = getConditionalServices();
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-16">
-      <p className="text-xs font-semibold uppercase tracking-widest text-primary">
-        Camada A · Serviços disponíveis agora
-      </p>
-      <h1 className="mt-2 font-display text-3xl font-semibold text-foreground">
-        Jornada assistida de prontidão NR-1
-      </h1>
-      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-        Serviços que podem ser contratados imediatamente, sem dados reais de trabalhadores. Cada
-        entrega tem escopo, prazo, responsáveis e limitações documentadas — alinhados ao modelo de
-        SaaS Assistido com claims prudentes.
-      </p>
+    <main className="overflow-hidden bg-background">
+      <header className="absolute inset-x-0 top-0 z-20 border-b border-primary-foreground/15">
+        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8">
+          <Link to="/" aria-label="Instituto Felicidade Para Todos — início">
+            <img src={logo} alt="Instituto Felicidade Para Todos" className="h-10 w-auto sm:h-12" />
+          </Link>
+          <nav className="flex items-center gap-2" aria-label="Navegação principal">
+            <Button asChild variant="ghost" className="hidden text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground sm:inline-flex">
+              <Link to="/">Início</Link>
+            </Button>
+            <Button asChild variant="outline" className="border-primary-foreground/30 bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground hover:text-primary">
+              <a href="#contato">Conversar com especialista</a>
+            </Button>
+          </nav>
+        </div>
+      </header>
 
-      <div className="mt-10 space-y-6">
-        {available.map((s) => (
-          <ServiceCard key={s.id} service={s} />
-        ))}
-      </div>
-
-      {/* Lead capture integrado */}
-      <section
-        id="lead-form"
-        className="mt-12 rounded-2xl border border-primary/20 bg-primary/5 p-6"
-      >
-        <h2 className="font-display text-lg font-semibold text-foreground">
-          Solicitar proposta ou conversar
-        </h2>
-        <p className="mb-5 mt-2 text-sm text-muted-foreground">
-          Informe seus dados e entraremos em contato para alinhar escopo, cronograma e investimento.
-        </p>
-        <WaitlistForm source="services_page" serviceInterest="geral" />
-      </section>
-
-      {/* Camada B — condicionais */}
-      <section className="mt-12">
-        <h2 className="font-display text-lg font-semibold text-foreground">
-          Camada B · Avaliação psicossocial real (condicionada)
-        </h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Os serviços abaixo dependem do fechamento dos gates operacionais e científicos. Nenhum
-          pode ser promovido como disponível até o gate{" "}
-          <code className="text-xs">GO_FOR_COLLECTION</code> estar aprovado.
-        </p>
-        <div className="mt-6 space-y-4">
-          {conditional.map((s) => (
-            <article
-              key={s.id}
-              className="rounded-2xl border border-border/50 bg-muted/20 p-5 opacity-80"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <span className="mr-2 text-xs font-bold text-muted-foreground">{s.code}</span>
-                  <span className="font-display text-base font-semibold text-foreground">
-                    {s.title}
-                  </span>
-                  <p className="mt-1 text-sm text-muted-foreground">{s.description}</p>
+      <section className="relative min-h-[720px] bg-primary text-primary-foreground">
+        <img
+          src={committeeImage}
+          alt="Lideranças reunidas para decidir os próximos passos da gestão NR-1"
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-primary/75" aria-hidden />
+        <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/90 to-primary/20" aria-hidden />
+        <div className="relative mx-auto flex min-h-[720px] max-w-7xl items-end px-5 pb-14 pt-32 sm:px-8 sm:pb-20 lg:items-center lg:pb-0">
+          <div className="max-w-3xl">
+            <div className="inline-flex items-center gap-2 border-l-2 border-gold pl-3 text-xs font-semibold uppercase tracking-widest text-primary-foreground/85">
+              <ShieldCheck className="size-4 text-gold" />
+              Prontidão e governança NR-1
+            </div>
+            <h1 className="mt-6 max-w-3xl font-display text-5xl font-semibold leading-[1.04] sm:text-6xl lg:text-7xl">
+              Da dúvida operacional a uma decisão que o conselho consegue sustentar.
+            </h1>
+            <p className="mt-6 max-w-2xl text-base leading-7 text-primary-foreground/80 sm:text-lg">
+              Uma jornada assistida para transformar complexidade regulatória em prioridades,
+              responsáveis e evidências — antes de coletar qualquer dado real de trabalhadores.
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Button asChild size="lg" className="h-12 bg-gold px-6 text-gold-foreground shadow-gold hover:bg-gold/90">
+                <a href="#jornada">
+                  Encontrar o ponto de partida <ArrowDown />
+                </a>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="h-12 border-primary-foreground/30 bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground hover:text-primary">
+                <a href="#contato">Solicitar uma conversa</a>
+              </Button>
+            </div>
+            <div className="mt-10 grid max-w-2xl grid-cols-1 border-y border-primary-foreground/20 sm:grid-cols-3">
+              {[
+                ["Sem coleta real", "Comece com segurança"],
+                ["Escopo explícito", "Saiba o que entra e o que não entra"],
+                ["Evidência rastreável", "Prepare decisões auditáveis"],
+              ].map(([title, text]) => (
+                <div key={title} className="border-primary-foreground/20 py-4 sm:border-r sm:px-4 first:sm:pl-0 last:sm:border-r-0">
+                  <p className="text-sm font-semibold">{title}</p>
+                  <p className="mt-1 text-xs leading-5 text-primary-foreground/65">{text}</p>
                 </div>
-                <span className="shrink-0 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
-                  Após gate
-                </span>
-              </div>
-              <details className="mt-3">
-                <summary className="cursor-pointer text-xs font-medium text-primary">
-                  Pré-requisitos e entregáveis
-                </summary>
-                <div className="mt-2 grid gap-4 sm:grid-cols-2 text-xs text-muted-foreground">
-                  <div>
-                    <p className="font-semibold text-foreground">Entregáveis</p>
-                    <ul className="mt-1 space-y-0.5">
-                      {s.deliverables.map((d) => (
-                        <li key={d}>✓ {d}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <p className="font-semibold text-foreground">Pré-requisitos</p>
-                    <ul className="mt-1 space-y-0.5">
-                      {s.prerequisites.map((p) => (
-                        <li key={p}>• {p}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </details>
-            </article>
-          ))}
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
-      <div className="mt-10 flex flex-wrap gap-4 text-sm">
-        <Link to="/" className="text-primary hover:underline">
-          ← Início
-        </Link>
-        <Link to="/pricing" className="text-muted-foreground hover:underline">
-          Planos
-        </Link>
-        <Link to="/terms" className="text-muted-foreground hover:underline">
-          Termos
-        </Link>
-        <Link to="/privacy" className="text-muted-foreground hover:underline">
-          Privacidade
-        </Link>
-      </div>
+      <section id="jornada" className="border-b border-border bg-card py-20 sm:py-24">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <div className="grid gap-10 lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-widest text-primary">Mapa de decisão</p>
+              <h2 className="mt-3 font-display text-4xl font-semibold leading-tight text-foreground sm:text-5xl">
+                Aprenda o caminho antes de escolher a entrega.
+              </h2>
+              <p className="mt-5 max-w-lg leading-7 text-muted-foreground">
+                A jornada foi organizada em blocos curtos e progressivos. Assim, cada decisão se
+                conecta à anterior e reduz o risco de iniciar pela ferramenta errada.
+              </p>
+            </div>
+            <ol className="grid gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-3">
+              {DECISION_PATH.map((step) => {
+                const Icon = step.icon;
+                return (
+                  <li key={step.number} className="relative bg-background p-6 sm:p-7">
+                    <div className="flex items-center justify-between">
+                      <span className="font-display text-3xl text-primary/35">{step.number}</span>
+                      <Icon className="size-6 text-primary" />
+                    </div>
+                    <h3 className="mt-8 text-lg font-semibold text-foreground">{step.title}</h3>
+                    <p className="mt-2 text-sm leading-6 text-muted-foreground">{step.text}</p>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section className="py-20 sm:py-28">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <div className="max-w-3xl">
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary">Disponíveis agora · Camada A</p>
+            <h2 className="mt-3 font-display text-4xl font-semibold text-foreground sm:text-5xl">
+              Três decisões. Uma sequência coerente.
+            </h2>
+            <p className="mt-4 text-base leading-7 text-muted-foreground">
+              Você não precisa contratar tudo de uma vez. Comece pela dúvida que mais bloqueia a
+              organização e avance somente quando houver clareza para o próximo passo.
+            </p>
+          </div>
+
+          <div className="mt-12 space-y-8">
+            {available.map((service, index) => (
+              <ServiceStory key={service.id} service={service} index={index} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="border-y border-border bg-secondary/60 py-20 sm:py-24">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <div className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
+            <div className="lg:sticky lg:top-8">
+              <p className="text-xs font-semibold uppercase tracking-widest text-primary">Escolha orientada</p>
+              <h2 className="mt-3 font-display text-4xl font-semibold text-foreground">
+                Qual conversa sua organização precisa ter agora?
+              </h2>
+              <p className="mt-4 leading-7 text-muted-foreground">
+                Reconheça o cenário mais próximo. O ponto de partida certo reduz retrabalho,
+                sobrecarga de informação e decisões prematuras.
+              </p>
+            </div>
+            <div className="overflow-hidden rounded-lg border border-border bg-card">
+              <div className="hidden grid-cols-[1fr_0.8fr_0.7fr] border-b border-border bg-primary px-6 py-4 text-xs font-semibold uppercase tracking-widest text-primary-foreground md:grid">
+                <span>Sinal percebido</span><span>Comece por</span><span>Você recebe</span>
+              </div>
+              {[
+                ["“Não sabemos nosso nível de prontidão.”", "A1 · Diagnóstico", "Prioridades 30/60/90"],
+                ["“Cada área entende seu papel de um jeito.”", "A2 · Governança", "RACI + readiness gate"],
+                ["“Compras e jurídico pediram evidências.”", "A3 · Buyer Trust", "Evidence Pack"],
+              ].map((row, index) => (
+                <div key={row[0]} className="grid gap-3 border-b border-border px-6 py-5 last:border-b-0 md:grid-cols-[1fr_0.8fr_0.7fr] md:items-center">
+                  <p className="font-display text-lg font-medium text-foreground">{row[0]}</p>
+                  <p className="text-sm font-semibold text-primary"><span className="mr-2 md:hidden">Comece por:</span>{row[1]}</p>
+                  <p className="text-sm text-muted-foreground"><span className="mr-2 font-semibold text-foreground md:hidden">Você recebe:</span>{row[2]}</p>
+                  {index < 2 && <ArrowDown className="hidden" />}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="py-20 sm:py-24">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <div className="grid gap-10 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full bg-warning/15 px-3 py-1 text-xs font-semibold text-foreground">
+                <LockKeyhole className="size-3.5 text-warning" /> Próxima fase · condicionada
+              </div>
+              <h2 className="mt-5 font-display text-4xl font-semibold text-foreground">
+                A coleta só começa quando a organização estiver pronta.
+              </h2>
+              <p className="mt-4 leading-7 text-muted-foreground">
+                Os serviços da Camada B formam a continuidade do ciclo. Eles permanecem
+                condicionados aos gates operacionais e científicos — uma proteção para a empresa e
+                para os trabalhadores.
+              </p>
+              <div className="mt-7 border-l-2 border-warning pl-4">
+                <p className="text-sm font-semibold text-foreground">Princípio de segurança</p>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                  Nenhuma disponibilidade é presumida antes da aprovação do gate de coleta.
+                </p>
+              </div>
+            </div>
+            <div className="space-y-3">
+              {conditional.map((service, index) => (
+                <ConditionalService key={service.id} service={service} index={index} />
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="contato" className="bg-primary py-20 text-primary-foreground sm:py-24">
+        <div className="mx-auto grid max-w-7xl gap-10 px-5 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-gold">Próximo passo seguro</p>
+            <h2 className="mt-3 font-display text-4xl font-semibold sm:text-5xl">
+              Conte o cenário. Nós ajudamos a nomear o ponto de partida.
+            </h2>
+            <p className="mt-5 max-w-xl leading-7 text-primary-foreground/75">
+              Uma conversa inicial serve para compreender porte, momento e principal bloqueio. Sem
+              compromisso e sem coleta de informação sensível de trabalhadores.
+            </p>
+            <ul className="mt-8 space-y-4 text-sm">
+              {[
+                "Leitura inicial do contexto da organização",
+                "Recomendação do primeiro passo mais coerente",
+                "Escopo, prazo e limitações apresentados com transparência",
+              ].map((item) => (
+                <li key={item} className="flex items-start gap-3">
+                  <CircleCheck className="mt-0.5 size-5 shrink-0 text-gold" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-lg bg-card p-5 text-card-foreground shadow-elegant sm:p-8">
+            <div className="mb-6 flex items-start gap-3 border-b border-border pb-5">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                <UsersRound className="size-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold">Solicitar contato institucional</h3>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                  Leva menos de dois minutos. Você revisa tudo antes de enviar.
+                </p>
+              </div>
+            </div>
+            <WaitlistForm
+              source="services_page"
+              serviceInterest="jornada-prontidao-nr1"
+              contextNote="Visitante solicitou orientação a partir da página premium de serviços."
+            />
+          </div>
+        </div>
+      </section>
+
+      <footer className="border-t border-border bg-card py-10">
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-5 sm:px-8 md:flex-row md:items-center md:justify-between">
+          <img src={logo} alt="Instituto Felicidade Para Todos" className="h-12 w-auto self-start" />
+          <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted-foreground">
+            <Link to="/" className="transition hover:text-foreground">Início</Link>
+            <Link to="/pricing" className="transition hover:text-foreground">Planos</Link>
+            <Link to="/terms" className="transition hover:text-foreground">Termos</Link>
+            <Link to="/privacy" className="transition hover:text-foreground">Privacidade</Link>
+          </div>
+        </div>
+      </footer>
     </main>
   );
 }
 
-function ServiceCard({ service: s }: { service: ReturnType<typeof getAvailableServices>[number] }) {
+function ServiceStory({ service, index }: { service: Service; index: number }) {
+  const visual = SERVICE_VISUALS[service.id];
+  if (!visual) return null;
+  const Icon = visual.icon;
+  const reversed = index % 2 === 1;
+
   return (
-    <article className="rounded-2xl border border-border bg-card p-6 shadow-soft transition hover:shadow-elegant">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
-              {s.code}
-            </span>
-            <h2 className="font-display text-lg font-semibold text-foreground">{s.title}</h2>
+    <article className="overflow-hidden rounded-lg border border-border bg-card shadow-soft">
+      <div className="grid lg:grid-cols-12">
+        <div className={`relative min-h-72 lg:col-span-5 lg:min-h-full ${reversed ? "lg:order-2" : ""}`}>
+          <img src={visual.image} alt={visual.imageAlt} className="absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-primary/80 via-transparent to-transparent" aria-hidden />
+          <div className="absolute inset-x-0 bottom-0 p-6 text-primary-foreground">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest">
+              <Sparkles className="size-4 text-gold" /> Resultado esperado
+            </div>
+            <p className="mt-2 font-display text-2xl font-medium leading-tight">{visual.outcome}</p>
           </div>
-          <p className="mt-0.5 text-xs text-muted-foreground">{s.subtitle}</p>
-          <p className="mt-2 text-sm text-muted-foreground">{s.description}</p>
         </div>
-        <span className="shrink-0 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-          {s.duration}
-        </span>
-      </div>
+        <div className={`p-6 sm:p-8 lg:col-span-7 lg:p-10 ${reversed ? "lg:order-1" : ""}`}>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-start gap-4">
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                <Icon className="size-6" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-widest text-primary">{service.code} · {service.subtitle}</p>
+                <h3 className="mt-2 font-display text-3xl font-semibold text-foreground">{service.title}</h3>
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-secondary-foreground">
+              <Clock3 className="size-3.5" /> {service.duration}
+            </span>
+          </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Entregáveis
-          </p>
-          <ul className="mt-1 space-y-0.5 text-sm text-muted-foreground">
-            {s.deliverables.map((d) => (
-              <li key={d}>✓ {d}</li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Pré-requisitos
-          </p>
-          <ul className="mt-1 space-y-0.5 text-sm text-muted-foreground">
-            {s.prerequisites.map((p) => (
-              <li key={p}>• {p}</li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Limitações
-          </p>
-          <ul className="mt-1 space-y-0.5 text-sm text-muted-foreground">
-            {s.limitations.map((l) => (
-              <li key={l}>✗ {l}</li>
-            ))}
-          </ul>
-        </div>
-      </div>
+          <p className="mt-6 max-w-3xl leading-7 text-muted-foreground">{service.description}</p>
+          <div className="mt-6 flex items-start gap-3 rounded-md bg-accent p-4 text-accent-foreground">
+            <Fingerprint className="mt-0.5 size-5 shrink-0 text-primary" />
+            <p className="text-sm font-medium leading-6">{visual.cue}</p>
+          </div>
 
-      <div className="mt-4 flex items-center justify-between border-t border-border/50 pt-4">
-        <span className="text-sm font-semibold text-foreground">{s.investmentNote}</span>
-        <a
-          href="#lead-form"
-          className="inline-flex rounded-lg border border-border px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-muted"
-        >
-          Solicitar proposta
-        </a>
+          <div className="mt-8 grid gap-7 sm:grid-cols-2">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-widest text-foreground">O que você leva</p>
+              <ul className="mt-4 space-y-3">
+                {service.deliverables.slice(0, 4).map((item) => (
+                  <li key={item} className="flex items-start gap-3 text-sm leading-6 text-muted-foreground">
+                    <Check className="mt-1 size-4 shrink-0 text-success" /> {item}
+                  </li>
+                ))}
+              </ul>
+              {service.deliverables.length > 4 && (
+                <details className="mt-3 text-sm">
+                  <summary className="cursor-pointer font-semibold text-primary">Ver todos os {service.deliverables.length} entregáveis</summary>
+                  <ul className="mt-3 space-y-2 pl-1 text-muted-foreground">
+                    {service.deliverables.slice(4).map((item) => <li key={item}>• {item}</li>)}
+                  </ul>
+                </details>
+              )}
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-widest text-foreground">Para começar com clareza</p>
+              <ul className="mt-4 space-y-3">
+                {service.prerequisites.map((item) => (
+                  <li key={item} className="flex items-start gap-3 text-sm leading-6 text-muted-foreground">
+                    <CircleCheck className="mt-1 size-4 shrink-0 text-primary" /> {item}
+                  </li>
+                ))}
+              </ul>
+              <details className="mt-4 border-t border-border pt-4 text-sm">
+                <summary className="cursor-pointer font-semibold text-muted-foreground">Limites explícitos do escopo</summary>
+                <ul className="mt-3 space-y-2 text-muted-foreground">
+                  {service.limitations.map((item) => <li key={item}>— {item}</li>)}
+                </ul>
+              </details>
+            </div>
+          </div>
+
+          <div className="mt-8 flex flex-col gap-4 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs text-muted-foreground">Investimento de referência</p>
+              <p className="mt-1 text-base font-semibold text-foreground">{service.investmentNote}</p>
+            </div>
+            <Button asChild>
+              <a href="#contato">Conversar sobre {service.code} <ArrowRight /></a>
+            </Button>
+          </div>
+        </div>
       </div>
     </article>
+  );
+}
+
+function ConditionalService({ service, index }: { service: Service; index: number }) {
+  return (
+    <details className="group rounded-lg border border-border bg-card p-5 open:shadow-soft sm:p-6">
+      <summary className="flex cursor-pointer list-none items-center gap-4">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted font-display text-lg font-semibold text-muted-foreground">
+          {index + 1}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs font-semibold uppercase tracking-widest text-muted-foreground">{service.code} · {service.duration}</span>
+          <span className="mt-1 block text-lg font-semibold text-foreground">{service.title}</span>
+        </span>
+        <ChevronDown className="size-5 shrink-0 text-muted-foreground transition group-open:rotate-180" />
+      </summary>
+      <div className="mt-5 border-t border-border pt-5">
+        <p className="text-sm leading-6 text-muted-foreground">{service.description}</p>
+        <div className="mt-5 grid gap-6 sm:grid-cols-2">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-foreground">Entregáveis futuros</p>
+            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+              {service.deliverables.map((item) => <li key={item}>• {item}</li>)}
+            </ul>
+          </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-foreground">Gates necessários</p>
+            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+              {service.prerequisites.map((item) => <li key={item}>• {item}</li>)}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </details>
   );
 }
