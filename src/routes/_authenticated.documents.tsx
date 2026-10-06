@@ -146,8 +146,26 @@ function DocsPage() {
   });
 
   async function download(id: string) {
-    const r = await sign({ data: { id } });
-    window.open(r.url, "_blank", "noopener");
+    try {
+      const r = await sign({ data: { id } });
+      // Fetch the authenticated signed URL in the browser and hand a Blob to
+      // a native download anchor. This keeps storage/RLS real and makes the
+      // persisted PDF observable as a browser download instead of a popup.
+      const response = await fetch(r.url);
+      if (!response.ok) throw new Error(`Falha ao baixar o documento (${response.status}).`);
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = objectUrl;
+      a.download = `${r.title.replace(/[^a-zA-Z0-9_-]+/g, "_")}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 30_000);
+    } catch (e) {
+      setToast(`❌ ${(e as Error).message}`);
+      setTimeout(() => setToast(null), 5000);
+    }
   }
 
   async function runDemo(k: Kind, title: string) {
@@ -229,6 +247,7 @@ function DocsPage() {
           <select
             value={cycleId}
             onChange={(e) => setCycleId(e.target.value)}
+            data-testid="document-cycle-select"
             className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
           >
             <option value="">Sem ciclo</option>
@@ -242,7 +261,10 @@ function DocsPage() {
       </header>
 
       {toast && (
-        <div className="mt-4 rounded-xl border border-primary/40 bg-primary/5 px-4 py-3 text-sm text-foreground">
+        <div
+          className="mt-4 rounded-xl border border-primary/40 bg-primary/5 px-4 py-3 text-sm text-foreground"
+          data-testid="document-toast"
+        >
           {toast}
         </div>
       )}
@@ -304,6 +326,7 @@ function DocsPage() {
                   <button
                     onClick={() => mut.mutate(c.kind)}
                     disabled={busy !== null || busyDemo !== null}
+                    data-testid={`generate-document-${c.kind}`}
                     className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 disabled:opacity-60"
                   >
                     {busy === c.kind ? (
@@ -366,7 +389,13 @@ function DocsPage() {
                 </tr>
               )}
               {(data?.documents ?? []).map((d: any) => (
-                <tr key={d.id} className="border-t border-border">
+                <tr
+                  key={d.id}
+                  data-testid="document-row"
+                  data-document-title={d.title}
+                  data-document-cycle={d.cycle_id ?? ""}
+                  className="border-t border-border"
+                >
                   <td className="px-4 py-3 font-medium text-foreground">{d.title}</td>
                   <td className="px-4 py-3 text-muted-foreground">v{d.version}</td>
                   <td
@@ -382,6 +411,7 @@ function DocsPage() {
                   <td className="px-4 py-3 text-right">
                     <button
                       onClick={() => download(d.id)}
+                      data-testid="download-document"
                       className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs font-semibold text-foreground hover:border-primary/40"
                     >
                       <Download className="h-3 w-3" /> Baixar

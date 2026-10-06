@@ -20,6 +20,7 @@ import {
   invalidateGroActionQueries,
   operationalToday,
   summarizeGroActions,
+  type CreateCapability,
   type EffectivenessResult,
   type GroActionRow,
 } from "@/lib/gro/actions";
@@ -153,20 +154,28 @@ function ActionsPage() {
           encerramento exige eficácia verificada.
         </p>
       </header>
-      <section className="mt-8 rounded-2xl border border-border bg-card p-5 shadow-soft">
+      <section
+        className="mt-8 rounded-2xl border border-border bg-card p-5 shadow-soft"
+        data-testid="new-action-section"
+        data-create-capability={createCapability}
+      >
         <h2 className="font-display font-semibold">Nova ação</h2>
         {createCapability === "viewer" && (
-          <p className="mt-3 text-sm text-muted-foreground">
+          <p className="mt-3 text-sm text-muted-foreground" data-testid="create-readonly">
             Modo somente leitura: seu perfil não pode criar ou alterar ações governadas.
           </p>
         )}
         {createCapability === "loading" && (
-          <p className="mt-3 text-sm text-muted-foreground" role="status">
+          <p
+            className="mt-3 text-sm text-muted-foreground"
+            role="status"
+            data-testid="create-unverified"
+          >
             Verificando permissão… As ações de edição ficam indisponíveis até a confirmação.
           </p>
         )}
         {createCapability === "error" && (
-          <p className="mt-3 text-sm text-destructive" role="alert">
+          <p className="mt-3 text-sm text-destructive" role="alert" data-testid="create-unverified">
             Não foi possível verificar sua permissão. A criação fica indisponível até nova
             verificação — isto não é uma negativa de acesso.
           </p>
@@ -255,6 +264,7 @@ function ActionsPage() {
             <button
               onClick={() => create.mutate()}
               disabled={!canCreate || !formComplete || create.isPending}
+              data-testid="create-action-submit"
               className="mt-4 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
             >
               {create.isPending ? "Criando…" : "Criar ação planejada"}
@@ -314,7 +324,7 @@ function ActionsPage() {
               action={action}
               cycleName={cycleName.get(action.cycle_id)}
               today={today}
-              canWrite={canWrite.data ?? false}
+              capability={createCapability}
               refresh={refresh}
             />
           ))}
@@ -328,16 +338,17 @@ function ActionCard({
   action,
   cycleName,
   today,
-  canWrite,
+  capability,
   refresh,
 }: {
   action: GroActionRow;
   cycleName: string | undefined;
   today: string;
-  /** Caller holds action_write (owner/admin/manager). Gates evidence/effectiveness/transitions. */
-  canWrite: boolean;
+  /** Confirmed capability state; only the writer state enables mutations. */
+  capability: CreateCapability;
   refresh: () => Promise<void>;
 }) {
+  const canWrite = capability === "writer";
   const [evidenceForm, setEvidenceForm] = useState({
     artifactKind: "record",
     reference: "",
@@ -426,7 +437,12 @@ function ActionCard({
   const deadline = actionDeadline(action, today);
   const error = transition.error ?? evidence.error ?? effectiveness.error;
   return (
-    <article className="rounded-2xl border border-border bg-card p-5 shadow-soft">
+    <article
+      className="rounded-2xl border border-border bg-card p-5 shadow-soft"
+      data-testid="action-card"
+      data-action-status={action.status}
+      data-action-title={action.title}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="font-display font-semibold">{action.title}</h2>
@@ -435,7 +451,10 @@ function ActionCard({
             {CONTROL_HIERARCHY_LABEL[action.control_hierarchy]} · v{action.version}
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+        <span
+          className="shrink-0 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary"
+          data-testid="action-status"
+        >
           {actionStatusDisplay(action)}
         </span>
       </div>
@@ -482,7 +501,10 @@ function ActionCard({
         </div>
       </dl>
       {canWrite && action.status !== "closed" && (
-        <div className="mt-5 rounded-xl border border-border bg-background p-3">
+        <div
+          className="mt-5 rounded-xl border border-border bg-background p-3"
+          data-testid="evidence-form"
+        >
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Evidência de implementação
           </h3>
@@ -513,20 +535,29 @@ function ActionCard({
             disabled={
               evidence.isPending || !evidenceForm.reference.trim() || !evidenceForm.hash.trim()
             }
+            data-testid="evidence-submit"
             className="mt-3 rounded-full border border-border px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
           >
             {evidence.isPending ? "Registrando…" : "Registrar evidência"}
           </button>
         </div>
       )}
-      <div className="mt-3">
+      <div className="mt-3" data-testid="evidence-list">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
           Evidências
         </p>
         {!canWrite ? (
-          // Viewer: evidence is RLS-restricted. Show the restriction explicitly;
-          // never present it as "no evidence".
-          <p className="mt-1 text-[11px] text-muted-foreground">Indisponível para este perfil</p>
+          capability === "viewer" ? (
+            // Viewer: evidence is RLS-restricted. Show the restriction explicitly;
+            // never present it as "no evidence".
+            <p className="mt-1 text-[11px] text-muted-foreground" data-testid="evidence-restricted">
+              Indisponível para este perfil
+            </p>
+          ) : (
+            <p className="mt-1 text-[11px] text-muted-foreground" data-testid="evidence-unverified">
+              Evidência indisponível até a permissão ser verificada.
+            </p>
+          )
         ) : evidenceRows.error ? (
           <p className="mt-1 text-[11px] text-destructive">
             Não foi possível carregar as evidências: {(evidenceRows.error as Error).message}
@@ -560,6 +591,7 @@ function ActionCard({
                 onChange={(e) =>
                   setEffectivenessForm({ ...effectivenessForm, evidenceId: e.target.value })
                 }
+                data-testid="effectiveness-evidence"
                 className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2"
               >
                 <option value="">Selecione</option>
@@ -580,6 +612,7 @@ function ActionCard({
                     result: e.target.value as EffectivenessResult,
                   })
                 }
+                data-testid="effectiveness-result"
                 className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2"
               >
                 {EFFECTIVENESS_RESULTS.map((r) => (
@@ -610,6 +643,7 @@ function ActionCard({
               !effectivenessForm.evidenceId ||
               !effectivenessForm.criterion.trim()
             }
+            data-testid="effectiveness-submit"
             className="mt-3 rounded-full border border-border px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
           >
             {effectiveness.isPending ? "Registrando…" : "Registrar eficácia"}
@@ -617,12 +651,13 @@ function ActionCard({
         </div>
       )}
       {canWrite && transitions.length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-2" data-testid="action-transitions">
           {transitions.map((to) => (
             <button
               key={to}
               onClick={() => transition.mutate(to)}
               disabled={transition.isPending}
+              data-testid={`transition-${to}`}
               className={`rounded-full px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${to === "blocked" ? "border border-border" : "bg-primary text-primary-foreground"}`}
             >
               {transition.isPending ? "Atualizando…" : actionTransitionLabel(action.status, to)}

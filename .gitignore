@@ -42,3 +42,9 @@ supabase/.temp/
 *.njsproj
 *.sln
 *.sw?
+
+# Playwright (P2.2 E2E): generated auth states, reports and traces
+e2e/.auth/
+playwright-report/
+test-results/
+blob-report/

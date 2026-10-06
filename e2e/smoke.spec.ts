@@ -1,17 +1,16 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("Smoke tests — landing page", () => {
-  test("exibe o banner DEMO SINTÉTICA", async ({ page }) => {
+  test("exibe o estágio sintético da demonstração", async ({ page }) => {
     await page.goto("/");
-    const banner = page
-      .locator('[data-testid="stage-banner"]')
-      .or(page.getByText("DEMO SINTÉTICA"));
-    await expect(banner.first()).toBeVisible();
+    await expect(page.getByText(/dados sintéticos/i).first()).toBeVisible();
   });
 
   test("título principal está visível", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: /inteligência viva/i })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /o risco psicossocial já está no seu balanço/i }),
+    ).toBeVisible();
   });
 
   test("link para /terms funciona", async ({ page }) => {
@@ -34,12 +33,7 @@ test.describe("Smoke tests — landing page", () => {
 
   test("página de login carrega", async ({ page }) => {
     await page.goto("/login");
-    await expect(
-      page
-        .getByRole("heading", { name: /entrar/i })
-        .or(page.getByText(/login/i))
-        .first(),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: /acessar plataforma/i })).toBeVisible();
   });
 });
 

@@ -1,0 +1,27 @@
+{
+  "kind": "playwright-owner-lifecycle-diagnostic",
+  "status": "preserved-record",
+  "source": "diagnostics/initial-failure.md",
+  "command": "npm run test:e2e -- e2e/authenticated/actions-lifecycle.owner.spec.ts --project=owner-desktop --retries=0 --output=diagnostics/reload-diagnosis-fixed-1",
+  "exitCode": 1,
+  "project": "owner-desktop",
+  "test": "owner — governed action lifecycle › creates, transitions, evidences, reviews, corrects, closes; persists and propagates",
+  "phase": "effectiveness transition before page.reload",
+  "observed": {
+    "actionStatus": "implemented",
+    "assertion": "expected effectiveness_reviewed"
+  },
+  "result": "The first no-retry diagnosis failed before page.reload; the next two no-retry executions passed.",
+  "originalArtifactPaths": [
+    "test-results/reload-diagnosis-fixed-1/authenticated-actions-life-6d0bb-ses-persists-and-propagates-owner-desktop/test-failed-1.png",
+    "test-results/reload-diagnosis-fixed-1/authenticated-actions-life-6d0bb-ses-persists-and-propagates-owner-desktop/video.webm",
+    "test-results/reload-diagnosis-fixed-1/authenticated-actions-life-6d0bb-ses-persists-and-propagates-owner-desktop/trace.zip",
+    "test-results/reload-diagnosis-fixed-1/authenticated-actions-life-6d0bb-ses-persists-and-propagates-owner-desktop/error-context.md"
+  ],
+  "artifactRetention": {
+    "binaryBundleAvailable": false,
+    "reason": "The prior run wrote these files beneath the reused ignored test-results directory before retention was corrected.",
+    "structuredDiagnosticPreserved": true,
+    "futureFailures": "The lifecycle test now attaches owner-reload-diagnostics and owner-reload-failure for failures anywhere in the lifecycle, including before page.reload."
+  }
+}
