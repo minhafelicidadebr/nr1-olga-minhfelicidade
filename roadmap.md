@@ -10,5 +10,5 @@
 - [ ] Validar chat e dashboard em desktop e celular
 - [x] Redesenhar `/services` com narrativa de decisão, ciência da aprendizagem e recursos visuais instrucionais
 - [x] Validar `/services` em desktop e celular
-- [ ] Evoluir narrativa de `/services`, comparação SaaS e simulação transparente de economia anual
-- [ ] Documentar benchmark público e validar escolha de plano, contexto do contato e telas responsivas
+- [x] Evoluir narrativa de `/services`, comparação SaaS e simulação transparente de economia anual
+- [x] Documentar benchmark público e validar escolha de plano, contexto do contato e telas responsivas

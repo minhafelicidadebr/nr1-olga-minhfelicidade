@@ -127,7 +127,7 @@ function ServicesPage() {
 
   return (
     <main className="overflow-hidden bg-background">
-      <header className="absolute inset-x-0 top-0 z-20 border-b border-primary-foreground/15">
+      <header className="relative z-20 border-b border-primary-foreground/15 bg-primary">
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8">
           <Link to="/" aria-label="Instituto Felicidade Para Todos — início">
             <img src={logo} alt="Instituto Felicidade Para Todos" className="h-10 w-auto sm:h-12" />
@@ -137,7 +137,7 @@ function ServicesPage() {
               <Link to="/">Início</Link>
             </Button>
             <Button asChild variant="outline" className="border-primary-foreground/30 bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground hover:text-primary">
-              <a href="#contato">Conversar com especialista</a>
+              <a href="#contato"><span className="sm:hidden">Conversar</span><span className="hidden sm:inline">Conversar com especialista</span><ArrowRight /></a>
             </Button>
           </nav>
         </div>
@@ -151,18 +151,18 @@ function ServicesPage() {
         />
         <div className="absolute inset-0 bg-primary/75" aria-hidden />
         <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/90 to-primary/20" aria-hidden />
-        <div className="relative mx-auto flex max-w-7xl items-center px-5 pb-10 pt-28 sm:px-8 sm:pb-12 sm:pt-32">
+        <div className="relative mx-auto flex max-w-7xl items-center px-5 py-8 sm:px-8 sm:py-12">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 border-l-2 border-gold pl-3 text-xs font-semibold uppercase tracking-widest text-primary-foreground/85">
               <ShieldCheck className="size-4 text-gold" />
               Prontidão e governança NR-1
             </div>
-            <h1 className="mt-6 max-w-3xl font-display text-5xl font-semibold leading-[1.04] sm:text-6xl lg:text-7xl">
-              Serviços e planos<br />para gestão NR-1.
+            <h1 className="mt-5 max-w-3xl font-display text-4xl font-semibold leading-[1.08] sm:text-6xl lg:text-7xl">
+              Serviços e planos<br />para gestão <span className="whitespace-nowrap">NR-1.</span>
             </h1>
             <p className="mt-5 max-w-2xl font-display text-2xl leading-snug text-primary-foreground sm:text-3xl">Da complexidade à clareza. Da decisão à evidência.</p>
             <p className="mt-4 max-w-xl text-base leading-7 text-primary-foreground/80">
-              Prepare sua empresa com acompanhamento especializado. Compare a capacidade da plataforma para sustentar a rotina, sem confundir software com responsabilidade técnica.
+              Prepare sua empresa com apoio especializado. Compare planos para sustentar a rotina, com escopo claro e responsabilidade técnica preservada.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg" className="h-12 bg-gold px-6 text-gold-foreground shadow-gold hover:bg-gold/90">
@@ -182,7 +182,7 @@ function ServicesPage() {
               ].map(([title, text]) => (
                 <div key={title} className="border-r border-primary-foreground/20 px-2 py-4 first:pl-0 last:border-r-0 sm:px-4">
                   <p className="text-sm font-semibold">{title}</p>
-                  <p className="mt-1 text-xs leading-5 text-primary-foreground/65">{text}</p>
+                  <p className="mt-1 hidden text-xs leading-5 text-primary-foreground/65 sm:block">{text}</p>
                 </div>
               ))}
             </div>
