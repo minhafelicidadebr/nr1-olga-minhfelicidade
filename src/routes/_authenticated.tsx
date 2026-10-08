@@ -130,15 +130,11 @@ function AuthenticatedLayout() {
   }
 
   return (
-    <div className="relative min-h-screen bg-background">
-      <div
-        className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-40"
-        aria-hidden
-      />
+    <div className="dashboard-shell relative min-h-screen bg-background">
       <div className="relative flex min-h-screen flex-col lg:flex-row">
         <MobileTopBar orgName={orgName} email={email} persona={persona} />
         <Sidebar orgName={orgName} email={email} persona={persona} />
-        <main className="flex-1 overflow-x-hidden">
+        <main className="min-w-0 flex-1 overflow-x-hidden">
           <Outlet />
         </main>
         <EstrategIADrawer />

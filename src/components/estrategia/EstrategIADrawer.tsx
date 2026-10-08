@@ -155,6 +155,19 @@ export function EstrategIADrawer() {
     return key ? QUICK[key] : DEFAULT_QUICK;
   }, [path]);
 
+  // Contextual guidance prepares a question; only an explicit send calls AI.
+  useEffect(() => {
+    const onHelp = (event: Event) => {
+      if (!(event instanceof CustomEvent)) return;
+      const prompt = event.detail?.prompt;
+      if (typeof prompt !== "string") return;
+      setQ(prompt.slice(0, 1800));
+      setOpen(true);
+    };
+    window.addEventListener("dashboard-estrategia-help", onHelp);
+    return () => window.removeEventListener("dashboard-estrategia-help", onHelp);
+  }, []);
+
   // ⌘K / Ctrl+K toggle
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
