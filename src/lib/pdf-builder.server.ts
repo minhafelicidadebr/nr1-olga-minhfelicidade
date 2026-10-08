@@ -1,6 +1,8 @@
 // Server-only PDF builder for auditable NR-1 documents.
 // Uses pdf-lib (pure JS, Worker-safe).
-import { PDFDocument, StandardFonts, rgb, type PDFPage, type PDFFont } from "pdf-lib";
+import { PDFDocument, StandardFonts, rgb, type PDFPage, type PDFFont, type PDFImage } from "pdf-lib";
+
+import { PDF_LOGO_BASE64 } from "./pdf-brand.server";
 
 export type DocKind =
   | "drps"
@@ -68,13 +70,17 @@ export interface BuildInput {
   limitations?: string | null;
 }
 
-const PRIMARY = rgb(0.18, 0.32, 0.85);
-const PRIMARY_DARK = rgb(0.06, 0.1, 0.27);
-const ACCENT = rgb(0.45, 0.36, 0.92);
-const INK = rgb(0.08, 0.1, 0.16);
-const MUTED = rgb(0.42, 0.46, 0.55);
-const RULE = rgb(0.85, 0.87, 0.92);
-const SOFT = rgb(0.95, 0.96, 1);
+// Print equivalents of the app's semantic petroleum, teal, gold and surface roles.
+const PRIMARY = rgb(0.00, 0.38, 0.37);
+const PRIMARY_DARK = rgb(0.03, 0.14, 0.17);
+const ACCENT = rgb(0.83, 0.66, 0.25);
+const INK = rgb(0.06, 0.16, 0.19);
+const MUTED = rgb(0.32, 0.40, 0.42);
+const RULE = rgb(0.82, 0.88, 0.87);
+const SOFT = rgb(0.94, 0.97, 0.96);
+const PAPER = rgb(1, 1, 1);
+const WARNING_SURFACE = rgb(1, 0.98, 0.92);
+const WARNING_INK = rgb(0.38, 0.29, 0.07);
 
 const TITLES: Record<DocKind, string> = {
   drps: "DRPS — Diagnóstico de Riscos Psicossociais",
@@ -93,6 +99,8 @@ interface Ctx {
   page: PDFPage;
   font: PDFFont;
   bold: PDFFont;
+  display: PDFFont;
+  logo: PDFImage;
   y: number;
 }
 
@@ -103,21 +111,26 @@ function newPage(c: Ctx) {
 }
 
 function drawHeader(c: Ctx) {
-  c.page.drawText("FELICIDADE NR-1", { x: 40, y: 810, size: 9, font: c.bold, color: PRIMARY });
-  c.page.drawText("Plataforma de Gestão de Riscos Psicossociais", {
-    x: 40,
-    y: 798,
-    size: 7.5,
-    font: c.font,
-    color: MUTED,
-  });
-  c.page.drawLine({
-    start: { x: 40, y: 790 },
-    end: { x: 555, y: 790 },
-    thickness: 0.5,
-    color: RULE,
-  });
-  c.y = 770;
+  c.page.drawImage(c.logo, { x: 40, y: 797, width: 156, height: 40 });
+  c.page.drawText("GESTAO NR-1 / EVIDENCIAS", { x: 365, y: 813, size: 8, font: c.bold, color: PRIMARY });
+  c.page.drawLine({ start: { x: 40, y: 787 }, end: { x: 555, y: 787 }, thickness: 1.5, color: ACCENT });
+  c.y = 767;
+}
+
+function wrapText(font: PDFFont, text: string, size: number, width: number): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of sanitize(text).split(/\s+/)) {
+    if (line && font.widthOfTextAtSize(`${line} ${word}`, size) > width) { lines.push(line); line = ""; }
+    let chunk = "";
+    for (const char of word) {
+      if (chunk && font.widthOfTextAtSize(chunk + char, size) > width) { if (line) { lines.push(line); line = ""; } lines.push(chunk); chunk = ""; }
+      chunk += char;
+    }
+    line = line ? `${line} ${chunk}` : chunk;
+  }
+  if (line) lines.push(line);
+  return lines;
 }
 
 function need(c: Ctx, h: number) {
@@ -148,60 +161,53 @@ function sanitize(t: string): string {
 }
 
 function h1(c: Ctx, t: string) {
-  need(c, 30);
-  c.page.drawText(sanitize(t), { x: 40, y: c.y, size: 18, font: c.bold, color: INK });
-  c.y -= 26;
+  const lines = wrapText(c.display, t, 21, 515);
+  need(c, lines.length * 25 + 12);
+  for (const line of lines) { c.page.drawText(line, { x: 40, y: c.y, size: 21, font: c.display, color: INK }); c.y -= 25; }
+  c.y -= 10;
 }
 function h2(c: Ctx, t: string) {
-  need(c, 22);
+  const lines = wrapText(c.bold, t, 12, 501);
+  need(c, lines.length * 16 + 14);
+  c.y -= 8;
+  c.page.drawRectangle({ x: 40, y: c.y - 3, width: 3, height: 13, color: ACCENT });
+  for (const line of lines) { c.page.drawText(line, { x: 50, y: c.y, size: 12, font: c.bold, color: PRIMARY }); c.y -= 16; }
   c.y -= 4;
-  c.page.drawText(sanitize(t), { x: 40, y: c.y, size: 12, font: c.bold, color: PRIMARY });
-  c.y -= 16;
 }
 function p(c: Ctx, t: string, size = 9.5) {
-  const max = 90;
-  const words = sanitize(t).split(/\s+/);
-  let line = "";
-  const lines: string[] = [];
-  for (const w of words) {
-    if ((line + " " + w).length > max) {
-      lines.push(line);
-      line = w;
-    } else {
-      line = line ? line + " " + w : w;
-    }
+  for (const line of wrapText(c.font, t, size, 515)) {
+    need(c, size + 5);
+    c.page.drawText(line, { x: 40, y: c.y, size, font: c.font, color: INK });
+    c.y -= size + 5;
   }
-  if (line) lines.push(line);
-  for (const l of lines) {
-    need(c, size + 4);
-    c.page.drawText(l, { x: 40, y: c.y, size, font: c.font, color: INK });
-    c.y -= size + 4;
-  }
+  c.y -= 4;
 }
 
 function table(c: Ctx, headers: string[], rows: string[][], widths: number[]) {
+  const scale = 515 / widths.reduce((sum, w) => sum + w, 0);
+  const tracks = widths.map(w => w * scale);
   const xs = [40];
-  for (let i = 0; i < widths.length - 1; i++) xs.push(xs[i] + widths[i]);
-  need(c, 22);
-  c.page.drawRectangle({ x: 40, y: c.y - 4, width: 515, height: 16, color: rgb(0.95, 0.96, 1) });
-  headers.forEach((h, i) =>
-    c.page.drawText(sanitize(h), { x: xs[i] + 4, y: c.y, size: 8.5, font: c.bold, color: PRIMARY }),
-  );
-  c.y -= 18;
-  for (const row of rows) {
-    need(c, 14);
-    row.forEach((cell, i) => {
-      const txt = sanitize((cell ?? "").toString()).slice(0, Math.floor(widths[i] / 5));
-      c.page.drawText(txt, { x: xs[i] + 4, y: c.y, size: 8.5, font: c.font, color: INK });
-    });
-    c.page.drawLine({
-      start: { x: 40, y: c.y - 3 },
-      end: { x: 555, y: c.y - 3 },
-      thickness: 0.3,
-      color: RULE,
-    });
-    c.y -= 14;
-  }
+  for (let i = 0; i < tracks.length - 1; i++) xs.push(xs[i] + tracks[i]);
+  const size = 8;
+  const headerLines = headers.map((h, i) => wrapText(c.bold, h, size, tracks[i] - 10));
+  const headerHeight = Math.max(...headerLines.map(l => l.length)) * 11 + 12;
+  const header = () => {
+    need(c, headerHeight + 20);
+    c.page.drawRectangle({ x: 40, y: c.y - headerHeight + 10, width: 515, height: headerHeight, color: PRIMARY_DARK });
+    headerLines.forEach((lines, i) => lines.forEach((line, j) => c.page.drawText(line, { x: xs[i] + 5, y: c.y - 3 - j * 11, size, font: c.bold, color: PAPER })));
+    c.y -= headerHeight;
+  };
+  header();
+  rows.forEach((row, index) => {
+    const cells = tracks.map((w, i) => wrapText(c.font, (row[i] ?? "").toString(), size, w - 10));
+    const height = Math.max(1, ...cells.map(l => l.length)) * 11 + 12;
+    if (c.y - height < 60) { newPage(c); header(); }
+    if (index % 2 === 0) c.page.drawRectangle({ x: 40, y: c.y - height + 10, width: 515, height, color: SOFT });
+    cells.forEach((lines, i) => lines.forEach((line, j) => c.page.drawText(line, { x: xs[i] + 5, y: c.y - 3 - j * 11, size, font: c.font, color: INK })));
+    c.page.drawLine({ start: { x: 40, y: c.y - height + 10 }, end: { x: 555, y: c.y - height + 10 }, thickness: 0.4, color: RULE });
+    c.y -= height;
+  });
+  c.y -= 12;
 }
 
 function meta(c: Ctx, kv: Array<[string, string]>) {
@@ -241,64 +247,17 @@ const RISK_LABEL = (lvl: number) =>
           : "Intolerável";
 
 function drawCover(c: Ctx, input: BuildInput) {
-  // Top gradient brand bar (simulate gradient with stacked rectangles)
-  for (let i = 0; i < 14; i++) {
-    const t = i / 13;
-    const r = 0.06 + (0.45 - 0.06) * t;
-    const g = 0.1 + (0.36 - 0.1) * t;
-    const b = 0.27 + (0.92 - 0.27) * t;
-    c.page.drawRectangle({ x: 0, y: 760 - i * 6, width: 595.28, height: 7, color: rgb(r, g, b) });
-  }
-  // Brand mark
-  c.page.drawRectangle({ x: 40, y: 720, width: 28, height: 28, color: rgb(1, 1, 1) });
-  c.page.drawText("F", { x: 48, y: 727, size: 20, font: c.bold, color: PRIMARY_DARK });
-  c.page.drawText("INSTITUTO FELICIDADE NR-1", {
-    x: 80,
-    y: 738,
-    size: 11,
-    font: c.bold,
-    color: rgb(1, 1, 1),
-  });
-  c.page.drawText("Plataforma cientifica de Gestao de Riscos Psicossociais", {
-    x: 80,
-    y: 724,
-    size: 8,
-    font: c.font,
-    color: rgb(0.85, 0.88, 1),
-  });
+  // Editorial institutional cover: actual logo, petroleum band, gold rule.
+  c.page.drawRectangle({ x: 0, y: 650, width: 595.28, height: 192, color: PRIMARY_DARK });
+  c.page.drawRectangle({ x: 40, y: 735, width: 250, height: 72, color: PAPER });
+  c.page.drawImage(c.logo, { x: 50, y: 742, width: 230, height: 58.5 });
+  c.page.drawText("PESSOAS / DECISOES / EVIDENCIAS", { x: 40, y: 687, size: 10, font: c.bold, color: PAPER });
+  c.page.drawRectangle({ x: 0, y: 650, width: 595.28, height: 4, color: ACCENT });
+  c.page.drawText(`DOCUMENTO ${input.kind.toUpperCase().replace(/_/g, " ")}`, { x: 40, y: 618, size: 9, font: c.bold, color: PRIMARY });
+  const lines = wrapText(c.display, TITLES[input.kind], 27, 515);
+  let ty = 581;
+  for (const line of lines) { c.page.drawText(line, { x: 40, y: ty, size: 27, font: c.display, color: INK }); ty -= 31; }
 
-  // Category eyebrow
-  c.page.drawText(`DOCUMENTO ${input.kind.toUpperCase().replace(/_/g, " ")}`, {
-    x: 40,
-    y: 640,
-    size: 10,
-    font: c.bold,
-    color: PRIMARY,
-  });
-
-  // Title
-  const title = sanitize(TITLES[input.kind]);
-  const words = title.split(" ");
-  let line = "";
-  const lines: string[] = [];
-  for (const w of words) {
-    if ((line + " " + w).length > 28) {
-      lines.push(line);
-      line = w;
-    } else {
-      line = line ? line + " " + w : w;
-    }
-  }
-  if (line) lines.push(line);
-  let ty = 600;
-  for (const l of lines.slice(0, 4)) {
-    c.page.drawText(l, { x: 40, y: ty, size: 28, font: c.bold, color: INK });
-    ty -= 32;
-  }
-
-  // Info card
-  c.page.drawRectangle({ x: 40, y: 340, width: 515, height: 130, color: SOFT });
-  c.page.drawRectangle({ x: 40, y: 460, width: 515, height: 4, color: PRIMARY });
   const rows: Array<[string, string]> = [
     ["Organizacao", input.organization.name],
     ["CNPJ", input.organization.cnpj ?? "—"],
@@ -308,17 +267,16 @@ function drawCover(c: Ctx, input: BuildInput) {
     ["Versao", `v${input.version}`],
     ["Emitido em", new Date().toLocaleString("pt-BR")],
   ];
-  let ry = 445;
-  for (const [k, v] of rows) {
-    c.page.drawText(sanitize(k).toUpperCase(), {
-      x: 56,
-      y: ry,
-      size: 7,
-      font: c.bold,
-      color: MUTED,
-    });
-    c.page.drawText(sanitize(v), { x: 160, y: ry, size: 9.5, font: c.font, color: INK });
-    ry -= 14;
+  const detailRows = rows.map(([key, value]) => ({ key, lines: wrapText(c.font, value, 9.5, 377) }));
+  const infoHeight = detailRows.reduce((sum, r) => sum + r.lines.length * 13 + 5, 0) + 26;
+  const infoTop = Math.min(477, ty - 12);
+  c.page.drawRectangle({ x: 40, y: infoTop - infoHeight, width: 515, height: infoHeight, color: SOFT });
+  c.page.drawRectangle({ x: 40, y: infoTop - 3, width: 515, height: 3, color: PRIMARY });
+  let ry = infoTop - 22;
+  for (const row of detailRows) {
+    c.page.drawText(sanitize(row.key).toUpperCase(), { x: 54, y: ry, size: 7, font: c.bold, color: MUTED });
+    for (const line of row.lines) { c.page.drawText(line, { x: 160, y: ry, size: 9.5, font: c.font, color: INK }); ry -= 13; }
+    ry -= 5;
   }
 
   // Status / governança / limitações (Onda 3, §7.5) — data-driven.
@@ -328,30 +286,15 @@ function drawCover(c: Ctx, input: BuildInput) {
   const limitations =
     input.limitations?.trim() ||
     "Documento de apoio; nao constitui prova de conformidade, laudo ou PGR.";
-  c.page.drawRectangle({
-    x: 40,
-    y: 276,
-    width: 515,
-    height: 38,
-    color: rgb(1, 0.97, 0.9),
-    borderColor: rgb(0.85, 0.6, 0.1),
-    borderWidth: 0.8,
-  });
-  c.page.drawText(
-    `STATUS: ${sanitize(status)}  |  Responsavel: ${sanitize(responsible)}  |  Criterios: v${sanitize(criteria)}`,
-    { x: 52, y: 300, size: 8, font: c.bold, color: rgb(0.5, 0.35, 0.02) },
-  );
-  c.page.drawText(sanitize(limitations).slice(0, 110), {
-    x: 52,
-    y: 289,
-    size: 7.5,
-    font: c.font,
-    color: rgb(0.5, 0.35, 0.02),
-  });
-  c.page.drawText(
-    "Requer revisao e aprovacao humana; risco so e valido apos Contextual Risk Review aprovada.",
-    { x: 52, y: 280, size: 7, font: c.font, color: rgb(0.5, 0.35, 0.02) },
-  );
+  const noticeLines = [
+    ...wrapText(c.bold, `STATUS: ${status} | Responsavel: ${responsible} | Criterios: v${criteria}`, 8, 491),
+    ...wrapText(c.font, limitations, 8, 491),
+    ...wrapText(c.font, "Requer revisao e aprovacao humana; risco so e valido apos Contextual Risk Review aprovada.", 8, 491),
+  ];
+  const noticeTop = infoTop - infoHeight - 18;
+  const noticeHeight = noticeLines.length * 12 + 18;
+  c.page.drawRectangle({ x: 40, y: noticeTop - noticeHeight, width: 515, height: noticeHeight, color: WARNING_SURFACE, borderColor: ACCENT, borderWidth: 0.8 });
+  noticeLines.forEach((line, i) => c.page.drawText(line, { x: 52, y: noticeTop - 17 - i * 12, size: 8, font: c.font, color: WARNING_INK }));
 
   // Footer line of cover
   c.page.drawLine({ start: { x: 40, y: 90 }, end: { x: 555, y: 90 }, thickness: 0.4, color: RULE });
@@ -359,7 +302,7 @@ function drawCover(c: Ctx, input: BuildInput) {
     "Gerado por software - referencias normativas citadas para contexto, sem atestar conformidade.",
     { x: 40, y: 74, size: 8, font: c.font, color: MUTED },
   );
-  c.page.drawText("institutofelicidade.org.br", {
+  c.page.drawText("nr1paratodos.com.br", {
     x: 40,
     y: 62,
     size: 8,
@@ -385,14 +328,16 @@ function stampDemo(c: Ctx) {
 export async function buildPdf(input: BuildInput): Promise<{ bytes: Uint8Array; sha256: string }> {
   const doc = await PDFDocument.create();
   doc.setTitle(`${TITLES[input.kind]} — ${input.organization.name}`);
-  doc.setAuthor("Instituto Felicidade NR-1");
+  doc.setAuthor("Instituto Felicidade Para Todos");
   doc.setSubject("Rascunho de documento de apoio - requer revisao humana; nao substitui PGR/laudo");
   doc.setProducer("Felicidade NR-1 PDF Factory");
   doc.setCreator("pdf-lib");
 
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const c: Ctx = { doc, page: doc.addPage([595.28, 841.89]), font, bold, y: 800 };
+  const display = await doc.embedFont(StandardFonts.TimesRomanBold);
+  const logo = await doc.embedPng(PDF_LOGO_BASE64);
+  const c: Ctx = { doc, page: doc.addPage([595.28, 841.89]), font, bold, display, logo, y: 800 };
 
   // Premium cover page
   drawCover(c, input);
