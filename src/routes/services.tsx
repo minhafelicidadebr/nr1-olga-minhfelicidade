@@ -22,6 +22,7 @@ import committeeImage from "@/assets/lp/comite.jpg";
 import sstImage from "@/assets/lp/sst.jpg";
 import rhImage from "@/assets/lp/rh.jpg";
 import logo from "@/assets/ifpt-logo-full.png";
+import darkLogo from "@/assets/ifpt-logo-services-dark.png.asset.json";
 import { WaitlistForm } from "@/components/WaitlistForm";
 import { Button } from "@/components/ui/button";
 import { ServicePlans } from "@/components/landing/ServicePlans";
@@ -129,8 +130,8 @@ function ServicesPage() {
     <main className="overflow-hidden bg-background">
       <header className="relative z-20 border-b border-primary-foreground/15 bg-primary">
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8">
-          <Link to="/" aria-label="Instituto Felicidade Para Todos — início">
-            <img src={logo} alt="Instituto Felicidade Para Todos" className="h-10 w-auto sm:h-12" />
+          <Link to="/" aria-label="Instituto Felicidade Para Todos — início" className="min-w-0 shrink rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+            <img src={darkLogo.url} width={248} height={91} alt="Instituto Felicidade Para Todos" className="h-auto w-44 max-w-full object-contain sm:w-52" />
           </Link>
           <nav className="flex items-center gap-2" aria-label="Navegação principal">
             <Button asChild variant="ghost" className="hidden text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground sm:inline-flex">
