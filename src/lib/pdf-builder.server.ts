@@ -314,11 +314,11 @@ function drawCover(c: Ctx, input: BuildInput) {
 function stampDemo(c: Ctx) {
   for (const pg of c.doc.getPages()) {
     pg.drawText("AMOSTRA DEMO", {
-      x: 110,
-      y: 380,
-      size: 90,
+      x: 75,
+      y: 350,
+      size: 48,
       font: c.bold,
-      color: rgb(0.9, 0.92, 0.98),
+      color: RULE,
       rotate: { type: "degrees", angle: 30 } as any,
       opacity: 0.35,
     });
