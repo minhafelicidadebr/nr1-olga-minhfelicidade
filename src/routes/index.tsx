@@ -215,6 +215,7 @@ function LandingPage() {
       <main id="conteudo">
         <Hero />
         <Ticker />
+        <div className="border-b border-border bg-surface-1"><dl className="mx-auto grid max-w-7xl grid-cols-2 gap-5 px-5 py-7 sm:grid-cols-4 sm:px-8">{INSTITUTIONAL.map(s => <div key={s.label}><dt className="font-display text-xl font-semibold text-primary">{s.value}</dt><dd className="mt-1 text-xs leading-5 text-muted-foreground">{s.label}</dd></div>)}</dl></div>
         <ImpactEvidence />
         <DecisionJourney />
         <Ecosystem />
@@ -375,16 +376,15 @@ function Hero() {
     <section className="relative overflow-hidden bg-ink text-ink-foreground">
       <img src={heroCeo} alt="Executiva em ambiente corporativo" width={1600} height={1200} fetchPriority="high" className="absolute inset-0 h-full w-full object-cover object-[66%_center] sm:object-[62%_center] lg:object-center" />
       <div className="absolute inset-0 cinematic-veil" aria-hidden />
-      <div className="relative mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16 lg:py-16">
+      <div className="relative mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12 lg:py-14">
         <div className="max-w-2xl">
           <Reveal><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-ink-muted"><img src={logoMark} alt="" width={20} height={20} className="size-5" /> Instituto Felicidade Para Todos</p>
             <h1 className="mt-6 font-display text-4xl font-semibold leading-tight sm:text-5xl lg:text-6xl">Gestão NR-1.<br /><span className="text-gold">Pessoas no centro.</span><br />Decisões com evidência.</h1>
-            <p className="mt-6 max-w-xl text-base leading-7 text-ink-muted">Transforme a escuta em prioridades e o plano de ação em uma rotina de cuidado. Diagnóstico, análise e documentos de apoio conectados — com revisão humana e responsabilidade técnica.</p>
+            <p className="mt-6 max-w-xl text-base leading-7 text-ink-muted">Da escuta às prioridades. Do plano de ação às evidências. Organize a gestão de riscos psicossociais com apoio da plataforma e revisão humana.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row"><Button asChild size="lg" className="h-auto min-h-12 whitespace-normal bg-gold px-6 py-3 text-gold-foreground hover:bg-gold/90"><a href="#prontidao">Entender por onde começar<ArrowRight /></a></Button><Button asChild size="lg" variant="outline" className="h-auto min-h-12 whitespace-normal border-ink-border bg-ink/40 px-6 py-3 text-ink-foreground hover:bg-ink/70 hover:text-ink-foreground"><a href="#solucoes">Explorar serviços e planos<ArrowUpRight /></a></Button></div>
             <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-ink-muted"><span className="flex items-center gap-1.5"><ShieldCheck className="size-4 text-gold" /> Revisão humana</span><span className="flex items-center gap-1.5"><Lock className="size-4 text-gold" /> Privacidade no processo</span><span className="flex items-center gap-1.5"><FileCheck2 className="size-4 text-gold" /> Evidências revisáveis</span></div>
           </Reveal>
         </div>
-        <Reveal delay={120}><dl className="mt-10 grid max-w-2xl grid-cols-2 gap-5 border-t border-ink-border pt-6 sm:grid-cols-4">{INSTITUTIONAL.map(s => <div key={s.label}><dt className="font-display text-xl font-semibold">{s.value}</dt><dd className="mt-1 text-xs leading-5 text-ink-muted">{s.label}</dd></div>)}</dl></Reveal>
       </div>
     </section>
   );
