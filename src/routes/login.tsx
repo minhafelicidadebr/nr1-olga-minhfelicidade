@@ -2,12 +2,16 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { createOrgForSST } from "@/lib/signup";
-import logoFull from "@/assets/ifpt-logo-full.png";
+import { InstitutionalLogo } from "@/components/InstitutionalLogo";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
       { title: "Entrar · Instituto Felicidade Para Todos" },
+      { property: "og:title", content: "Entrar · Instituto Felicidade Para Todos" },
+      { property: "og:description", content: "Acesse sua gestão NR-1 com o Instituto Felicidade Para Todos." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       {
         name: "description",
         content: "Acesse a plataforma NR-1 do Instituto Felicidade Para Todos.",
@@ -77,8 +81,8 @@ function LoginPage() {
       />
       <div className="relative mx-auto flex min-h-screen max-w-7xl items-center justify-center px-6 py-12">
         <div className="w-full max-w-md rounded-3xl border border-border bg-card/90 p-8 shadow-elegant backdrop-blur sm:p-10">
-          <Link to="/" className="inline-flex items-center gap-3">
-            <img src={logoFull} alt="Instituto Felicidade Para Todos" className="h-12 w-auto" />
+          <Link to="/" className="inline-flex max-w-full rounded-lg bg-card p-2 focus-ring">
+            <InstitutionalLogo />
           </Link>
           <h1 className="mt-6 font-display text-3xl font-semibold tracking-tight text-foreground">
             {mode === "signin" ? "Acessar plataforma" : "Criar organização"}

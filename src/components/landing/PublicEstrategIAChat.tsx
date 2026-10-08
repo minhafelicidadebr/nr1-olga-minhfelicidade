@@ -12,10 +12,10 @@ import {
   MessageCircleMore,
   MessageSquareText,
   ShieldCheck,
-  X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { AssistantIdentity, ASSISTANT_WINDOW } from "@/components/estrategia/AssistantIdentity";
 import estrategiaAvatar from "@/assets/estrategia-avatar.png";
 import {
   Conversation,
@@ -278,55 +278,9 @@ export function PublicEstrategIAChat() {
             role="dialog"
             aria-modal="true"
             aria-label="Conversa com a Sra. EstratégIA"
-            className="absolute inset-x-0 bottom-0 flex h-[min(94dvh,880px)] flex-col overflow-hidden rounded-t-2xl border border-ink-border bg-background shadow-elegant md:inset-x-auto md:bottom-5 md:right-5 md:h-[min(90dvh,880px)] md:w-[min(760px,calc(100vw-40px))] md:rounded-2xl"
+            className={ASSISTANT_WINDOW}
           >
-            <header className="relative overflow-hidden bg-ink px-5 pb-4 pt-5 text-ink-foreground">
-              <div className="absolute inset-0 hairline-grid opacity-25" aria-hidden />
-              <div className="relative flex items-start gap-3">
-                <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border border-gold/50">
-                  <img
-                    src={estrategiaAvatar}
-                    alt="Avatar da Sra. EstratégIA"
-                    className="h-full w-full object-cover"
-                  />
-                  <span className="absolute bottom-0.5 right-0.5 h-2.5 w-2.5 rounded-full border-2 border-ink bg-brand-green" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-display text-lg font-semibold">Sra. EstratégIA</h2>
-                    <span className="rounded-full border border-brand-green/40 bg-brand-green/10 px-2 py-0.5 text-[9px] font-semibold uppercase text-brand-green">
-                      Online
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
-                    Consultora digital do Instituto para decisões NR-1.
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => setOpen(false)}
-                  className="text-ink-muted hover:bg-ink-2 hover:text-ink-foreground"
-                  aria-label="Fechar conversa"
-                >
-                  <X />
-                </Button>
-              </div>
-              <div
-                className="relative mt-4 flex flex-wrap gap-1.5"
-                aria-label="Temas identificados"
-              >
-                {smartTags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full border border-ink-border bg-ink-2/70 px-2.5 py-1 text-[10px] text-ink-muted"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </header>
+            <AssistantIdentity subtitle="Consultora digital do Instituto para decisões NR-1." tags={smartTags} onClose={() => setOpen(false)} />
 
             <nav
               className="grid grid-cols-4 border-b border-border bg-card px-2"
