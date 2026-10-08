@@ -40,11 +40,12 @@ import {
   StickyConversionBar,
 } from "@/components/landing/ConversionKit";
 import { Reveal } from "@/components/landing/Reveal";
-import { useElapsedSince } from "@/components/landing/useCountdown";
+import { Button } from "@/components/ui/button";
+import { ImpactEvidence, DecisionJourney, SaasAccess } from "@/components/landing/HomeDecisionJourney";
 
-const TITLE = "NR-1 Psicossocial para o Conselho · Instituto Felicidade Para Todos";
+const TITLE = "Gestão NR-1, cuidado e evidências · Instituto Felicidade Para Todos";
 const DESCRIPTION =
-  "Camada institucional de governança dos fatores psicossociais: diagnóstico COPSOQ II, matriz de risco auditável, plano de ação e dossiê de evidências com revisão humana. Demonstração com dados sintéticos.";
+  "Conheça a jornada de gestão de riscos psicossociais: escuta, análise com revisão humana, ações e evidências. Explore serviços profissionais e planos SaaS propostos.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -67,55 +68,30 @@ export const Route = createFileRoute("/")({
 // ─────────────────────────────────────────────────────────────────────────────
 
 const NAV = [
-  { href: "#risco", label: "O risco" },
+  { href: "#risco", label: "Por que cuidar" },
   { href: "#ecossistema", label: "Ecossistema" },
   { href: "#metodo", label: "Método" },
   { href: "#evidencia", label: "Evidência" },
   { href: "#roi", label: "ROI" },
   { href: "/services", label: "Serviços", route: true },
-  { href: "/pricing", label: "Planos", route: true },
+  { href: "#solucoes", label: "Planos SaaS" },
 ];
 
 const TICKER = [
-  "US$ 1 tri/ano perdidos em produtividade — OMS/OIT 2022",
-  "12 bilhões de dias de trabalho perdidos por ano — OMS 2022",
-  "77% dos trabalhadores desengajados — Gallup 2023",
-  "4:1 de retorno por US$ 1 investido em saúde mental — OMS 2019",
-  "NR-1: fatores psicossociais obrigatórios no PGR — MTE 2024",
-  "76% relatam ao menos um sintoma de saúde mental — Mind Share Partners 2021",
-];
-
-const BOARD_RISKS = [
-  {
-    icon: ShieldCheck,
-    title: "Exposição regulatória",
-    body: "Sem inventário de riscos psicossociais no PGR, a empresa fica sem defesa documental em fiscalização, ação civil ou perícia trabalhista.",
-    metric: "NR-1",
-    metricLabel: "obrigação vigente",
-  },
-  {
-    icon: ChartNoAxesColumn,
-    title: "Perda silenciosa de margem",
-    body: "Absenteísmo, presenteísmo e rotatividade consomem folha sem aparecer em nenhuma linha de custo declarada.",
-    metric: "12 bi",
-    metricLabel: "dias/ano perdidos (OMS)",
-  },
-  {
-    icon: Users,
-    title: "Risco reputacional e de talento",
-    body: "Clima deteriorado migra para avaliações públicas, ESG e due diligence de investidores antes de aparecer no RH.",
-    metric: "77%",
-    metricLabel: "desengajados (Gallup)",
-  },
+  "Escuta responsável",
+  "Revisão técnica humana",
+  "Plano de ação com responsáveis",
+  "Evidências para acompanhar a evolução",
+  "Privacidade desde a concepção",
 ];
 
 const PERSONAS = [
   {
     img: imgColaborador,
     tag: "Colaborador",
-    title: "Responde em 8 minutos. Sem login. Sem rastro.",
+    title: "Sua voz importa. Sem conta no painel.",
     body: "Recebe um código ou QR, conversa com a Sra. EstratégIA e responde o COPSOQ II. Não acessa painel algum: a resposta entra agregada, com k-anonimato ≥ 5.",
-    bullets: ["Acesso por código/QR", "Anonimato por agregação", "Conversa guiada, escala visual"],
+    bullets: ["Acesso por código/QR", "Resultados por agregação", "Conversa guiada, escala visual"],
     accent: "var(--brand-teal)",
   },
   {
@@ -131,7 +107,7 @@ const PERSONAS = [
     tag: "RH · Gestor",
     title: "Plano de ação com dono, prazo e evidência.",
     body: "Cada dimensão crítica vira medidas na hierarquia de controles NR-1/ISO 45003, com responsável, cronograma e comprovação de eficácia.",
-    bullets: ["Hierarquia de controles", "Responsável e prazo", "Eficácia comprovada"],
+    bullets: ["Hierarquia de controles", "Responsável e prazo", "Acompanhamento de eficácia"],
     accent: "var(--brand-green)",
   },
   {
@@ -200,7 +176,7 @@ const INSTITUTIONAL = [
 
 const TRUST = [
   { icon: Lock, t: "LGPD por desenho", s: "Bases legais, retenção e minimização documentadas" },
-  { icon: Fingerprint, t: "K-anonimato ≥ 5", s: "Nenhum recorte que permita reidentificação" },
+  { icon: Fingerprint, t: "K-anonimato ≥ 5", s: "Supressão de recortes pequenos para reduzir reidentificação" },
   { icon: BadgeCheck, t: "Trilha imutável", s: "Eventos encadeados por hash de verificação" },
   { icon: Building2, t: "Isolamento por tenant", s: "RLS e separação de dados por organização" },
 ];
@@ -239,11 +215,13 @@ function LandingPage() {
       <main id="conteudo">
         <Hero />
         <Ticker />
-        <BoardRisk />
+        <ImpactEvidence />
+        <DecisionJourney />
         <Ecosystem />
         <Method />
         <Evidence />
         <Institutional />
+        <SaasAccess />
         <Readiness />
         <Roi />
         <Limits />
@@ -393,124 +371,20 @@ function Nav() {
 }
 
 function Hero() {
-  const since = useElapsedSince("2026-05-25T00:00:00-03:00");
-
   return (
     <section className="relative overflow-hidden bg-ink text-ink-foreground">
-      <div className="pointer-events-none absolute inset-0 hairline-grid opacity-40" aria-hidden />
-      <img
-        src={heroCeo}
-        alt="Executiva de grande empresa observando a cidade ao anoitecer, em ambiente corporativo"
-        width={1600}
-        height={1200}
-        fetchPriority="high"
-        className="absolute inset-0 h-full w-full scale-[1.015] object-cover object-[66%_center] sm:object-[62%_center] lg:object-center"
-      />
+      <img src={heroCeo} alt="Executiva em ambiente corporativo" width={1600} height={1200} fetchPriority="high" className="absolute inset-0 h-full w-full object-cover object-[66%_center] sm:object-[62%_center] lg:object-center" />
       <div className="absolute inset-0 cinematic-veil" aria-hidden />
-
-      <div className="relative mx-auto grid max-w-7xl gap-12 px-5 pb-20 pt-16 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,42%)] lg:pb-28 lg:pt-24">
+      <div className="relative mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16 lg:py-16">
         <div className="max-w-2xl">
-          <Reveal>
-            <span className="inline-flex items-center gap-2 rounded-full border border-ink-border bg-white/5 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-              <img src={logoMark} alt="" width={20} height={20} className="h-4 w-4" />
-              Instituto Felicidade Para Todos
-            </span>
-          </Reveal>
-
-          <Reveal delay={80}>
-            <h1 className="mt-7 font-display text-[2.6rem] font-semibold leading-[1.03] tracking-tight text-balance sm:text-6xl lg:text-[4.1rem]">
-              O risco psicossocial já está no seu balanço.
-              <span className="block text-gradient-gold">Falta ele estar no seu PGR.</span>
-            </h1>
-          </Reveal>
-
-          <Reveal delay={160}>
-            <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-ink-muted sm:text-lg">
-              Camada institucional de governança para fatores psicossociais: diagnóstico com
-              instrumento científico, matriz de risco auditável, plano de ação na hierarquia de
-              controles e dossiê de evidências — sempre com revisão humana qualificada.
-            </p>
-          </Reveal>
-
-          <Reveal delay={240}>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <a
-                href="#conselho"
-                className="group inline-flex items-center justify-center gap-2 rounded-full bg-gold px-7 py-4 text-sm font-semibold text-gold-foreground shadow-gold transition hover:brightness-105"
-              >
-                Solicitar Diagnóstico Executivo
-                <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
-              </a>
-              <a
-                href="#metodo"
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-ink-border bg-white/5 px-7 py-4 text-sm font-semibold text-ink-foreground backdrop-blur transition hover:bg-white/10"
-              >
-                Ver a metodologia
-                <ArrowUpRight className="h-4 w-4" />
-              </a>
-            </div>
-          </Reveal>
-
-          <Reveal delay={320}>
-            <dl className="mt-12 grid max-w-xl grid-cols-2 gap-x-6 gap-y-6 border-t border-ink-border pt-8 sm:grid-cols-4">
-              {INSTITUTIONAL.map((s) => (
-                <div key={s.label}>
-                  <dt className="font-display text-2xl font-semibold text-ink-foreground">
-                    {s.value}
-                  </dt>
-                  <dd className="mt-1 text-[11px] leading-snug text-ink-muted">{s.label}</dd>
-                </div>
-              ))}
-            </dl>
+          <Reveal><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-ink-muted"><img src={logoMark} alt="" width={20} height={20} className="size-5" /> Instituto Felicidade Para Todos</p>
+            <h1 className="mt-6 font-display text-4xl font-semibold leading-tight sm:text-5xl lg:text-6xl">Gestão NR-1.<br /><span className="text-gold">Pessoas no centro.</span><br />Decisões com evidência.</h1>
+            <p className="mt-6 max-w-xl text-base leading-7 text-ink-muted">Transforme a escuta em prioridades e o plano de ação em uma rotina de cuidado. Diagnóstico, análise e documentos de apoio conectados — com revisão humana e responsabilidade técnica.</p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row"><Button asChild size="lg" className="h-auto min-h-12 whitespace-normal bg-gold px-6 py-3 text-gold-foreground hover:bg-gold/90"><a href="#prontidao">Entender por onde começar<ArrowRight /></a></Button><Button asChild size="lg" variant="outline" className="h-auto min-h-12 whitespace-normal border-ink-border bg-ink/40 px-6 py-3 text-ink-foreground hover:bg-ink/70 hover:text-ink-foreground"><a href="#solucoes">Explorar serviços e planos<ArrowUpRight /></a></Button></div>
+            <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-ink-muted"><span className="flex items-center gap-1.5"><ShieldCheck className="size-4 text-gold" /> Revisão humana</span><span className="flex items-center gap-1.5"><Lock className="size-4 text-gold" /> Privacidade no processo</span><span className="flex items-center gap-1.5"><FileCheck2 className="size-4 text-gold" /> Evidências revisáveis</span></div>
           </Reveal>
         </div>
-
-        <div className="relative lg:pt-10">
-          <Reveal delay={200}>
-            <div className="glass-ink rounded-3xl p-6 shadow-elegant lg:ml-auto lg:max-w-sm">
-              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
-                <CalendarClock className="h-4 w-4" />
-                Obrigação em vigor
-              </div>
-              <p className="mt-3 text-sm text-ink-muted">
-                Tempo decorrido desde a referência de maio/2026 para gestão de fatores psicossociais
-                no PGR. Cada dia sem inventário é exposição acumulada.
-              </p>
-              <div className="mt-5 grid grid-cols-4 gap-2" aria-live="polite">
-                {[
-                  { v: since?.d, l: "dias" },
-                  { v: since?.h, l: "hrs" },
-                  { v: since?.m, l: "min" },
-                  { v: since?.s, l: "seg" },
-                ].map((c) => (
-                  <div
-                    key={c.l}
-                    className="rounded-xl border border-ink-border bg-black/25 px-2 py-3 text-center"
-                  >
-                    <span className="block font-display text-xl font-semibold tabular-nums text-ink-foreground">
-                      {c.v === undefined ? "—" : String(c.v).padStart(2, "0")}
-                    </span>
-                    <span className="mt-0.5 block text-[10px] uppercase tracking-widest text-ink-muted">
-                      {c.l}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-5 space-y-2.5 border-t border-ink-border pt-5">
-                {[
-                  "Diagnóstico de prontidão em 2–4 semanas",
-                  "Sem coleta de dados de trabalhadores na fase A",
-                  "Evidence pack para jurídico e procurement",
-                ].map((t) => (
-                  <p key={t} className="flex items-start gap-2 text-[13px] text-ink-muted">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-green" />
-                    {t}
-                  </p>
-                ))}
-              </div>
-            </div>
-          </Reveal>
-        </div>
+        <Reveal delay={120}><dl className="mt-10 grid max-w-2xl grid-cols-2 gap-5 border-t border-ink-border pt-6 sm:grid-cols-4">{INSTITUTIONAL.map(s => <div key={s.label}><dt className="font-display text-xl font-semibold">{s.value}</dt><dd className="mt-1 text-xs leading-5 text-ink-muted">{s.label}</dd></div>)}</dl></Reveal>
       </div>
     </section>
   );
@@ -566,51 +440,6 @@ function SectionHead({
         </p>
       )}
     </div>
-  );
-}
-
-function BoardRisk() {
-  return (
-    <section id="risco" className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
-      <Reveal>
-        <SectionHead
-          kicker="Leitura de conselho"
-          title="O que a inação custa antes de qualquer multa"
-          lead="Fatores psicossociais não aparecem no P&L com nome próprio. Aparecem como afastamento, rotatividade, queda de produtividade e passivo trabalhista — e, desde 2026, como lacuna documental na NR-1."
-        />
-      </Reveal>
-
-      <div className="mt-14 grid gap-5 lg:grid-cols-3">
-        {BOARD_RISKS.map((r, i) => (
-          <Reveal key={r.title} delay={i * 90}>
-            <article className="group relative h-full overflow-hidden rounded-3xl border border-border bg-card p-7 shadow-soft transition duration-500 hover:-translate-y-1 hover:shadow-elegant">
-              <div
-                className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-brand opacity-0 transition group-hover:opacity-100"
-                aria-hidden
-              />
-              <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-secondary text-primary">
-                <r.icon className="h-5 w-5" />
-              </span>
-              <h3 className="mt-6 font-display text-xl font-semibold text-foreground">{r.title}</h3>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{r.body}</p>
-              <div className="mt-7 flex items-baseline gap-2 border-t border-border pt-5">
-                <span className="font-display text-2xl font-semibold text-primary">{r.metric}</span>
-                <span className="text-[11px] uppercase tracking-widest text-muted-foreground">
-                  {r.metricLabel}
-                </span>
-              </div>
-            </article>
-          </Reveal>
-        ))}
-      </div>
-
-      <div className="mt-8 flex flex-wrap items-center gap-3">
-        <AskEstrategiaInline prompt="Como quantificar, para o conselho, o custo da inação em riscos psicossociais na minha empresa?" />
-        <span className="text-xs text-muted-foreground">
-          Resposta orientativa em segundos, sem cadastro.
-        </span>
-      </div>
-    </section>
   );
 }
 
@@ -714,8 +543,8 @@ function Method() {
       <Reveal>
         <SectionHead
           kicker="Método em quatro fases"
-          title="Do questionário ao documento assinável, sem saltos de rigor"
-          lead="Cada fase entrega um artefato verificável. Nada avança sem critério declarado, e nenhuma conclusão é publicada sem revisão de profissional habilitado."
+          title="Entender, priorizar, agir e acompanhar."
+          lead="Cada etapa responde a uma pergunta e organiza uma entrega. O software apoia o processo; a análise e a validação permanecem com profissionais responsáveis."
         />
       </Reveal>
 
@@ -752,8 +581,8 @@ function Evidence() {
         <Reveal>
           <SectionHead
             kicker="Evidência auditável"
-            title="Nove documentos que respondem à fiscalização — e ao conselho"
-            lead="Gerados com identidade institucional, hash de verificação e trilha imutável de eventos. Exportáveis em pacote único para auditoria, jurídico e procurement."
+            title="Evidências para orientar a gestão, não apenas preencher uma pasta."
+            lead="Documentos de apoio com identidade institucional e mecanismos de rastreabilidade. Organize o histórico para revisão técnica, auditoria e diálogo com o conselho — sem tratar um documento gerado como garantia de conformidade."
           />
           <ul className="mt-9 grid gap-2.5 sm:grid-cols-2">
             {DOCS.map((d) => (
@@ -880,8 +709,8 @@ function Roi() {
       <Reveal>
         <SectionHead
           kicker="Calculadora executiva"
-          title="Quanto o clima já custa, em reais, na sua folha"
-          lead="Estimativa transparente construída sobre parâmetros públicos (OMS/OIT, Gallup) e os seus próprios números. Serve para dimensionar prioridade — não é promessa de resultado."
+          title="Explore cenários. Não confunda estimativa com diagnóstico."
+          lead="Simulação simplificada com os valores que você informa e hipóteses explícitas: folha de 13 salários, reposição de 3 salários e presenteísmo de 5%. Os custos não são atribuídos automaticamente à saúde mental e podem se sobrepor."
         />
       </Reveal>
 
@@ -959,7 +788,7 @@ function Roi() {
                 Sobre uma folha estimada de {BRL.format(result.payroll)} ao ano. Uma redução
                 conservadora de 15% nesses vetores representaria{" "}
                 <strong className="text-ink-foreground">{BRL.format(result.recover)}</strong>{" "}
-                recuperados por ano.
+                em um cenário ilustrativo por ano, não uma previsão do efeito do app.
               </p>
             </div>
             <div className="mt-8 border-t border-ink-border pt-6">
@@ -1118,14 +947,14 @@ function FinalCta() {
   return (
     <section id="conselho" className="relative overflow-hidden bg-ink text-ink-foreground">
       <div className="pointer-events-none absolute inset-0 hairline-grid opacity-30" aria-hidden />
-      <div className="pointer-events-none absolute -left-40 top-0 h-[420px] w-[420px] rounded-full bg-gradient-sun opacity-20 blur-3xl" />
+
       <div className="relative mx-auto grid max-w-7xl gap-14 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:items-start lg:py-28">
         <Reveal>
           <SectionHead
             invert
             kicker="Próximo passo"
-            title="Comece pelo Diagnóstico Executivo de Prontidão"
-            lead="Duas a quatro semanas, sem coletar dados de trabalhadores: mapa de maturidade em seis eixos, gaps vs. ISO 45003 e Guia MTE 2026, riscos de implantação e plano 30/60/90 apresentado ao seu comitê."
+            title="Seu próximo passo pode ser uma conversa bem orientada."
+            lead="Conte o momento da sua organização. Vamos avaliar juntos se o próximo passo é um diagnóstico executivo, apoio à implantação ou uma proposta de acesso à plataforma. Escopo e condições definidos antes de qualquer compromisso."
           />
           <ul className="mt-9 grid gap-3 sm:grid-cols-2">
             {[
@@ -1162,7 +991,8 @@ function FinalCta() {
             <div className="mt-6">
               <WaitlistForm
                 source="landing_institucional"
-                serviceInterest="diagnostico-prontidao"
+                serviceInterest="jornada-prontidao-nr1"
+                contextNote="Interesse originado na homepage: avaliar diagnóstico, serviços profissionais ou proposta SaaS conforme o momento da organização."
               />
             </div>
           </div>
