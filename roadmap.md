@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Aprimorar homepage com narrativa humana, evidências contextualizadas, jornada instrucional e acesso SaaS; validar navegação e telas
+
 - [x] Kit de conversão na página principal (progresso de leitura, CTA fixo mobile, convite de saída, diagnóstico rápido, atalhos para a IA)
 - [x] Skill do chatbot aprimorada com neuromarketing ético
 - [x] Sugestões de continuidade e resumo executivo no chat
