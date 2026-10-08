@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Alinhar identidade do dashboard à homepage, adicionar orientação contextual e validar com sessão ativa
+
 - [x] Aprimorar homepage com narrativa humana, evidências contextualizadas, jornada instrucional e acesso SaaS; validar navegação e telas
 
 - [x] Kit de conversão na página principal (progresso de leitura, CTA fixo mobile, convite de saída, diagnóstico rápido, atalhos para a IA)
