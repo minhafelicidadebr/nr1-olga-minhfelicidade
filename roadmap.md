@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Alinhar identidade do dashboard à homepage, adicionar orientação contextual e validar com sessão ativa
+
 - [x] Aprimorar homepage com narrativa humana, evidências contextualizadas, jornada instrucional e acesso SaaS; validar navegação e telas
 
 - [x] Kit de conversão na página principal (progresso de leitura, CTA fixo mobile, convite de saída, diagnóstico rápido, atalhos para a IA)
@@ -8,7 +10,7 @@
 - [x] Contexto da conversa enviado junto do contato institucional
 - [x] Atalhos rápidos no painel
 - [ ] Ampliar a Sra. EstratégIA como hub com abas, tags inteligentes e conteúdo visual
-- [ ] Aplicar cinco melhorias de experiência no dashboard executivo
+- [x] Aplicar cinco melhorias de experiência no dashboard executivo
 - [ ] Validar chat e dashboard em desktop e celular
 - [x] Redesenhar `/services` com narrativa de decisão, ciência da aprendizagem e recursos visuais instrucionais
 - [x] Validar `/services` em desktop e celular

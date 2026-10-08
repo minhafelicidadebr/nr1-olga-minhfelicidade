@@ -367,6 +367,49 @@
   }
 }
 
+/* Dashboard shares the institutional tokens without changing public pages. */
+.dashboard-shell {
+  background: var(--surface-1);
+}
+.dashboard-workspace :is(h1, h2, h3, .font-display) {
+  letter-spacing: 0;
+}
+.dashboard-shell > div > aside:not([role="dialog"]) {
+  background: var(--ink);
+  border-color: var(--ink-border);
+  color: var(--ink-foreground);
+  overflow-y: auto;
+}
+.dashboard-shell > div > aside:not([role="dialog"]) :is(.text-foreground, .font-display) {
+  color: var(--ink-foreground);
+}
+.dashboard-shell > div > aside:not([role="dialog"]) .text-muted-foreground {
+  color: var(--ink-muted);
+}
+.dashboard-shell > div > aside:not([role="dialog"]) :is(.bg-background, .bg-card) {
+  background: var(--ink-2);
+  border-color: var(--ink-border);
+}
+.dashboard-shell > div > aside:not([role="dialog"]) a:hover {
+  background: var(--ink-2);
+  color: var(--ink-foreground);
+}
+.dashboard-shell > div > aside:not([role="dialog"]) nav a[aria-current="page"] {
+  background: var(--gold);
+  background-image: none;
+  color: var(--gold-foreground);
+}
+.dashboard-masthead {
+  border-bottom: 3px solid var(--gold);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-shell *, .dashboard-shell *::before, .dashboard-shell *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* ── Landing institucional: superfície "ink" cinematográfica ─────────────── */
 :root {
   --ink: oklch(0.19 0.03 220);
