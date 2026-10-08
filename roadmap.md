@@ -1,5 +1,9 @@
 # Roadmap
 
+- [ ] Destacar logo no acesso/cadastro e validar legibilidade
+- [ ] Unificar avatar e janela da EstratégIA pública e autenticada, preservando contexto e fontes
+- [ ] Alinhar PDFs à marca e validar geração e leitura
+
 - [x] Alinhar identidade do dashboard à homepage, adicionar orientação contextual e validar com sessão ativa
 
 - [x] Aprimorar homepage com narrativa humana, evidências contextualizadas, jornada instrucional e acesso SaaS; validar navegação e telas
