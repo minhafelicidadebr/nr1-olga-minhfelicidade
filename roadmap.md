@@ -1,9 +1,9 @@
 # Roadmap
 
 - [x] Ajustar logo de Serviços para fundo escuro com o arquivo fornecido
-- [ ] Refinar indicadores e planos da homepage após seleção visual
+- [x] Refinar indicadores e planos da homepage com contraste e profundidade elegantes
 - [x] Validar logo de Serviços no computador e celular
-- [ ] Validar CTAs e cards após escolha visual
+- [x] Validar CTAs e cards no computador e celular
 
 - [x] Destacar logo no acesso/cadastro e validar legibilidade
 - [x] Unificar avatar e janela da EstratégIA pública e autenticada, preservando contexto e fontes
