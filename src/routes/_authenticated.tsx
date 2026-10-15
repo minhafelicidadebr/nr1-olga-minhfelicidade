@@ -134,7 +134,7 @@ function AuthenticatedLayout() {
       <div className="relative flex min-h-screen flex-col lg:flex-row">
         <MobileTopBar orgName={orgName} email={email} persona={persona} />
         <Sidebar orgName={orgName} email={email} persona={persona} />
-        <main className="min-w-0 flex-1 overflow-x-hidden">
+        <main className="dashboard-workspace min-w-0 flex-1 overflow-x-hidden">
           <Outlet />
         </main>
         <EstrategIADrawer />
