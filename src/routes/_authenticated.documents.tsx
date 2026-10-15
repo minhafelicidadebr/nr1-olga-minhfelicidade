@@ -227,198 +227,313 @@ function DocsPage() {
     }
   }
 
+  const docs: any[] = data?.documents ?? [];
+  const GROUPS = ["Diagnóstico", "Plano & Auditoria", "Compliance & Comunicação"] as const;
+  const kindOf = (d: any): Kind | undefined =>
+    d.kind ?? CATALOG.find((c) => d.title?.toLowerCase().includes(c.title.toLowerCase()))?.kind;
+  const countByKind = (k: Kind) => docs.filter((d) => kindOf(d) === k).length;
+  const covered = CATALOG.filter((c) => countByKind(c.kind) > 0).length;
+  const coverage = Math.round((covered / CATALOG.length) * 100);
+  const groupStats = GROUPS.map((g) => {
+    const items = CATALOG.filter((c) => c.group === g);
+    const emitted = items.reduce((s, c) => s + countByKind(c.kind), 0);
+    const done = items.filter((c) => countByKind(c.kind) > 0).length;
+    return { g, total: items.length, done, emitted };
+  });
+  const maxEmitted = Math.max(1, ...groupStats.map((s) => s.emitted));
+  const totalBytes = docs.reduce((s, d) => s + (d.byte_size ?? 0), 0);
+  const last = docs[0];
+  const [filter, setFilter] = useState<(typeof GROUPS)[number] | "Todos">("Todos");
+  const [q, setQ] = useState("");
+  const visibleDocs = docs.filter((d) => {
+    const k = kindOf(d);
+    const g = CATALOG.find((c) => c.kind === k)?.group;
+    return (filter === "Todos" || g === filter) && d.title.toLowerCase().includes(q.toLowerCase());
+  });
+  const groupTone: Record<string, string> = {
+    Diagnóstico: "bg-primary/10 text-primary border-primary/30",
+    "Plano & Auditoria": "bg-accent/15 text-accent-foreground border-accent/40",
+    "Compliance & Comunicação": "bg-success/10 text-success border-success/30",
+  };
+  const disabled = busy !== null || busyDemo !== null;
+
   return (
-    <div className="px-6 py-10 sm:px-10">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">
-            Fábrica de PDFs
-          </p>
-          <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight text-foreground">
-            Documentos auditáveis
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Gere DRPS, Plano de Ação e RA-NR1 com versionamento e <strong>hash SHA-256</strong>.
-            Conformidade NR-1 (Portaria MTE 1.419/2024) e ISO 45003.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <label className="text-xs uppercase tracking-widest text-muted-foreground">Ciclo</label>
-          <select
-            value={cycleId}
-            onChange={(e) => setCycleId(e.target.value)}
-            data-testid="document-cycle-select"
-            className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
-          >
-            <option value="">Sem ciclo</option>
-            {cycles.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+    <div className="mx-auto w-full max-w-7xl space-y-8 px-4 py-8 sm:px-8 lg:py-10">
+      {/* Masthead */}
+      <header className="dashboard-masthead relative overflow-hidden rounded-3xl bg-ink p-6 text-primary-foreground shadow-elegant sm:p-8">
+        <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-accent/20 blur-3xl" />
+        <div className="relative grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-accent">
+              Biblioteca institucional · NR-1
+            </p>
+            <h1 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+              Documentos auditáveis
+            </h1>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-primary-foreground/75">
+              Gere, versione e baixe as evidências da sua gestão psicossocial. Cada PDF é selado
+              com SHA-256 e segue NR-1 (Portaria MTE 1.419/2024) e ISO 45003.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-primary-foreground/15 bg-primary-foreground/5 p-4 backdrop-blur">
+            <label className="text-[11px] font-semibold uppercase tracking-widest text-primary-foreground/70">
+              Ciclo de referência
+            </label>
+            <select
+              value={cycleId}
+              onChange={(e) => setCycleId(e.target.value)}
+              data-testid="document-cycle-select"
+              className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground"
+            >
+              <option value="">Sem ciclo</option>
+              {cycles.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <button
+              onClick={runBundle}
+              disabled={busyZip || !cycleId}
+              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition hover:opacity-90 disabled:opacity-50"
+            >
+              {busyZip ? <Loader2 className="h-4 w-4 animate-spin" /> : <Package className="h-4 w-4" />}
+              {busyZip ? "Gerando pacote…" : "Exportar pacote ZIP do ciclo"}
+            </button>
+          </div>
         </div>
       </header>
 
       {toast && (
         <div
-          className="mt-4 rounded-xl border border-primary/40 bg-primary/5 px-4 py-3 text-sm text-foreground"
+          role="status"
+          className="rounded-2xl border border-primary/40 bg-primary/5 px-4 py-3 text-sm text-foreground"
           data-testid="document-toast"
         >
           {toast}
         </div>
       )}
 
-      <section className="mt-6 overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/10 via-accent/5 to-background p-6 shadow-soft">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-primary text-primary-foreground shadow-elegant">
-              <Package className="h-6 w-6" />
+      {/* KPIs + chart */}
+      <section className="grid gap-4 lg:grid-cols-[1fr_1.3fr]">
+        <div className="grid grid-cols-2 gap-4">
+          {[
+            { l: "Cobertura do catálogo", v: `${coverage}%`, h: `${covered} de ${CATALOG.length} tipos emitidos` },
+            { l: "Versões emitidas", v: String(docs.length), h: "Todas com hash SHA-256" },
+            { l: "Volume armazenado", v: fmtBytes(totalBytes), h: "Privado por organização" },
+            {
+              l: "Última emissão",
+              v: last ? new Date(last.created_at).toLocaleDateString("pt-BR") : "—",
+              h: last ? last.title : "Nenhuma ainda",
+            },
+          ].map((k) => (
+            <div key={k.l} className="rounded-2xl border border-border bg-card p-4 shadow-soft">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">{k.l}</p>
+              <p className="mt-2 font-display text-2xl font-semibold text-foreground">{k.v}</p>
+              <p className="mt-1 truncate text-xs text-muted-foreground" title={k.h}>{k.h}</p>
             </div>
-            <div>
-              <h2 className="font-display text-xl font-semibold text-foreground">
-                Pacote NR-1 consolidado (.zip)
-              </h2>
-              <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-                Um clique gera <strong>DRPS + Controles + Plano de Ação + RA-NR1</strong> do ciclo
-                selecionado, com <strong>MANIFEST.json</strong> assinado (SHA-256) — pronto para
-                auditoria do MTE.
-              </p>
-            </div>
+          ))}
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-5 shadow-soft">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="font-display text-lg font-semibold text-foreground">Evidências por eixo</h2>
+            <span className="text-xs text-muted-foreground">tipos cobertos · versões</span>
           </div>
-          <button
-            onClick={runBundle}
-            disabled={busyZip || !cycleId}
-            className="inline-flex items-center gap-2 rounded-full bg-gradient-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 disabled:opacity-60"
-          >
-            {busyZip ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Download className="h-4 w-4" />
-            )}
-            {busyZip ? "Gerando pacote…" : "Exportar ZIP do ciclo"}
-          </button>
+          <div className="mt-5 space-y-4">
+            {groupStats.map((s) => (
+              <div key={s.g}>
+                <div className="flex justify-between text-sm">
+                  <span className="font-medium text-foreground">{s.g}</span>
+                  <span className="tabular-nums text-muted-foreground">
+                    {s.done}/{s.total} · {s.emitted} {s.emitted === 1 ? "versão" : "versões"}
+                  </span>
+                </div>
+                <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="h-full rounded-full bg-gradient-primary transition-all duration-700"
+                    style={{ width: `${Math.max(4, (s.done / s.total) * 100)}%` }}
+                  />
+                </div>
+                <div className="mt-1 h-1 overflow-hidden rounded-full bg-muted/60">
+                  <div className="h-full rounded-full bg-accent" style={{ width: `${(s.emitted / maxEmitted) * 100}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
-      {(["Diagnóstico", "Plano & Auditoria", "Compliance & Comunicação"] as const).map((group) => (
-        <section key={group} className="mt-10">
-          <h2 className="font-display text-lg font-semibold text-foreground">{group}</h2>
-          <div className="mt-4 grid gap-4 lg:grid-cols-3">
-            {CATALOG.filter((c) => c.group === group).map((c) => (
-              <article
-                key={c.kind}
-                className="rounded-3xl border border-border bg-card p-6 shadow-soft"
+      {/* Catalog table */}
+      <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-soft">
+        <div className="border-b border-border px-5 py-4 sm:px-6">
+          <h2 className="font-display text-xl font-semibold text-foreground">Catálogo de documentos</h2>
+          <p className="text-sm text-muted-foreground">
+            “Gerar versão” registra um PDF oficial; “Demo” mostra uma amostra sem salvar.
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] text-sm">
+            <thead className="bg-muted/40 text-[11px] uppercase tracking-widest text-muted-foreground">
+              <tr>
+                <th className="px-5 py-3 text-left sm:px-6">Documento</th>
+                <th className="px-4 py-3 text-left">Finalidade</th>
+                <th className="px-4 py-3 text-center">Versões</th>
+                <th className="px-5 py-3 text-right sm:px-6">Ações</th>
+              </tr>
+            </thead>
+            {GROUPS.map((group) => (
+              <tbody key={group}>
+                <tr className="bg-secondary/40">
+                  <td colSpan={4} className="px-5 py-2 sm:px-6">
+                    <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${groupTone[group]}`}>
+                      {group}
+                    </span>
+                  </td>
+                </tr>
+                {CATALOG.filter((c) => c.group === group).map((c) => {
+                  const n = countByKind(c.kind);
+                  return (
+                    <tr key={c.kind} className="border-t border-border transition-colors hover:bg-primary/5">
+                      <td className="px-5 py-4 sm:px-6">
+                        <div className="flex items-center gap-3">
+                          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-primary text-primary-foreground">
+                            <FileText className="h-4 w-4" />
+                          </div>
+                          <div>
+                            <p className="font-semibold text-foreground">{c.title}</p>
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-success">
+                              <ShieldCheck className="h-3 w-3" /> SHA-256
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="max-w-sm px-4 py-4 text-muted-foreground">{c.desc}</td>
+                      <td className="px-4 py-4 text-center">
+                        <span
+                          className={`inline-flex min-w-8 justify-center rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${n ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}
+                        >
+                          {n}
+                        </span>
+                      </td>
+                      <td className="px-5 py-4 sm:px-6">
+                        <div className="flex justify-end gap-2">
+                          <button
+                            onClick={() => runDemo(c.kind, c.title)}
+                            disabled={disabled}
+                            title="PDF de demonstração com identidade do Instituto (não salva)"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary transition hover:bg-primary/10 disabled:opacity-60"
+                          >
+                            {busyDemo === c.kind ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
+                            Demo
+                          </button>
+                          <button
+                            onClick={() => mut.mutate(c.kind)}
+                            disabled={disabled}
+                            data-testid={`generate-document-${c.kind}`}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 disabled:opacity-60"
+                          >
+                            {busy === c.kind ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                            {busy === c.kind ? "Gerando…" : "Gerar versão"}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            ))}
+          </table>
+        </div>
+      </section>
+
+      {/* Emitted versions */}
+      <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-soft">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
+          <div>
+            <h2 className="font-display text-xl font-semibold text-foreground">Versões emitidas</h2>
+            <p className="text-sm text-muted-foreground">Histórico selado e armazenado de forma privada.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Buscar documento…"
+              aria-label="Buscar documento"
+              className="w-44 rounded-full border border-border bg-background px-3 py-1.5 text-sm text-foreground"
+            />
+            {(["Todos", ...GROUPS] as const).map((g) => (
+              <button
+                key={g}
+                onClick={() => setFilter(g)}
+                aria-pressed={filter === g}
+                className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${filter === g ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:border-primary/40"}`}
               >
-                <div className="flex items-start justify-between">
-                  <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-primary text-primary-foreground">
-                    <FileText className="h-5 w-5" />
-                  </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
-                    <ShieldCheck className="h-3 w-3" /> SHA-256
-                  </span>
-                </div>
-                <h3 className="mt-4 font-display text-xl font-semibold text-foreground">
-                  {c.title}
-                </h3>
-                <p className="mt-1 text-sm text-muted-foreground">{c.desc}</p>
-                <div className="mt-5 grid grid-cols-[1fr_auto] gap-2">
-                  <button
-                    onClick={() => mut.mutate(c.kind)}
-                    disabled={busy !== null || busyDemo !== null}
-                    data-testid={`generate-document-${c.kind}`}
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 disabled:opacity-60"
-                  >
-                    {busy === c.kind ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Sparkles className="h-4 w-4" />
-                    )}
-                    {busy === c.kind ? "Gerando…" : "Gerar versão"}
-                  </button>
-                  <button
-                    onClick={() => runDemo(c.kind, c.title)}
-                    disabled={busy !== null || busyDemo !== null}
-                    title="Gerar PDF de demonstração com identidade do Instituto (não persiste)"
-                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-primary/40 bg-primary/5 px-3 py-2.5 text-xs font-semibold text-primary transition hover:bg-primary/10 disabled:opacity-60"
-                  >
-                    {busyDemo === c.kind ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Eye className="h-3.5 w-3.5" />
-                    )}
-                    Demo
-                  </button>
-                </div>
-              </article>
+                {g}
+              </button>
             ))}
           </div>
-        </section>
-      ))}
-
-      <section className="mt-12">
-        <h2 className="font-display text-2xl font-semibold text-foreground">Versões emitidas</h2>
-        <p className="text-sm text-muted-foreground">
-          Cada PDF é selado com hash SHA-256 e armazenado de forma privada por organização.
-        </p>
-        <div className="mt-5 overflow-hidden rounded-2xl border border-border bg-card">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/40 text-xs uppercase tracking-widest text-muted-foreground">
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-sm">
+            <thead className="bg-muted/40 text-[11px] uppercase tracking-widest text-muted-foreground">
               <tr>
-                <th className="px-4 py-3 text-left">Documento</th>
+                <th className="px-5 py-3 text-left sm:px-6">Documento</th>
                 <th className="px-4 py-3 text-left">Versão</th>
                 <th className="px-4 py-3 text-left">SHA-256</th>
-                <th className="px-4 py-3 text-left">Tamanho</th>
+                <th className="px-4 py-3 text-right">Tamanho</th>
                 <th className="px-4 py-3 text-left">Emitido</th>
-                <th className="px-4 py-3" />
+                <th className="px-5 py-3 sm:px-6" />
               </tr>
             </thead>
             <tbody>
               {isLoading && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
-                    Carregando…
-                  </td>
+                  <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">Carregando…</td>
                 </tr>
               )}
-              {!isLoading && (data?.documents ?? []).length === 0 && (
+              {!isLoading && visibleDocs.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
-                    Nenhum documento emitido ainda.
+                  <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+                    {docs.length ? "Nenhum documento para este filtro." : "Nenhum documento emitido ainda. Comece pelo DRPS no catálogo acima."}
                   </td>
                 </tr>
               )}
-              {(data?.documents ?? []).map((d: any) => (
-                <tr
-                  key={d.id}
-                  data-testid="document-row"
-                  data-document-title={d.title}
-                  data-document-cycle={d.cycle_id ?? ""}
-                  className="border-t border-border"
-                >
-                  <td className="px-4 py-3 font-medium text-foreground">{d.title}</td>
-                  <td className="px-4 py-3 text-muted-foreground">v{d.version}</td>
-                  <td
-                    className="px-4 py-3 font-mono text-[11px] text-muted-foreground"
-                    title={d.sha256}
+              {visibleDocs.map((d: any) => {
+                const g = CATALOG.find((c) => c.kind === kindOf(d))?.group;
+                return (
+                  <tr
+                    key={d.id}
+                    data-testid="document-row"
+                    data-document-title={d.title}
+                    data-document-cycle={d.cycle_id ?? ""}
+                    className="border-t border-border transition-colors even:bg-muted/20 hover:bg-primary/5"
                   >
-                    {d.sha256.slice(0, 16)}…
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">{fmtBytes(d.byte_size)}</td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {new Date(d.created_at).toLocaleString("pt-BR")}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button
-                      onClick={() => download(d.id)}
-                      data-testid="download-document"
-                      className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs font-semibold text-foreground hover:border-primary/40"
-                    >
-                      <Download className="h-3 w-3" /> Baixar
-                    </button>
-                  </td>
-                </tr>
-              ))}
+                    <td className="px-5 py-3 sm:px-6">
+                      <p className="font-medium text-foreground">{d.title}</p>
+                      {g && (
+                        <span className={`mt-1 inline-flex rounded-full border px-2 py-0 text-[10px] font-semibold ${groupTone[g]}`}>{g}</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs text-secondary-foreground">v{d.version}</span>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground" title={d.sha256}>
+                      {d.sha256.slice(0, 16)}…
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{fmtBytes(d.byte_size)}</td>
+                    <td className="px-4 py-3 text-muted-foreground">{new Date(d.created_at).toLocaleString("pt-BR")}</td>
+                    <td className="px-5 py-3 text-right sm:px-6">
+                      <button
+                        onClick={() => download(d.id)}
+                        data-testid="download-document"
+                        className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-primary hover:text-primary"
+                      >
+                        <Download className="h-3 w-3" /> Baixar
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
