@@ -152,6 +152,9 @@ export default async (env: ConfigEnv) => {
         "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(key),
         "process.env.SUPABASE_URL": JSON.stringify(url),
         "process.env.SUPABASE_PUBLISHABLE_KEY": JSON.stringify(key),
+        // MVP oficial: estágio declarado "piloto" (piloto controlado assistido).
+        // Flags de operação real continuam fail-closed e independentes.
+        "import.meta.env.VITE_PRODUCT_STAGE": JSON.stringify(process.env.VITE_PRODUCT_STAGE || "piloto"),
       },
     },
   })(env);
