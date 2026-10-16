@@ -117,8 +117,8 @@ const DECISION_PATH = [
 ];
 
 function ServicesPage() {
-  const available = getAvailableServices();
-  const conditional = getConditionalServices();
+  const available = getAvailableServices().filter((s) => s.layer === "A");
+  const conditional = getAvailableServices().filter((s) => s.layer === "B");
   const [selection, setSelection] = useState<{ code: ServicePlanCode; period: PricingPeriod } | null>(null);
   const [serviceInterest, setServiceInterest] = useState("jornada-prontidao-nr1");
   const selectedPrice = selection ? simulatePlanPrice(selection.code, selection.period) : null;
@@ -291,20 +291,19 @@ function ServicesPage() {
           <div className="grid gap-10 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16">
             <div>
               <div className="inline-flex items-center gap-2 rounded-full bg-warning/15 px-3 py-1 text-xs font-semibold text-foreground">
-                <LockKeyhole className="size-3.5 text-warning" /> Próxima fase · condicionada
+                <LockKeyhole className="size-3.5 text-warning" /> Ciclo completo · disponível
               </div>
               <h2 className="mt-5 font-display text-4xl font-semibold text-foreground">
-                A coleta só começa quando a organização estiver pronta.
+                Avaliação, plano e acompanhamento com o COPSOQ II-Br.
               </h2>
               <p className="mt-4 leading-7 text-muted-foreground">
-                Os serviços da Camada B formam a continuidade do ciclo. Eles permanecem
-                condicionados aos gates operacionais e científicos — uma proteção para a empresa e
-                para os trabalhadores.
+                Os serviços da Camada B dão continuidade ao ciclo, com instrumento licenciado e revisado
+                cientificamente. Cada ciclo abre com comunicado, consentimento e proteção de anonimato.
               </p>
               <div className="mt-7 border-l-2 border-warning pl-4">
                 <p className="text-sm font-semibold text-foreground">Princípio de segurança</p>
                 <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  Nenhuma disponibilidade é presumida antes da aprovação do gate de coleta.
+                  Resultados só aparecem por grupos com 5 ou mais respostas, sempre com revisão humana.
                 </p>
               </div>
             </div>
