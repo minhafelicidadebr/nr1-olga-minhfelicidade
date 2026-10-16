@@ -96,6 +96,24 @@ export function Field({
         )}
         <input
           {...props}
+          onInvalid={(e) => {
+            const el = e.currentTarget;
+            const v = el.validity;
+            el.setCustomValidity(
+              v.valueMissing
+                ? "Preencha este campo."
+                : v.typeMismatch && el.type === "email"
+                  ? "Informe um e-mail válido (ex.: nome@empresa.com)."
+                  : v.tooShort
+                    ? `Use no mínimo ${el.minLength} caracteres.`
+                    : "Valor inválido.",
+            );
+            props.onInvalid?.(e);
+          }}
+          onInput={(e) => {
+            e.currentTarget.setCustomValidity("");
+            props.onInput?.(e);
+          }}
           className={`w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring/30 ${
             icon ? "pl-9" : ""
           }`}
