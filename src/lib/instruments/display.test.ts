@@ -3,7 +3,6 @@ import {
   CYCLE_INSTRUMENTS,
   describeInstrument,
   describeInstrumentCard,
-  estimateMinutes,
   instrumentShortLabel,
   listInstrumentOptions,
 } from "./display";
@@ -65,6 +64,8 @@ describe("honestidade do rótulo — nenhuma opção promete coleta que não ent
     ] as const) {
       const d = describeInstrument(v, null);
       expect(d.nominalOnly).toBe(true);
+      expect(d.renderedForm).toBe("synthetic_16_item_sample");
+      expect(d.syntheticSampleItemCount).toBe(DEMO_INSTRUMENT.items.length);
       expect(d.effectiveItemCount).toBe(DEMO_INSTRUMENT.items.length);
       expect(d.effectiveManifestName).toBe(DEMO_INSTRUMENT.name);
     }
@@ -135,18 +136,6 @@ describe("SRQ-20", () => {
   });
 });
 
-describe("estimateMinutes", () => {
-  it("cresce com o número de itens", () => {
-    expect(estimateMinutes(76)).toBeGreaterThan(estimateMinutes(41));
-    expect(estimateMinutes(41)).toBeGreaterThan(estimateMinutes(16));
-  });
-
-  it("nunca retorna zero", () => {
-    expect(estimateMinutes(0)).toBe(1);
-    expect(estimateMinutes(1)).toBe(1);
-  });
-});
-
 describe("listInstrumentOptions / instrumentShortLabel", () => {
   it("cobre todas as opções do enum, sem duplicar", () => {
     const opts = listInstrumentOptions();
@@ -190,6 +179,8 @@ describe("MICRO-WAVE 28 — UI truth for the canonical BR Short binding", () => 
     const d = describeInstrument("copsoq_short", COPSOQ2_BR_SHORT_VERSION_ID);
     expect(d.effectiveItemCount).toBe(40);
     expect(d.effectiveDimensionCount).toBe(23);
+    expect(d.renderedForm).toBe("governed_manifest");
+    expect(d.syntheticSampleItemCount).toBeNull();
     expect(d.effectiveItemCount).not.toBe(DEMO_INSTRUMENT.items.length);
   });
 
@@ -209,8 +200,9 @@ describe("MICRO-WAVE 28 — UI truth for the canonical BR Short binding", () => 
   it("without a binding, copsoq_short still falls back honestly to the demo's own 16-item metadata", () => {
     const d = describeInstrument("copsoq_short", null);
     expect(d.nominalOnly).toBe(true);
+    expect(d.renderedForm).toBe("synthetic_16_item_sample");
+    expect(d.syntheticSampleItemCount).toBe(16);
     expect(d.effectiveItemCount).toBe(DEMO_INSTRUMENT.items.length);
-    expect(d.effectiveItemCount).toBe(16);
   });
 });
 
@@ -249,6 +241,6 @@ describe("MICRO-WAVE 29 — describeInstrumentCard resolves its own binding, no 
     const card = describeInstrumentCard("copsoq_medium");
     expect(card.nominalOnly).toBe(true);
     expect(card.itemsLabel).toBe(`${DEMO_INSTRUMENT.items.length} itens`);
-    expect(card.showDuration).toBe(true);
+    expect(card.showDuration).toBe(false);
   });
 });

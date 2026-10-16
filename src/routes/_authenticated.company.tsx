@@ -21,7 +21,7 @@ import {
   Trash2,
   MapPin,
 } from "lucide-react";
-import { estimateMinutes, listInstrumentOptions } from "@/lib/instruments/display";
+import { listInstrumentOptions } from "@/lib/instruments/display";
 
 // Setores tradicionais comuns em empresas brasileiras — clique para adicionar.
 const SECTOR_PRESETS = [
@@ -195,7 +195,7 @@ function CompanyPage() {
     if (navigator.share) {
       navigator
         .share({ title: "Código de convite Felicidade NR-1", text: code, url })
-        .catch(() => {});
+        .catch(() => { });
     } else {
       navigator.clipboard.writeText(url);
       setCopied(true);
@@ -531,11 +531,10 @@ function CompanyPage() {
                 <button
                   type="button"
                   onClick={() => setInstrument(opt.value as Org["instrument"])}
-                  className={`w-full rounded-2xl border p-4 text-left transition ${
-                    active
-                      ? "border-primary bg-primary/5 shadow-soft"
-                      : "border-border bg-background hover:border-primary/40"
-                  }`}
+                  className={`w-full rounded-2xl border p-4 text-left transition ${active
+                    ? "border-primary bg-primary/5 shadow-soft"
+                    : "border-border bg-background hover:border-primary/40"
+                    }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -559,7 +558,7 @@ function CompanyPage() {
                       )}
                     </div>
                     <span className="text-[11px] text-muted-foreground">
-                      {opt.effectiveItemCount} itens · ~{estimateMinutes(opt.effectiveItemCount)}min
+                      {opt.effectiveItemCount} itens · {opt.effectiveDimensionCount} dimensões
                     </span>
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{opt.hint}</p>

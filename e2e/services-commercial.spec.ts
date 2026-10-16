@@ -1,0 +1,120 @@
+import { test, expect } from "./fixtures";
+
+const VIEWPORT_CONTRACT = [
+  "services-hero-problem",
+  "services-hero-a1",
+  "services-hero-receipt",
+  "services-hero-reference",
+  "services-hero-limit",
+  "services-availability",
+  "services-gates-summary",
+  "services-hero-data-boundary",
+  "services-hero-cta",
+];
+
+test.describe("services commercial journey", () => {
+  test("redirects pricing with only valid campaign parameters", async ({ request }) => {
+    const response = await request.get(
+      "/pricing?utm_source=partner&utm_campaign=journey&plan=trial&token=secret",
+      { maxRedirects: 0 },
+    );
+    expect(response.status()).toBe(308);
+    const location = response.headers().location;
+    expect(location).toBe("/services?utm_source=partner&utm_campaign=journey#investimento");
+  });
+
+  test("pricing never exposes the legacy SaaS proposal", async ({ page }) => {
+    await page.goto("/pricing?plan=profissional");
+    await expect(page).toHaveURL(/\/services(?:\?.*)?#investimento$/);
+    await expect(
+      page.getByText(/Trial|Essencial|Enterprise|preço mensal|billing|\/mês/i),
+    ).toHaveCount(0);
+  });
+
+  test("first viewport communicates the required decision facts", async ({ page }) => {
+    await page.goto("/services");
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+    const viewportHeight = page.viewportSize()?.height ?? 900;
+    for (const id of VIEWPORT_CONTRACT) {
+      const locator = page.locator(`#${id}`);
+      await expect(locator).toBeVisible();
+      const box = await locator.boundingBox();
+      expect(box, id).not.toBeNull();
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height, id).toBeLessThanOrEqual(viewportHeight);
+    }
+    await expect(page.locator("#services-hero-a1")).toContainText(/A1|Compreender|recomendado/i);
+    await expect(page.locator("#services-hero-reference")).toContainText(
+      /A partir de R\$\s*9\.900/,
+    );
+    await expect(page.locator("#services-hero-limit")).toContainText("200");
+    await expect(page.locator("#services-availability")).toContainText(/Registre interesse/);
+    await expect(page.locator("#services-gates-summary")).toContainText(/B1–B4|gates/i);
+    await expect(page.locator("#services-hero-data-boundary")).toContainText(
+      /dados sintéticos|dados reais de trabalhadores/i,
+    );
+    await expect(page.locator("#services-hero-cta")).toHaveAttribute("href", "#contato");
+  });
+
+  test("renders the comparison, investment sums, gated phases and accessible contact form", async ({
+    page,
+  }) => {
+    await page.goto("/services");
+    await expect(page.getByRole("heading", { name: /Uma visão para escolher/ })).toBeVisible();
+    await expect(page.getByText("A partir de R$ 29.800")).toBeVisible();
+    await expect(page.getByText("A partir de R$ 37.700")).toBeVisible();
+    for (const code of ["B1", "B2", "B3", "B4"]) {
+      const card = page.getByText(code, { exact: true }).last();
+      await expect(card).toBeVisible();
+    }
+    await expect(page.getByLabel("E-mail de trabalho *")).toBeVisible();
+    await expect(page.getByLabel("Organização")).toBeVisible();
+    await expect(page.getByLabel("Nº de colaboradores")).toBeVisible();
+    await expect(page.getByLabel(/Consinto com o uso/)).toBeVisible();
+  });
+
+  test("submits only a synthetic lead to the loopback backend", async ({ page }) => {
+    await page.goto("/services#contato");
+    await page.getByLabel("E-mail de trabalho *").fill("synthetic-buyer@example.test");
+    await page.getByLabel("Organização").fill("Organização sintética");
+    await page.getByLabel("Nº de colaboradores").fill("200");
+    await page.getByLabel("Setor").fill("Tecnologia");
+    await page.getByLabel(/Consinto com o uso/).check();
+    const leadResponse = page.waitForResponse((response) =>
+      response.url().includes("/rest/v1/rpc/submit_lead"),
+    );
+    await page.getByRole("button", { name: /Solicitar contato/ }).click();
+    const response = await leadResponse;
+    expect(response.status()).toBe(200);
+    await expect(page.locator('#contato [role="status"]')).toContainText(/Recebemos seu interesse/);
+  });
+
+  test("retires the public chat endpoint", async ({ request }) => {
+    for (const method of ["get", "post"] as const) {
+      const response = await request[method]("/api/public/estrategia-chat");
+      expect(response.status()).toBe(410);
+    }
+  });
+
+  test("publishes canonical metadata and sitemap without pricing", async ({ page, request }) => {
+    await page.goto("/services");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      "https://nr1-ia.lovable.app/services",
+    );
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+      "content",
+      "https://nr1-ia.lovable.app/services",
+    );
+    const sitemap = await request.get("/sitemap.xml");
+    expect(sitemap.ok()).toBe(true);
+    const xml = await sitemap.text();
+    expect(xml).toContain("https://nr1-ia.lovable.app/services");
+    expect(xml).not.toContain("/pricing");
+  });
+});

@@ -111,17 +111,13 @@ in `docs/ORC2_H2_PROMOTION_PACKET.md` Step 10 before continuing further.
 
 ## Public chat
 
-- [ ] The existing public chat (Sra. EstratégIA / `PublicEstrategIAChat`)
-      behaves exactly as before this promotion — same streaming behavior,
-      same persistence/history, same sanitization of input.
-- [ ] The chat's marketing/help copy does **not** claim retrieval-augmented
-      generation (RAG) or verifiable source-grounding unless that capability
-      has been separately and actually proven in this promotion (per
-      `ORC2_RECONCILIATION_MATRIX.md`, RAG remains `NOT_IMPLEMENTED/FUTURE`
-      as of this workstream).
-- [ ] Chat context handoff to the leads backoffice (`_authenticated.leads.tsx`
-      "Contexto da conversa" column, from the recent origin/main drift) still
-      displays correctly for a chat-originated lead.
+- [ ] The local public chat route returns HTTP 410 before any gateway, prompt,
+      source or persistence import. This is a local tombstone check only.
+- [ ] The public landing and `/services` contain no free-chat trigger; the
+      handoff is the static contact form at `/services#contato`.
+- [ ] The remote Edge Function status is checked separately by an authorized
+      operator before any future deploy or rollback. Editing this repository
+      does not assert that the previously published function was removed.
 
 ## Responsive
 

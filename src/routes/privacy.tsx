@@ -1,177 +1,102 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { absoluteUrl } from "@/lib/seo";
+
+const CANONICAL_URL = absoluteUrl("/privacy");
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
-    meta: [{ title: "Política de Privacidade · Instituto Felicidade Para Todos" }],
+    meta: [
+      { title: "Política de Privacidade · Instituto Felicidade Para Todos" },
+      {
+        name: "description",
+        content:
+          "Documento preliminar sobre dados tratados nesta demonstração e no formulário de contato.",
+      },
+      { property: "og:url", content: CANONICAL_URL },
+    ],
+    links: [{ rel: "canonical", href: CANONICAL_URL }],
   }),
   component: PrivacyPage,
 });
 
 function PrivacyPage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
+    <main className="mx-auto max-w-3xl px-5 py-14 sm:px-8 sm:py-20">
       <p className="text-xs font-semibold uppercase tracking-widest text-amber-700">
         Documento preliminar · sujeito a revisão jurídica e do DPO
       </p>
-      <h1 className="mt-2 font-display text-3xl font-semibold text-foreground">
-        Política de Privacidade
-      </h1>
+      <h1 className="mt-3 font-display text-4xl font-semibold">Política de Privacidade</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         Última atualização: 21/07/2026 · Versão 0.2 (rascunho)
       </p>
 
-      <div className="mt-8 space-y-6 text-sm leading-relaxed text-foreground">
+      <div className="mt-8 space-y-8 text-sm leading-relaxed">
         <section>
-          <h2 className="font-display text-lg font-semibold">1. Controlador</h2>
+          <h2 className="font-display text-xl font-semibold">1. Responsável e contato</h2>
           <p className="mt-2">
-            <strong>Instituto Felicidade Para Todos</strong>
-            <br />
-            CNPJ: [a definir]
-            <br />
-            Encarregado (DPO):{" "}
-            <a className="text-primary hover:underline" href="mailto:dpo@felicidadeparatodos.org">
+            Instituto Felicidade Para Todos. O contato para dúvidas sobre dados é{" "}
+            <a className="text-primary underline" href="mailto:dpo@felicidadeparatodos.org">
               dpo@felicidadeparatodos.org
             </a>
+            . O cadastro institucional ainda precisa ser complementado e revisado.
           </p>
         </section>
-
         <section>
-          <h2 className="font-display text-lg font-semibold">2. Dados tratados nesta etapa</h2>
+          <h2 className="font-display text-xl font-semibold">2. Dados desta etapa</h2>
           <p className="mt-2">
-            Em modo de demonstração, tratamos apenas dados de cadastro de contas administrativas
-            (nome, e-mail, organização).{" "}
-            <strong>Não coletamos respostas reais de trabalhadores.</strong> Os fluxos de coleta
-            operam com dados sintéticos.
+            O formulário de contato pode receber e-mail, organização, porte informado e setor. A
+            finalidade é registrar interesse e permitir contato institucional sobre a jornada. Não
+            envie respostas, dados de saúde ou identificadores de trabalhadores.
           </p>
-          <table className="mt-4 w-full text-xs border-collapse">
-            <thead>
-              <tr className="border-b">
-                <th className="py-2 text-left font-semibold">Dado</th>
-                <th className="py-2 text-left font-semibold">Finalidade</th>
-                <th className="py-2 text-left font-semibold">Base legal (LGPD)</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              <tr>
-                <td className="py-2">Nome, e-mail</td>
-                <td className="py-2">Autenticação e comunicação</td>
-                <td className="py-2">Execução de contrato (art. 7º, V)</td>
-              </tr>
-              <tr>
-                <td className="py-2">Organização, cargo</td>
-                <td className="py-2">Multitenancy e permissões</td>
-                <td className="py-2">Execução de contrato (art. 7º, V)</td>
-              </tr>
-              <tr>
-                <td className="py-2">
-                  Respostas psicossociais <em>(fase futura)</em>
-                </td>
-                <td className="py-2">Avaliação NR-1</td>
-                <td className="py-2">Consentimento (art. 7º, I) + Obrigação legal (art. 7º, II)</td>
-              </tr>
-            </tbody>
-          </table>
-        </section>
-
-        <section>
-          <h2 className="font-display text-lg font-semibold">
-            3. Confidencialidade e anti-correlação
-          </h2>
-          <p className="mt-2">
-            A arquitetura separa o canal de convite do armazenamento de resposta (vide ADR-0002).
-            Respostas são reportadas apenas de forma <strong>agregada</strong>, com célula mínima
-            (k-anonimato ≥ 5 por unidade organizacional). Evitamos afirmar anonimato absoluto pois
-            este depende de threat model em evolução.
+          <p className="mt-2 font-medium">
+            A demonstração usa dados sintéticos e não deve receber dados reais de trabalhadores.
           </p>
         </section>
-
         <section>
-          <h2 className="font-display text-lg font-semibold">4. Compartilhamento</h2>
-          <p className="mt-2">Não compartilhamos dados pessoais com terceiros, exceto:</p>
-          <ul className="mt-2 list-disc pl-6 space-y-1">
-            <li>
-              <strong>Supabase Inc.</strong> (subprocessador de infraestrutura — hospedagem de banco
-              de dados)
-            </li>
-            <li>
-              <strong>Cloudflare Inc.</strong> (subprocessador — CDN e edge computing)
-            </li>
-            <li>Ordem judicial ou requisição legal fundamentada</li>
-          </ul>
-        </section>
-
-        <section>
-          <h2 className="font-display text-lg font-semibold">5. Retenção</h2>
+          <h2 className="font-display text-xl font-semibold">3. Compartilhamento e provedores</h2>
           <p className="mt-2">
-            Dados de cadastro: enquanto a conta estiver ativa + 6 meses após exclusão. Respostas de
-            avaliação (fase futura): conforme prazo de retenção definido pelo contratante, limitado
-            a 5 anos após o ciclo.
+            Para operar o formulário e a aplicação, os dados podem ser processados por provedores de
+            infraestrutura configurados para o projeto, incluindo Supabase e Cloudflare, além de
+            situações exigidas por autoridade competente. A lista, os papéis e as condições
+            contratuais permanecem sujeitos à revisão jurídica e do DPO.
           </p>
         </section>
-
         <section>
-          <h2 className="font-display text-lg font-semibold">
-            6. Direitos do titular (LGPD art. 18)
-          </h2>
-          <ul className="mt-2 list-disc pl-6 space-y-1">
-            <li>Confirmação e acesso aos dados</li>
-            <li>Correção de dados incompletos ou inexatos</li>
-            <li>Anonimização, bloqueio ou eliminação de dados desnecessários</li>
-            <li>Portabilidade a outro fornecedor</li>
-            <li>Eliminação dos dados tratados com consentimento</li>
-            <li>Revogação do consentimento</li>
-          </ul>
+          <h2 className="font-display text-xl font-semibold">4. Retenção e segurança</h2>
           <p className="mt-2">
-            Solicitações:{" "}
-            <a className="text-primary hover:underline" href="mailto:dpo@felicidadeparatodos.org">
-              dpo@felicidadeparatodos.org
-            </a>{" "}
-            — prazo de resposta: 15 dias.
+            O prazo de retenção e os procedimentos de eliminação serão definidos na revisão desta
+            política e no escopo institucional aplicável. O repositório documenta controles técnicos
+            e organizacionais, mas esta página não constitui certificação, garantia jurídica ou
+            promessa de risco zero.
           </p>
         </section>
-
         <section>
-          <h2 className="font-display text-lg font-semibold">7. Segurança</h2>
+          <h2 className="font-display text-xl font-semibold">5. Direitos e solicitações</h2>
           <p className="mt-2">
-            Adotamos medidas técnicas e organizacionais: criptografia em trânsito (TLS), Row Level
-            Security (RLS) por organização, audit log com hash-chain, rate limiting, e feature flags
-            fail-closed para funcionalidades em desenvolvimento.
+            Solicitações relacionadas aos dados enviados podem ser encaminhadas ao contato acima. O
+            atendimento, a identificação necessária e os prazos serão confirmados conforme a versão
+            revisada desta política.
           </p>
         </section>
-
         <section>
-          <h2 className="font-display text-lg font-semibold">8. Cookies</h2>
+          <h2 className="font-display text-xl font-semibold">6. Transferências e alterações</h2>
           <p className="mt-2">
-            Utilizamos apenas cookies estritamente necessários para autenticação de sessão. Não
-            utilizamos cookies de rastreamento, analytics de terceiros ou publicidade.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="font-display text-lg font-semibold">9. Transferência internacional</h2>
-          <p className="mt-2">
-            Os dados podem ser processados em servidores fora do Brasil (infraestrutura
-            Supabase/Cloudflare). A transferência é respaldada pelas cláusulas contratuais padrão
-            dos subprocessadores, em conformidade com o art. 33 da LGPD.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="font-display text-lg font-semibold">10. Alterações desta política</h2>
-          <p className="mt-2">
-            Esta política pode ser atualizada. Alterações substanciais serão comunicadas com
-            antecedência de 15 dias. A versão vigente estará sempre disponível em{" "}
-            <Link to="/privacy" className="text-primary hover:underline">
-              /privacy
-            </Link>
-            .
+            A infraestrutura pode envolver processamento fora do Brasil. Esta versão preliminar não
+            afirma uma conclusão jurídica sobre transferência internacional; a análise específica
+            permanece pendente. Esta política pode ser atualizada após revisão documentada.
           </p>
         </section>
       </div>
 
-      <div className="mt-10">
-        <Link to="/" className="text-sm text-primary hover:underline">
-          ← Voltar ao início
+      <div className="mt-10 flex gap-4 text-sm">
+        <Link to="/" className="text-primary hover:underline">
+          ← Início
+        </Link>
+        <Link to="/services" className="text-primary hover:underline">
+          Jornada de serviços
+        </Link>
+        <Link to="/terms" className="text-muted-foreground hover:underline">
+          Termos
         </Link>
       </div>
     </main>

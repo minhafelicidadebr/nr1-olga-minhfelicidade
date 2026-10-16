@@ -1,113 +1,85 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { absoluteUrl } from "@/lib/seo";
+
+const CANONICAL_URL = absoluteUrl("/terms");
 
 export const Route = createFileRoute("/terms")({
   head: () => ({
-    meta: [{ title: "Termos de Uso · Instituto Felicidade Para Todos" }],
+    meta: [
+      { title: "Termos de Uso · Instituto Felicidade Para Todos" },
+      {
+        name: "description",
+        content: "Termos preliminares para a demonstração sintética e para a jornada assistida.",
+      },
+      { property: "og:url", content: CANONICAL_URL },
+    ],
+    links: [{ rel: "canonical", href: CANONICAL_URL }],
   }),
   component: TermsPage,
 });
 
 function TermsPage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
+    <main className="mx-auto max-w-3xl px-5 py-14 sm:px-8 sm:py-20">
       <p className="text-xs font-semibold uppercase tracking-widest text-amber-700">
         Documento preliminar · sujeito a revisão jurídica
       </p>
-      <h1 className="mt-2 font-display text-3xl font-semibold text-foreground">Termos de Uso</h1>
+      <h1 className="mt-3 font-display text-4xl font-semibold">Termos de Uso</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         Última atualização: 21/07/2026 · Versão 0.2 (rascunho)
       </p>
 
-      <div className="mt-8 space-y-6 text-sm leading-relaxed text-foreground">
+      <div className="mt-8 space-y-8 text-sm leading-relaxed">
         <section>
-          <h2 className="font-display text-lg font-semibold">1. Estágio do produto</h2>
-          <p className="mt-2">
-            Esta plataforma encontra-se em fase de{" "}
-            <strong>demonstração com dados sintéticos</strong>. Ela não deve ser utilizada para
-            coletar, armazenar ou processar dados reais de trabalhadores, tampouco para produzir
-            avaliações, laudos, PGR ou provas de conformidade com a NR-1.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="font-display text-lg font-semibold">
-            2. Ausência de garantia de conformidade
+          <h2 className="font-display text-xl font-semibold">
+            1. Demonstração e jornada assistida
           </h2>
           <p className="mt-2">
-            Os resultados, escores, classificações de risco e documentos gerados nesta etapa são
-            ilustrativos. Não constituem parecer técnico, jurídico ou médico e não substituem
-            avaliação profissional.
+            A plataforma pública e a demonstração trabalham com dados sintéticos. Não insira dados
+            reais de trabalhadores. A Jornada de Prontidão e Governança NR-1 é uma oferta assistida
+            de escopo confirmado em conversa institucional; não há checkout ou assinatura
+            self-service nesta superfície.
           </p>
         </section>
-
         <section>
-          <h2 className="font-display text-lg font-semibold">3. Uso permitido</h2>
-          <ul className="mt-2 list-disc pl-6 space-y-1">
-            <li>Discovery e workshops de UX</li>
-            <li>Codesign e prototipagem com dados sintéticos</li>
-            <li>Demonstrações comerciais com dados fictícios</li>
-          </ul>
+          <h2 className="font-display text-xl font-semibold">2. Limites</h2>
           <p className="mt-2">
-            O uso com dados reais de trabalhadores depende da conclusão dos requisitos de prontidão
-            documentados internamente e da habilitação explícita de feature flags pelo time de
-            engenharia.
+            Os materiais e resultados da demonstração não constituem parecer técnico, jurídico ou
+            médico, não produzem diagnóstico individual, laudo ou PGR e não substituem avaliação ou
+            responsabilidade profissional. Nenhum conteúdo garante conformidade, resultado
+            financeiro ou aceitação por autoridade.
           </p>
         </section>
-
         <section>
-          <h2 className="font-display text-lg font-semibold">4. Cadastro e responsabilidade</h2>
+          <h2 className="font-display text-xl font-semibold">3. Fases condicionadas</h2>
           <p className="mt-2">
-            O usuário é responsável pela veracidade das informações fornecidas no cadastro. Cada
-            organização deve designar um administrador responsável pelo uso da plataforma dentro de
-            sua empresa.
+            B1–B4 dependem de gates operacionais e científicos documentados. A presença de uma
+            descrição de arquitetura não é autorização para coleta ou uso real. Qualquer
+            demonstração futura continua limitada a dados sintéticos até liberação formal.
           </p>
         </section>
-
         <section>
-          <h2 className="font-display text-lg font-semibold">5. Propriedade intelectual</h2>
+          <h2 className="font-display text-xl font-semibold">4. Materiais e direitos</h2>
           <p className="mt-2">
-            O software, marca, design e metodologia são de propriedade do Instituto Felicidade Para
-            Todos ou de seus licenciadores. O instrumento COPSOQ II, quando disponível, é utilizado
-            sob licença do NRCWE (Dinamarca). O uso da plataforma não transfere direitos de
-            propriedade intelectual ao usuário.
+            Software, marca, design e materiais pertencem ao Instituto ou a seus respectivos
+            titulares. A disponibilidade e as condições de qualquer instrumento ou material de
+            terceiros dependem de autorização documentada e não são afirmadas por esta página.
           </p>
         </section>
-
         <section>
-          <h2 className="font-display text-lg font-semibold">6. Limitação de responsabilidade</h2>
+          <h2 className="font-display text-xl font-semibold">5. Responsabilidade do usuário</h2>
           <p className="mt-2">
-            Na máxima extensão permitida pela legislação aplicável, o Instituto não será responsável
-            por danos indiretos, incidentais, consequenciais ou punitivos decorrentes do uso ou
-            incapacidade de uso da plataforma em sua fase de demonstração.
+            O usuário deve fornecer apenas informações necessárias para o contato e não inserir
+            dados de trabalhadores. O escopo, os responsáveis e as condições de qualquer trabalho
+            serão confirmados separadamente.
           </p>
         </section>
-
         <section>
-          <h2 className="font-display text-lg font-semibold">7. Modificações dos termos</h2>
+          <h2 className="font-display text-xl font-semibold">6. Atualizações e contato</h2>
           <p className="mt-2">
-            Estes termos podem ser atualizados a qualquer momento. Alterações substanciais serão
-            comunicadas com antecedência de 15 dias na plataforma. O uso continuado após a data de
-            vigência implica aceitação dos novos termos.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="font-display text-lg font-semibold">8. Foro e legislação</h2>
-          <p className="mt-2">
-            Estes termos são regidos pela legislação brasileira. Fica eleito o foro da comarca de
-            São Paulo/SP para dirimir quaisquer controvérsias, com renúncia a qualquer outro, por
-            mais privilegiado que seja.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="font-display text-lg font-semibold">9. Contato</h2>
-          <p className="mt-2">
-            Dúvidas sobre estes termos:{" "}
-            <a
-              className="text-primary hover:underline"
-              href="mailto:contato@felicidadeparatodos.org"
-            >
+            Estes termos são preliminares e podem ser atualizados após revisão documentada. Dúvidas
+            podem ser encaminhadas a{" "}
+            <a className="text-primary underline" href="mailto:contato@felicidadeparatodos.org">
               contato@felicidadeparatodos.org
             </a>
             .
@@ -115,9 +87,15 @@ function TermsPage() {
         </section>
       </div>
 
-      <div className="mt-10">
-        <Link to="/" className="text-sm text-primary hover:underline">
-          ← Voltar ao início
+      <div className="mt-10 flex gap-4 text-sm">
+        <Link to="/" className="text-primary hover:underline">
+          ← Início
+        </Link>
+        <Link to="/services" className="text-primary hover:underline">
+          Jornada de serviços
+        </Link>
+        <Link to="/privacy" className="text-muted-foreground hover:underline">
+          Privacidade
         </Link>
       </div>
     </main>

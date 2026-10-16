@@ -26,7 +26,6 @@ import {
 } from "@/lib/signup";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  estimateMinutes,
   listInstrumentOptions,
   type CycleInstrument,
   type InstrumentDisplay,
@@ -99,13 +98,12 @@ function Stepper({ step }: { step: number }) {
         return (
           <li key={label} className="flex flex-col items-center gap-1.5">
             <div
-              className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold transition ${
-                done
-                  ? "bg-success text-success-foreground"
-                  : active
-                    ? "bg-gradient-primary text-primary-foreground shadow-soft"
-                    : "border border-border bg-muted text-muted-foreground"
-              }`}
+              className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold transition ${done
+                ? "bg-success text-success-foreground"
+                : active
+                  ? "bg-gradient-primary text-primary-foreground shadow-soft"
+                  : "border border-border bg-muted text-muted-foreground"
+                }`}
             >
               {done ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
             </div>
@@ -244,8 +242,8 @@ function SignupSST() {
 
   return (
     <SignupShell
-      title="Ative sua plataforma NR-1"
-      subtitle="Onboarding guiado em 4 passos — pronto para o 1º ciclo em minutos."
+      title="Solicite a demonstração NR-1"
+      subtitle="Fluxo guiado sujeito a requisitos e gates documentados."
     >
       <Stepper step={step} />
 
@@ -348,11 +346,10 @@ function SignupSST() {
                       key={s}
                       type="button"
                       onClick={() => toggleSector(s)}
-                      className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-                        active
-                          ? "border-primary bg-primary text-primary-foreground shadow-soft"
-                          : "border-border bg-card text-foreground hover:border-primary/40"
-                      }`}
+                      className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${active
+                        ? "border-primary bg-primary text-primary-foreground shadow-soft"
+                        : "border-border bg-card text-foreground hover:border-primary/40"
+                        }`}
                     >
                       {active && "✓ "}
                       {s}
@@ -362,7 +359,7 @@ function SignupSST() {
               </div>
               <p className="mt-1.5 text-[11px] text-muted-foreground">
                 <Briefcase className="inline h-3 w-3" /> Selecione todos os setores aplicáveis para
-                benchmark comparativo.
+                organizar contexto e decisões da organização.
               </p>
             </div>
           </div>
@@ -373,11 +370,11 @@ function SignupSST() {
           <div className="space-y-3 animate-in fade-in slide-in-from-right-2 duration-300">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
-                Escolha do instrumento científico
+                Opção de demonstração
               </span>
               <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
-                <Info className="h-3 w-3" /> Demonstração com dados sintéticos · instrumento
-                validado em preparação
+                <Info className="h-3 w-3" /> Dados sintéticos; status científico e operacional
+                pendente
               </span>
             </div>
             <ul className="space-y-2">
@@ -388,11 +385,10 @@ function SignupSST() {
                     <button
                       type="button"
                       onClick={() => setInstrument(opt.value)}
-                      className={`w-full rounded-2xl border p-4 text-left transition ${
-                        active
-                          ? "border-primary bg-primary/5 shadow-soft"
-                          : "border-border bg-card hover:border-primary/40"
-                      }`}
+                      className={`w-full rounded-2xl border p-4 text-left transition ${active
+                        ? "border-primary bg-primary/5 shadow-soft"
+                        : "border-border bg-card hover:border-primary/40"
+                        }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
@@ -416,8 +412,7 @@ function SignupSST() {
                           )}
                         </div>
                         <span className="whitespace-nowrap text-[11px] text-muted-foreground">
-                          {opt.effectiveItemCount} itens · ~
-                          {estimateMinutes(opt.effectiveItemCount)}min
+                          {opt.effectiveItemCount} itens · {opt.effectiveDimensionCount} dimensões
                         </span>
                       </div>
                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -481,8 +476,11 @@ function SignupSST() {
                   <dd className="text-right font-medium text-foreground">
                     {selectedInstrument.label}
                     <span className="block text-[10px] font-normal text-muted-foreground">
-                      {selectedInstrument.effectiveItemCount} itens serão respondidos
-                      {selectedInstrument.nominalOnly ? " (demonstração)" : ""}
+                      {selectedInstrument.effectiveItemCount} itens no formulário ·{" "}
+                      {selectedInstrument.effectiveDimensionCount} dimensões
+                      {selectedInstrument.nominalOnly
+                        ? " (amostra sintética de demonstração)"
+                        : " (manifesto vinculado)"}
                     </span>
                   </dd>
                 </div>
@@ -491,9 +489,9 @@ function SignupSST() {
 
             <div className="grid grid-cols-3 gap-2 text-center">
               {[
-                { i: <ShieldCheck className="h-4 w-4" />, t: "LGPD", s: "K-anonimato ≥5" },
-                { i: <FileCheck2 className="h-4 w-4" />, t: "NR-1", s: "PGR auditável" },
-                { i: <Sparkles className="h-4 w-4" />, t: "IA", s: "EstratégIA RAG" },
+                { i: <ShieldCheck className="h-4 w-4" />, t: "Controles", s: "Revisão pendente" },
+                { i: <FileCheck2 className="h-4 w-4" />, t: "NR-1", s: "Fase condicionada" },
+                { i: <Sparkles className="h-4 w-4" />, t: "Demo", s: "Dados sintéticos" },
               ].map((b) => (
                 <div key={b.t} className="rounded-2xl border border-border bg-card p-3">
                   <div className="mx-auto grid h-7 w-7 place-items-center rounded-full bg-primary/10 text-primary">
@@ -532,8 +530,8 @@ function SignupSST() {
                 className="mt-0.5"
               />
               <span>
-                Confirmo que sou o controlador de dados desta empresa (LGPD Art. 5º VI) e atuarei
-                como responsável pela conformidade NR-1.
+                Confirmo que sou o responsável da organização para este fluxo de demonstração e que
+                não inserirei dados reais de trabalhadores.
               </span>
             </label>
           </div>
@@ -569,7 +567,7 @@ function SignupSST() {
               disabled={loading}
               className="ml-auto inline-flex items-center gap-2 rounded-full bg-gradient-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 disabled:opacity-60"
             >
-              {loading ? "Ativando plataforma…" : "Ativar plataforma"}
+              {loading ? "Solicitando configuração…" : "Solicitar configuração da demonstração"}
               <Sparkles className="h-4 w-4" />
             </button>
           )}

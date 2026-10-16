@@ -10,86 +10,83 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-
       - name: Install dependencies
         run: npm ci
-
+      - name: Commercial safety checks
+        run: npm run check:commercial
       - name: Typecheck
         run: npm run typecheck
-
       - name: Lint
         run: npm run lint
-
       - name: Unit tests
         run: npm run test
-
-      - name: Build
+      - name: Build with non-persistent fallback
         run: npm run build
         env:
-          # The production bundle (mermaid, shiki grammars/themes, pdf-lib,
-          # katex, etc.) drives Vite/Rollup/Nitro past the default V8 heap
-          # ceiling on ubuntu-latest's 7GB runner, aborting with "JavaScript
-          # heap out of memory" (SIGABRT, exit 134) — a CI resource-limit
-          # failure, not a build/code defect (the same build completes
-          # locally without this flag). Raise the heap ceiling for this step
-          # only.
           NODE_OPTIONS: --max-old-space-size=6144
 
-  # Gate de banco/segurança — os invariantes de privacidade e da fronteira
-  # sintética precisam ser EXECUTADOS, não declarados. Ver
-  # docs/EXECUTION_LEDGER_NR1_RC1.md (Wave A).
+  commercial-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Chromium for deterministic E2E
+        run: npx playwright install --with-deps chromium
+      - name: Commercial E2E (loopback backend, no retries)
+        run: npm run test:e2e:commercial
+        env:
+          CI: true
+          NODE_OPTIONS: --max-old-space-size=6144
+      - name: Upload commercial E2E report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: commercial-e2e-report
+          path: |
+            artifacts/commercial-e2e-report.json
+            playwright-report
+            test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
   database:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-
       - uses: supabase/setup-cli@v1
         with:
           version: 2.115.0
-
       - name: Start local stack
         run: supabase start
-
       - name: DB rebuild (migrations + seed sintético)
         run: supabase db reset --local
-
       - name: pgTAP (RLS, tenant isolation, ACL, allowlist, synthetic boundary)
         run: bash supabase/tests/run-local.sh
-
       - name: Smoke funcional pela API (PostgREST + GoTrue)
         run: node scripts/smoke-wave-a.mjs
-
       - name: Smoke de concorrência real (rate limit do chat de IA)
         run: node scripts/smoke-ai-rate-limit-concurrency.mjs
-
       - name: Install dependencies (supabase-js p/ jornada; prettier p/ types-drift)
         run: npm ci
-
-      # P2.1 — jornada integrada de ações GRO (dados sintéticos, APIs locais):
-      # fluxo governado → superfícies (lista, dashboard, sino, documentos) com
-      # as MESMAS regras de src/lib/gro/actions.ts, isolamento org/ciclo e
-      # todos os estados canônicos.
       - name: Jornada integrada de ações GRO (P2.1)
         run: node scripts/smoke-gro-actions-journey.mjs
-
-      # P2.0 — types.ts precisa refletir o schema das migrations. Gera a
-      # partir do banco LOCAL (nunca remoto) e falha em caso de drift.
-
       - name: Types drift (types.ts vs schema das migrations)
         run: npm run types:check
         env:
           TYPES_DRIFT_OUT: ${{ runner.temp }}/supabase-types.generated.ts
-
       - name: Upload types gerados (diagnóstico de drift)
         if: failure()
         uses: actions/upload-artifact@v4

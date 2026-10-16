@@ -1,5 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Check, LockKeyhole } from "lucide-react";
 import { WaitlistForm } from "@/components/WaitlistForm";
+import { getConditionalServices, getDefinedLayerAServices } from "@/lib/services-catalog";
+import { absoluteUrl } from "@/lib/seo";
+
+const CANONICAL_URL = absoluteUrl("/como-funciona");
 
 export const Route = createFileRoute("/como-funciona")({
   head: () => ({
@@ -8,165 +13,142 @@ export const Route = createFileRoute("/como-funciona")({
       {
         name: "description",
         content:
-          "Metodologia, cadeia operacional e gates da plataforma de gestão NR-1. COPSOQ II, revisão humana, privacidade e limitações.",
+          "Conheça a sequência assistida da jornada, os pré-requisitos, os limites e os gates para fases futuras.",
       },
+      { property: "og:url", content: CANONICAL_URL },
     ],
+    links: [{ rel: "canonical", href: CANONICAL_URL }],
   }),
   component: ComoFuncionaPage,
 });
 
-const CHAIN = [
-  {
-    n: "1",
-    t: "Promoção e lead",
-    d: "Serviços promovidos com claims prudentes. Lead qualificado via formulário.",
-  },
-  {
-    n: "2",
-    t: "Diagnóstico de prontidão",
-    d: "Mapa de maturidade, gaps e plano 30/60/90 dias. Sem dados de trabalhadores.",
-  },
-  {
-    n: "3",
-    t: "Governança e planejamento",
-    d: "RACI, políticas, privacidade, plano de comunicação, readiness gate.",
-  },
-  {
-    n: "4",
-    t: "Gate do instrumento",
-    d: "Instrumento production_approved, licença verificada, scoring testado.",
-  },
-  {
-    n: "5",
-    t: "Gate de coleta",
-    d: "Anti-correlação, k-anonimato, staging, suporte, decisão formal.",
-  },
-  { n: "6", t: "Campanha COPSOQ II", d: "Coleta real, agregação protegida, scoring por dimensão." },
-  {
-    n: "7",
-    t: "Contextualização (AEP)",
-    d: "Revisão técnica humana: P×S, inventário, plano de ação.",
-  },
-  {
-    n: "8",
-    t: "Documentos e devolutiva",
-    d: "Inventário, plano, devolutiva aos trabalhadores. Sem certificado de conformidade.",
-  },
-  {
-    n: "9",
-    t: "Controles e eficácia",
-    d: "Implementação de medidas, evidência de eficácia, risco residual.",
-  },
-  { n: "10", t: "Reavaliação", d: "Novo ciclo, comparação temporal, QBR, renovação." },
-];
-
-const PRINCIPLES = [
-  "O GRO é um processo contínuo e sistemático.",
-  "Fatores psicossociais integram o GRO (NR-1 + NR-17).",
-  "A AEP é a abordagem inicial. AET quando necessário.",
-  "Participação dos trabalhadores durante todo o ciclo.",
-  "Riscos evidentes recebem medida imediata.",
-  "O questionário é uma fonte de evidência, não a gestão completa.",
-  "O score do COPSOQ II não é o risco ocupacional final.",
-  "Medida declarada não reduz risco sem evidência de eficácia.",
-  "A organização mantém a responsabilidade pelo GRO.",
-];
-
 function ComoFuncionaPage() {
+  const available = getDefinedLayerAServices();
+  const conditional = getConditionalServices();
+
   return (
-    <main className="mx-auto max-w-5xl px-6 py-16">
-      <p className="text-xs font-semibold uppercase tracking-widest text-primary">
-        Metodologia e operação
-      </p>
-      <h1 className="mt-2 font-display text-3xl font-semibold text-foreground">Como funciona</h1>
-      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-        Plataforma assistida para gestão dos fatores de riscos psicossociais relacionados ao
-        trabalho. Cada etapa tem gates que impedem avanço sem os pré-requisitos comprovados.
+    <main className="mx-auto max-w-5xl px-5 py-14 sm:px-8 sm:py-20">
+      <p className="text-xs font-semibold uppercase tracking-widest text-primary">Método e gates</p>
+      <h1 className="mt-3 font-display text-4xl font-semibold sm:text-5xl">
+        Uma sequência assistida, não um salto para a ferramenta.
+      </h1>
+      <p className="mt-5 max-w-3xl text-base leading-7 text-muted-foreground">
+        A jornada começa por compreensão, passa por preparação e só então pode considerar fases
+        condicionadas. Cada etapa tem escopo e limites próprios.
       </p>
 
-      {/* Princípios */}
-      <section className="mt-12">
-        <h2 className="font-display text-xl font-semibold text-foreground">
-          Fundamento operacional
+      <section className="mt-12" aria-labelledby="sequence-title">
+        <h2 id="sequence-title" className="font-display text-2xl font-semibold">
+          A1 → A2 → A3
         </h2>
-        <ol className="mt-4 grid gap-2 sm:grid-cols-2">
-          {PRINCIPLES.map((p, i) => (
-            <li key={i} className="flex gap-2 text-sm text-muted-foreground">
-              <span className="font-bold text-primary">{i + 1}.</span>
-              {p}
+        <ol className="mt-5 grid gap-4 md:grid-cols-3">
+          {available.map((service, index) => (
+            <li
+              key={service.code}
+              className="rounded-xl border border-border bg-card p-5 shadow-soft"
+            >
+              <span className="font-display text-3xl text-primary/40">0{index + 1}</span>
+              <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-primary">
+                {service.code}
+              </p>
+              <h3 className="mt-1 text-xl font-semibold">{service.title}</h3>
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">{service.description}</p>
+              <p className="mt-4 text-sm font-medium">{service.selectionCue}</p>
             </li>
           ))}
         </ol>
       </section>
 
-      {/* Cadeia */}
-      <section className="mt-12">
-        <h2 className="font-display text-xl font-semibold text-foreground">Cadeia operacional</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          O fluxo completo, do primeiro contato até a reavaliação. Os passos 4–10 dependem dos gates
-          de instrumento e coleta.
-        </p>
-        <ol className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-5">
-          {CHAIN.map((s) => (
-            <li key={s.n} className="rounded-xl border border-border/60 bg-card p-4 shadow-soft">
-              <span className="font-display text-2xl font-semibold text-primary/40">{s.n}</span>
-              <h3 className="mt-1 text-sm font-semibold text-foreground">{s.t}</h3>
-              <p className="mt-1 text-xs text-muted-foreground">{s.d}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* Claims */}
-      <section className="mt-12 rounded-2xl border border-border bg-muted/30 p-6">
-        <h2 className="font-display text-lg font-semibold text-foreground">
-          O que afirmamos — e o que não
-        </h2>
-        <div className="mt-4 grid gap-6 sm:grid-cols-2">
+      <section
+        className="mt-12 rounded-xl border border-border bg-secondary/50 p-6"
+        aria-labelledby="guardrails-title"
+      >
+        <div className="flex items-start gap-3">
+          <LockKeyhole className="mt-1 size-5 shrink-0 text-primary" aria-hidden="true" />
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-primary">Permitido</p>
-            <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
-              <li>✓ Plataforma assistida para gestão de riscos psicossociais.</li>
-              <li>✓ Instrumento aprovado após gates metodológicos.</li>
-              <li>✓ Resultados agregados com controles de privacidade.</li>
-              <li>✓ Score contextualizado e revisado por profissional.</li>
-              <li>✓ Insumos versionados para integração ao GRO/PGR.</li>
-              <li>✓ Não substitui as responsabilidades da organização.</li>
-            </ul>
-          </div>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-destructive">Proibido</p>
-            <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
-              <li>✗ Conformidade garantida.</li>
-              <li>✗ PGR automático completo.</li>
-              <li>✗ Certificado de conformidade.</li>
-              <li>✗ Anonimato absoluto.</li>
-              <li>✗ Risco calculado integralmente por IA.</li>
-              <li>✗ Dispensa AEP ou AET.</li>
-              <li>✗ COPSOQ II licenciado (sem recibo jurídico).</li>
+            <h2 id="guardrails-title" className="font-display text-2xl font-semibold">
+              Guardrails que permanecem explícitos
+            </h2>
+            <ul className="mt-4 grid gap-3 text-sm leading-6 text-muted-foreground sm:grid-cols-2">
+              <li className="flex gap-2">
+                <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+                A1–A3 não coletam dados reais de trabalhadores.
+              </li>
+              <li className="flex gap-2">
+                <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+                A2 exige A1 ou evidência equivalente validada em qualificação assistida.
+              </li>
+              <li className="flex gap-2">
+                <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+                A3 apoia diligência de procurement, jurídico e compliance.
+              </li>
+              <li className="flex gap-2">
+                <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+                B1–B4 dependem de gates operacionais e científicos documentados.
+              </li>
+              <li className="flex gap-2">
+                <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />A
+                jornada não garante conformidade nem substitui avaliação profissional.
+              </li>
+              <li className="flex gap-2">
+                <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />A
+                demonstração usa apenas dados sintéticos.
+              </li>
             </ul>
           </div>
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="mt-12 rounded-2xl border border-primary/20 bg-primary/5 p-6">
-        <h2 className="font-display text-lg font-semibold text-foreground">Quer saber mais?</h2>
-        <p className="mb-5 mt-2 text-sm text-muted-foreground">
-          Deixe seu interesse e conversamos sobre a jornada adequada para sua organização.
+      <section className="mt-12" aria-labelledby="future-title">
+        <h2 id="future-title" className="font-display text-2xl font-semibold">
+          O que depende de gate
+        </h2>
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">
+          {conditional.map((service) => service.code).join(", ")} são continuidade possível, não
+          oferta comercial pública nesta etapa. Seus critérios precisam ser documentados e revisados
+          antes de qualquer liberação.
         </p>
-        <WaitlistForm source="como_funciona" />
+        <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+          {conditional.map((service) => (
+            <li key={service.code} className="rounded-lg border border-border p-4">
+              <strong>
+                {service.code} · {service.title}
+              </strong>
+              <p className="mt-1 text-sm text-muted-foreground">{service.gateNote}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section
+        className="mt-12 rounded-xl border border-primary/20 bg-primary/5 p-6"
+        aria-labelledby="contact-title"
+      >
+        <h2 id="contact-title" className="font-display text-2xl font-semibold">
+          Quer confirmar o ponto de partida?
+        </h2>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          Use o formulário da jornada para registrar interesse. O contato institucional confirma
+          contexto, escopo e disponibilidade.
+        </p>
+        <div className="mt-5">
+          <WaitlistForm
+            source="como_funciona"
+            serviceInterest="jornada-prontidao-nr1"
+            contextNote="Interesse informado na página Como funciona."
+          />
+        </div>
       </section>
 
       <div className="mt-10 flex flex-wrap gap-4 text-sm">
         <Link to="/" className="text-primary hover:underline">
           ← Início
         </Link>
-        <Link to="/services" className="text-muted-foreground hover:underline">
-          Serviços
+        <Link to="/services" className="text-primary hover:underline">
+          Ver jornada e investimento
         </Link>
-        <Link to="/pricing" className="text-muted-foreground hover:underline">
-          Planos
+        <Link to="/services" hash="contato" className="text-muted-foreground hover:underline">
+          Conversar sobre o ponto de partida
         </Link>
       </div>
     </main>

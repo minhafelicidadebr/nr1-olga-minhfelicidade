@@ -159,7 +159,7 @@ function LoginPage() {
 
           <p className="mt-6 text-xs text-muted-foreground">
             Ao continuar, você aceita a Política de Privacidade do Instituto Felicidade Para Todos.
-            Dados protegidos por RLS, k-anonimato ≥5 e LGPD.
+            Demonstração com dados sintéticos; não insira dados reais de trabalhadores.
           </p>
         </div>
       </div>

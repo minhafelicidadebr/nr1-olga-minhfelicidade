@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { productStage, isSyntheticDemo } from "@/lib/flags";
+import { productStage, isSyntheticDemo, type ProductStage } from "@/lib/flags";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // StageBanner — Banner global de verdade (Onda 0)
@@ -10,13 +10,19 @@ import { productStage, isSyntheticDemo } from "@/lib/flags";
 // Ref.: PLANO §4.1 item 11 (banner global de estágio).
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Rótulo não promocional do estágio; estágio técnico não substitui gates. */
+export function stageBannerLabel(stage: ProductStage, demo: boolean): string {
+  if (demo) return "DEMO SINTÉTICA";
+  return stage === "piloto" ? "PILOTO CONTROLADO" : "PRÉ-PRODUÇÃO";
+}
+
 export function StageBanner() {
   const stage = productStage();
   const [expanded, setExpanded] = useState(false);
   if (stage === "producao") return null;
 
   const demo = isSyntheticDemo();
-  const label = demo ? "DEMO SINTÉTICA" : stage === "piloto" ? "PILOTO CONTROLADO" : "PRÉ-PRODUÇÃO";
+  const label = stageBannerLabel(stage, demo);
   const short = demo ? "Dados sintéticos · não use dados reais" : "Ambiente restrito";
   const message = demo
     ? "Ambiente de demonstração com dados sintéticos. Não colete nem insira dados reais de trabalhadores. Métricas, riscos e documentos são ilustrativos e não constituem avaliação NR-1."

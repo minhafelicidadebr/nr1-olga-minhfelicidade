@@ -1,4 +1,7 @@
-# PROPOSTA COMERCIAL
+# HISTÓRICO — NÃO PUBLICAR COMO PROPOSTA ATUAL
+
+> Este artefato nominal é uma proposta antiga. O cliente, a data, os valores, as condições e as claims abaixo não autorizam contratação nesta branch. A única fonte pública é `src/lib/services-catalog.ts` em `/services`.
+
 
 ## Diagnóstico Executivo de Prontidão NR-1
 
