@@ -1,31 +1,36 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
+import {
+  assertCommercialE2EEnvironment,
+  assertNoCommercialCredentials,
+  LOCAL_BACKEND_ORIGIN,
+  SYNTHETIC_E2E_KEY,
+} from "./check-e2e-network-safety.mjs";
 
 const [, , command, ...args] = process.argv;
 if (!command) throw new Error("Usage: with-local-e2e-env.mjs <command> [args...]");
 
+// Reject inherited production credentials/configuration before overwriting any
+// variable. This keeps a direct commercial command from silently masking unsafe
+// caller state.
+assertNoCommercialCredentials(process.env);
 const env = {
   ...process.env,
-  VITE_SUPABASE_URL: "http://127.0.0.1:54321",
-  VITE_SUPABASE_PUBLISHABLE_KEY: "e2e-local-publishable-key",
+  VITE_SUPABASE_URL: LOCAL_BACKEND_ORIGIN,
+  VITE_SUPABASE_PUBLISHABLE_KEY: SYNTHETIC_E2E_KEY,
   VITE_BUILD_COMMIT: "e2e-local",
   COMMERCIAL_E2E: "1",
 };
+assertCommercialE2EEnvironment(env);
+
 delete env.SUPABASE_URL;
 delete env.SUPABASE_SERVICE_ROLE_KEY;
 delete env.SUPABASE_PUBLISHABLE_KEY;
 delete env.LOVABLE_API_KEY;
 
-const backend = new URL(env.VITE_SUPABASE_URL);
-const loopbackBackend =
-  backend.protocol === "http:" && ["127.0.0.1", "localhost", "::1"].includes(backend.hostname);
-if (!loopbackBackend) {
-  throw new Error("E2E comercial abortado: o backend configurado não é loopback.");
-}
-
 const isWindows = process.platform === "win32";
 const executable = isWindows ? (process.env.ComSpec ?? "cmd.exe") : command;
-const commandName = command === "npm" || command === "npx" ? `${command}.cmd` : command;
+const commandName = isWindows && (command === "npm" || command === "npx") ? `${command}.cmd` : command;
 const commandLine = [commandName, ...args]
   .map((arg, index) =>
     index === 0 || !/[\s"]/.test(arg) ? arg : `"${arg.replaceAll('"', '\\"')}"`,

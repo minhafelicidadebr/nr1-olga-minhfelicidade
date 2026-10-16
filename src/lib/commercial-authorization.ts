@@ -1,3 +1,16 @@
+export type ManifestEvidence = {
+  sourcePath: string;
+  version: string;
+  sha256: string;
+};
+
+export type GovernedGateEvidence = {
+  evidencePath: string;
+  goForCollection: true;
+  licenseReviewVerified: true;
+  capacityVerified: true;
+};
+
 export type CapacitySnapshot = {
   snapshotId: string;
   sourcePath: string;
@@ -18,10 +31,12 @@ export type AuthorizationRecord = {
   sourcePath: string;
   authorizedCommit: string;
   manifestSha256: string;
+  manifest: ManifestEvidence;
   issuedAt: string;
   authorizedBy: string;
   validFrom: string;
   validUntil: string;
+  gates: GovernedGateEvidence;
   capacity: CapacitySnapshot;
 };
 

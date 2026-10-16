@@ -393,6 +393,8 @@ export function OperationalOverview({ mode }: Props) {
           <Metric label="Revisões aprovadas" value={approved.length} hint="decisão registrada" />
           <Metric
             label="Ações sem evidência"
+            testId="metric-awaiting-evidence"
+            stateAttr={evidenceMetric.kind}
             value={evidenceMetric.kind === "ready" ? evidenceMetric.count : "—"}
             hint={
               evidenceMetric.kind === "ready"
@@ -531,9 +533,25 @@ function GovernanceStat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Metric({ label, value, hint }: { label: string; value: string | number; hint: string }) {
+function Metric({
+  label,
+  value,
+  hint,
+  testId,
+  stateAttr,
+}: {
+  label: string;
+  value: string | number;
+  hint: string;
+  testId?: string;
+  stateAttr?: string;
+}) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 shadow-soft">
+    <div
+      className="rounded-2xl border border-border bg-card p-5 shadow-soft"
+      data-testid={testId}
+      data-state={stateAttr}
+    >
       <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
         {label}
       </p>

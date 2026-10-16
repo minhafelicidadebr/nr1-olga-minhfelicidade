@@ -34,6 +34,11 @@ BEGIN
   END IF;
 END $$;
 
+-- Reconcile any pre-existing direct ACL before granting the required DML.
+-- This keeps the migration safe when applied over a database whose ACL drifted
+-- from the migration history; UPDATE/DELETE are not part of the client contract.
+REVOKE UPDATE, DELETE ON TABLE public.invitations FROM authenticated;
+
 GRANT SELECT, INSERT ON public.invitations TO authenticated;
 
 DO $$

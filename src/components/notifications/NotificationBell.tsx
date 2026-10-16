@@ -170,7 +170,10 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-11 z-40 w-80 overflow-hidden rounded-2xl border border-border bg-card shadow-elegant animate-fade-in">
+        <div
+          className="absolute right-0 top-11 z-40 w-80 overflow-hidden rounded-2xl border border-border bg-card shadow-elegant animate-fade-in"
+          data-testid="notification-popover"
+        >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <p className="text-sm font-semibold text-foreground">Notificações</p>
             <span className="text-[10px] uppercase tracking-widest text-muted-foreground">

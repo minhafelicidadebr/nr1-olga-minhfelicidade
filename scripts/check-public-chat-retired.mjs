@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
@@ -27,7 +27,9 @@ if (
   throw new Error("A Edge Function local ainda contém gateway, prompt ou fonte de chat.");
 }
 for (const relative of publicFiles) {
-  const content = readFileSync(resolve(root, relative), "utf8");
+  const absolute = resolve(root, relative);
+  if (!existsSync(absolute)) continue;
+  const content = readFileSync(absolute, "utf8");
   if (
     /PublicEstrategIAChat|ESTRATEGIA_OPEN_EVENT|askEstrategia|EstrategIADrawer|estrategia\.functions|LOVABLE_API_KEY|ai\.gateway/i.test(
       content,

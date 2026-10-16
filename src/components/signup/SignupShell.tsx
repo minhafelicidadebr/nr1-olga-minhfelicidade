@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import logoFull from "@/assets/ifpt-logo-full.png";
+import { InstitutionalLogo } from "@/components/InstitutionalLogo";
 import { ShieldCheck } from "lucide-react";
 
 export function SignupShell({
@@ -20,7 +20,7 @@ export function SignupShell({
       <div className="relative mx-auto grid min-h-screen max-w-7xl grid-cols-1 gap-10 px-6 py-12 lg:grid-cols-2 lg:items-center">
         <aside className="hidden lg:block">
           <Link to="/">
-            <img src={logoFull} alt="" className="h-14 w-auto" />
+            <InstitutionalLogo className="w-80 rounded-lg bg-card p-3" />
           </Link>
           <span className="mt-8 inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
             <ShieldCheck className="h-3.5 w-3.5" /> NR-1 · Ciência da Felicidade
@@ -51,7 +51,7 @@ export function SignupShell({
 
         <section className="w-full">
           <Link to="/" className="lg:hidden">
-            <img src={logoFull} alt="" className="h-10 w-auto" />
+            <InstitutionalLogo className="rounded-lg bg-card p-2" />
           </Link>
           <h2 className="mt-6 font-display text-3xl font-semibold tracking-tight text-foreground">
             {title}
@@ -96,6 +96,24 @@ export function Field({
         )}
         <input
           {...props}
+          onInvalid={(e) => {
+            const el = e.currentTarget;
+            const v = el.validity;
+            el.setCustomValidity(
+              v.valueMissing
+                ? "Preencha este campo."
+                : v.typeMismatch && el.type === "email"
+                  ? "Informe um e-mail válido (ex.: nome@empresa.com)."
+                  : v.tooShort
+                    ? `Use no mínimo ${el.minLength} caracteres.`
+                    : "Valor inválido.",
+            );
+            props.onInvalid?.(e);
+          }}
+          onInput={(e) => {
+            e.currentTarget.setCustomValidity("");
+            props.onInput?.(e);
+          }}
           className={`w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-ring/30 ${
             icon ? "pl-9" : ""
           }`}

@@ -26,7 +26,7 @@ export function StageBanner() {
   const short = demo ? "Dados sintéticos · não use dados reais" : "Ambiente restrito";
   const message = demo
     ? "Ambiente de demonstração com dados sintéticos. Não colete nem insira dados reais de trabalhadores. Métricas, riscos e documentos são ilustrativos e não constituem avaliação NR-1."
-    : "Ambiente restrito. Operação sujeita a revisão humana e limites explícitos. Não substitui PGR nem laudo consolidado.";
+    : "Estágio piloto declarado; os gates de campanha, risco, documentos, licença e revisão permanecem fechados. Use somente dados sintéticos; o estágio não autoriza coleta real.";
 
   return (
     <div

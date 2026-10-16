@@ -130,15 +130,11 @@ function AuthenticatedLayout() {
   }
 
   return (
-    <div className="relative min-h-screen bg-background">
-      <div
-        className="pointer-events-none absolute inset-0 bg-gradient-aurora opacity-40"
-        aria-hidden
-      />
+    <div className="dashboard-shell relative min-h-screen bg-background">
       <div className="relative flex min-h-screen flex-col lg:flex-row">
         <MobileTopBar orgName={orgName} email={email} persona={persona} />
         <Sidebar orgName={orgName} email={email} persona={persona} />
-        <main className="flex-1 overflow-x-hidden">
+        <main className="dashboard-workspace min-w-0 flex-1 overflow-x-hidden">
           <Outlet />
         </main>
         <EstrategIADrawer />
@@ -311,7 +307,7 @@ function Sidebar({
 }) {
   const isPlatformAdmin = useIsPlatformAdmin();
   return (
-    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-card/80 px-4 py-6 backdrop-blur lg:flex">
+    <aside className="relative z-10 sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-card/80 px-4 py-6 backdrop-blur lg:flex">
       <Link to="/dashboard" className="flex items-center gap-2 px-2">
         <img src={logoMark} alt="" className="h-9 w-9" />
         <div className="leading-tight">

@@ -49,6 +49,10 @@ test.describe("services commercial journey", () => {
       expect(box!.y + box!.height, id).toBeLessThanOrEqual(viewportHeight);
     }
     await expect(page.locator("#services-hero-a1")).toContainText(/A1|Compreender|recomendado/i);
+    await expect(page.locator("#services-hero-receipt")).toContainText(
+      "Mapa executivo de prontidão e lacunas",
+    );
+    await expect(page.locator("#services-hero-receipt").locator("..")).toContainText(/2–4 semanas/);
     await expect(page.locator("#services-hero-reference")).toContainText(
       /A partir de R\$\s*9\.900/,
     );
@@ -69,8 +73,14 @@ test.describe("services commercial journey", () => {
     await expect(page.getByText("A partir de R$ 29.800")).toBeVisible();
     await expect(page.getByText("A partir de R$ 37.700")).toBeVisible();
     for (const code of ["B1", "B2", "B3", "B4"]) {
-      const card = page.getByText(code, { exact: true }).last();
+      const card = page.locator(`[data-service-code="${code}"]`);
       await expect(card).toBeVisible();
+      await expect(card).toContainText(/gates|condicionad/i);
+      await expect(card).toContainText(/dados sintéticos|não inserir dados reais/i);
+      await expect(card).not.toContainText(
+        /R\$\s*\d|Sob proposta|A partir de|\d+\s*[–-]\s*\d+\s*(?:semanas?|meses?)/i,
+      );
+      await expect(card.locator("a,button")).toHaveCount(0);
     }
     await expect(page.getByLabel("E-mail de trabalho *")).toBeVisible();
     await expect(page.getByLabel("Organização")).toBeVisible();

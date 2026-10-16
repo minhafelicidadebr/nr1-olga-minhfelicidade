@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { assertCommercialE2EEnvironment } from "./scripts/check-e2e-network-safety.mjs";
 
 const STORAGE = {
   owner: "e2e/.auth/owner.json",
@@ -20,17 +21,14 @@ function isLoopback(value: string): boolean {
   }
 }
 
-const externalCiAuthorization =
-  process.env.CI === "true" && process.env.E2E_ALLOW_EXTERNAL_CI === "1";
-if (!isLoopback(BASE_URL) && !externalCiAuthorization) {
-  throw new Error("E2E abortado: BASE_URL precisa ser loopback ou CI explicitamente autorizado.");
-}
 if (COMMERCIAL_E2E) {
-  const backend = process.env.VITE_SUPABASE_URL;
-  if (!backend || !isLoopback(backend) || process.env.LOVABLE_API_KEY) {
-    throw new Error(
-      "E2E comercial abortado antes de requisições: backend loopback e sem chave de gateway são obrigatórios.",
-    );
+  // This runs while loading the config, before Playwright starts its webServer.
+  assertCommercialE2EEnvironment(process.env);
+} else {
+  const externalCiAuthorization =
+    process.env.CI === "true" && process.env.E2E_ALLOW_EXTERNAL_CI === "1";
+  if (!isLoopback(BASE_URL) && !externalCiAuthorization) {
+    throw new Error("E2E abortado: BASE_URL precisa ser loopback ou CI explicitamente autorizado.");
   }
 }
 

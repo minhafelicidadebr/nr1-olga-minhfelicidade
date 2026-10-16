@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useRouterState } from "@tanstack/react-router";
-import { Sparkles, X, Send, Loader2, ExternalLink, Wand2 } from "lucide-react";
+import { ExternalLink, MessageSquareText, Gauge, ListChecks, ShieldCheck } from "lucide-react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Button } from "@/components/ui/button";
+import { AssistantIdentity, ASSISTANT_WINDOW } from "./AssistantIdentity";
+import avatar from "@/assets/estrategia-avatar.png";
+import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
+import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
+import { PromptInput, PromptInputTextarea, PromptInputFooter, PromptInputSubmit } from "@/components/ai-elements/prompt-input";
+import { Shimmer } from "@/components/ai-elements/shimmer";
 import { askContextual } from "@/lib/estrategia.functions";
 
 type Source = { n: number; title: string; url: string };
@@ -144,7 +152,7 @@ export function EstrategIADrawer() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [tab, setTab] = useState("conversation");
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // Do not render on the full Estratégia page — the drawer would duplicate it
@@ -154,6 +162,20 @@ export function EstrategIADrawer() {
     const key = Object.keys(QUICK).find((k) => path.startsWith(k));
     return key ? QUICK[key] : DEFAULT_QUICK;
   }, [path]);
+
+  // Contextual guidance prepares a question; only an explicit send calls AI.
+  useEffect(() => {
+    const onHelp = (event: Event) => {
+      if (!(event instanceof CustomEvent)) return;
+      const prompt = event.detail?.prompt;
+      if (typeof prompt !== "string") return;
+      setQ(prompt.slice(0, 1800));
+      setTab("conversation");
+      setOpen(true);
+    };
+    window.addEventListener("dashboard-estrategia-help", onHelp);
+    return () => window.removeEventListener("dashboard-estrategia-help", onHelp);
+  }, []);
 
   // ⌘K / Ctrl+K toggle
   useEffect(() => {
@@ -171,10 +193,6 @@ export function EstrategIADrawer() {
   useEffect(() => {
     if (open) setTimeout(() => inputRef.current?.focus(), 40);
   }, [open]);
-
-  useEffect(() => {
-    scrollerRef.current?.scrollTo({ top: scrollerRef.current.scrollHeight, behavior: "smooth" });
-  }, [turns, busy]);
 
   async function submit(prompt: string) {
     const question = prompt.trim();
@@ -201,176 +219,60 @@ export function EstrategIADrawer() {
 
   if (suppressed) return null;
 
+  const tabs = [
+    { id: "conversation", label: "Conversa", icon: MessageSquareText },
+    { id: "diagnosis", label: "Diagnóstico", icon: Gauge },
+    { id: "plan", label: "Plano", icon: ListChecks },
+    { id: "sources", label: "Fontes", icon: ShieldCheck },
+  ];
   return (
-    <>
-      {/* Floating trigger */}
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 rounded-full bg-gradient-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-elegant transition hover:scale-105 focus-ring"
-        aria-label="Abrir Sra. EstratégIA (⌘K)"
-        title="Sra. EstratégIA · ⌘K"
-      >
-        <Sparkles className="h-4 w-4" aria-hidden />
-        <span className="hidden sm:inline">EstratégIA</span>
-        <kbd className="hidden rounded bg-black/20 px-1.5 py-0.5 text-[10px] font-mono sm:inline">
-          ⌘K
-        </kbd>
-      </button>
-
-      {open && (
-        <>
-          <div
-            className="fixed inset-0 z-40 bg-background/60 backdrop-blur-sm animate-fade-in"
-            onClick={() => setOpen(false)}
-            aria-hidden
-          />
-          <aside
-            role="dialog"
-            aria-label="Sra. EstratégIA — copiloto contextual"
-            className="fixed right-0 top-0 z-50 flex h-screen w-full max-w-md flex-col border-l border-border bg-card shadow-elegant animate-fade-in"
-          >
-            <header className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
-              <div>
-                <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-primary">
-                  <Sparkles className="h-3 w-3" aria-hidden /> Copiloto RAG · NR-1
-                </p>
-                <h2 className="mt-1 font-display text-lg font-semibold text-foreground">
-                  Sra. EstratégIA
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  Contexto atual:{" "}
-                  <span className="font-medium text-foreground">{routeLabel(path)}</span>
-                </p>
-              </div>
-              <button
-                onClick={() => setOpen(false)}
-                className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-secondary hover:text-foreground focus-ring"
-                aria-label="Fechar"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </header>
-
-            <div ref={scrollerRef} className="flex-1 overflow-y-auto px-5 py-4">
-              {turns.length === 0 && (
-                <div className="space-y-3">
-                  <p className="text-sm text-muted-foreground">
-                    Pergunte qualquer coisa sobre NR-1, COPSOQ ou ISO 45003. As respostas usam
-                    apenas o corpus normativo indexado.
-                  </p>
-                  <div>
-                    <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-                      Ações rápidas para esta tela
-                    </p>
-                    <div className="flex flex-col gap-1.5">
-                      {quick.map((qa) => (
-                        <button
-                          key={qa.label}
-                          onClick={() => submit(qa.prompt)}
-                          className="group flex items-start gap-2 rounded-xl border border-border bg-surface-1 px-3 py-2 text-left text-xs text-foreground transition hover:border-primary hover:bg-surface-2 focus-ring"
-                        >
-                          <Wand2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
-                          <span className="flex-1">{qa.label}</span>
-                        </button>
-                      ))}
-                    </div>
+    <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
+      <DialogPrimitive.Trigger asChild>
+        <Button className="fixed bottom-6 right-6 z-40 h-14 gap-3 rounded-full bg-ink px-3 text-ink-foreground shadow-elegant hover:bg-ink-2" aria-label="Abrir Sra. EstratégIA (⌘K)">
+          <img src={avatar} alt="" className="h-10 w-10 rounded-full border border-gold/50 object-cover" />
+          <span className="hidden sm:inline">Sra. EstratégIA</span>
+        </Button>
+      </DialogPrimitive.Trigger>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-ink/60 backdrop-blur-sm" />
+        <DialogPrimitive.Content aria-describedby="assistant-context" className={`${ASSISTANT_WINDOW} fixed z-50`}>
+          <DialogPrimitive.Title className="sr-only">Sra. EstratégIA — orientação contextual</DialogPrimitive.Title>
+          <DialogPrimitive.Description id="assistant-context" className="sr-only">Orientação sobre {routeLabel(path)} com referências normativas.</DialogPrimitive.Description>
+          <AssistantIdentity subtitle={`Consultora digital do Instituto · ${routeLabel(path)}`} tags={[routeLabel(path), "NR-1", "COPSOQ II", "Evidências normativas"]} onClose={() => setOpen(false)} />
+          <nav className="grid shrink-0 grid-cols-4 border-b border-border bg-card px-2" aria-label="Seções da Sra. EstratégIA">
+            {tabs.map(item => <Button key={item.id} variant="ghost" onClick={() => setTab(item.id)} aria-pressed={tab === item.id} className={`h-14 rounded-none border-b-2 px-1 text-[11px] sm:text-xs ${tab === item.id ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}><item.icon className="h-4 w-4" />{item.label}</Button>)}
+          </nav>
+          {tab === "conversation" ? <>
+            <Conversation className="min-h-0 bg-background">
+              <ConversationContent className="gap-5 px-4 py-5">
+                {turns.length === 0 && <div className="space-y-5">
+                  <div className="flex gap-3 rounded-lg border border-border bg-card p-4 shadow-soft">
+                    <img src={avatar} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
+                    <div className="space-y-2 text-sm leading-relaxed"><p>Olá. Sou a <strong>Sra. EstratégIA</strong>.</p><p>Vamos transformar suas dúvidas em decisões cuidadosas. Em {routeLabel(path)}, posso explicar indicadores, limites e próximos passos com referências normativas.</p></div>
                   </div>
-                </div>
-              )}
-
-              <ul className="space-y-4">
-                {turns.map((t, i) => (
-                  <li key={i} className="animate-fade-in">
-                    {t.role === "user" ? (
-                      <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-primary px-3.5 py-2 text-sm text-primary-foreground">
-                        {t.content}
-                      </div>
-                    ) : (
-                      <div className="max-w-[95%] space-y-2">
-                        <div className="whitespace-pre-wrap rounded-2xl rounded-bl-sm bg-surface-1 px-3.5 py-2.5 text-sm leading-relaxed text-foreground">
-                          {t.content}
-                        </div>
-                        {t.sources && t.sources.length > 0 && (
-                          <ul className="space-y-1 pl-2">
-                            {t.sources.map((s) => (
-                              <li key={s.n} className="text-[11px] text-muted-foreground">
-                                <a
-                                  href={s.url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex items-center gap-1 hover:text-primary hover:underline"
-                                >
-                                  [{s.n}] {s.title} <ExternalLink className="h-3 w-3" aria-hidden />
-                                </a>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-                    )}
-                  </li>
-                ))}
-                {busy && (
-                  <li className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                    Consultando corpus normativo…
-                  </li>
-                )}
-                {err && (
-                  <li
-                    className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive"
-                    role="alert"
-                  >
-                    {err}
-                  </li>
-                )}
-              </ul>
+                  <div className="grid grid-cols-2 gap-2">{quick.map(qa => <Button key={qa.label} variant="outline" onClick={() => setQ(qa.prompt)} className="h-auto min-h-12 justify-start whitespace-normal px-3 py-2 text-left text-xs leading-snug">{qa.label}</Button>)}</div>
+                </div>}
+                {turns.map((turn, i) => <Message key={i} from={turn.role}>
+                  <MessageContent className={turn.role === "user" ? "group-[.is-user]:bg-primary group-[.is-user]:text-primary-foreground" : "pr-3"}><MessageResponse>{turn.content}</MessageResponse></MessageContent>
+                  {turn.sources?.map(source => <a key={source.n} href={source.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-primary underline">[{source.n}] {source.title}<ExternalLink className="h-3 w-3" /></a>)}
+                </Message>)}
+                {busy && <Shimmer className="text-sm">Consultando referências normativas…</Shimmer>}
+                {err && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{err}</p>}
+              </ConversationContent>
+              <ConversationScrollButton />
+            </Conversation>
+            <div className="shrink-0 border-t border-border bg-card p-3">
+              <PromptInput onSubmit={() => submit(q)}>
+                <PromptInputTextarea ref={inputRef} value={q} onChange={e => setQ(e.target.value)} disabled={busy} aria-label="Pergunta à Sra. EstratégIA" placeholder="Pergunte à Sra. EstratégIA…" />
+                <PromptInputFooter className="justify-end"><PromptInputSubmit status={busy ? "submitted" : "ready"} disabled={busy || !q.trim()} aria-label="Enviar pergunta" /></PromptInputFooter>
+              </PromptInput>
+              <p className="mt-2 text-[10px] text-muted-foreground">Orientação de apoio. Decisões e aprovação de evidências exigem revisão humana.</p>
             </div>
-
-            <form
-              className="border-t border-border p-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                submit(q);
-              }}
-            >
-              <div className="flex items-end gap-2 rounded-2xl border border-border bg-background p-2 focus-within:border-primary">
-                <textarea
-                  ref={inputRef}
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      submit(q);
-                    }
-                  }}
-                  rows={1}
-                  placeholder="Pergunte à Sra. EstratégIA…"
-                  className="flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-muted-foreground"
-                  disabled={busy}
-                />
-                <button
-                  type="submit"
-                  disabled={busy || !q.trim()}
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-primary text-primary-foreground shadow-soft transition hover:opacity-95 disabled:opacity-40 focus-ring"
-                  aria-label="Enviar"
-                >
-                  {busy ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Send className="h-4 w-4" />
-                  )}
-                </button>
-              </div>
-              <p className="mt-1.5 px-1 text-[10px] text-muted-foreground">
-                ⌘K abre/fecha · Esc fecha · Enter envia · Shift+Enter quebra linha
-              </p>
-            </form>
-          </aside>
-        </>
-      )}
-    </>
+          </> : <div className="min-h-0 flex-1 overflow-y-auto p-5">
+            {tab === "sources" ? <div className="space-y-4"><h3 className="font-display text-xl">Referências da conversa</h3>{turns.some(t => t.sources?.length) ? turns.flatMap(t => t.sources ?? []).filter((s, i, all) => all.findIndex(x => x.url === s.url) === i).map(s => <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="flex items-center justify-between border-b border-border py-3 text-sm text-primary">{s.title}<ExternalLink className="h-4 w-4" /></a>) : <p className="text-sm text-muted-foreground">As referências citadas nas respostas aparecerão aqui.</p>}<p className="text-xs text-muted-foreground">Uma referência normativa não comprova, por si só, conformidade da organização.</p></div> : <div className="space-y-5"><h3 className="font-display text-xl">{tab === "diagnosis" ? "Entender antes de decidir" : "Da decisão ao acompanhamento"}</h3>{(tab === "diagnosis" ? ["Interpretar indicadores", "Reconhecer limites", "Escolher a prioridade"] : ["Definir o compromisso", "Registrar responsável e prazo", "Verificar eficácia"]).map((label, i) => <div key={label} className="flex gap-4 border-b border-border py-4"><span className="font-display text-2xl text-primary">0{i + 1}</span><div className="min-w-0"><h4 className="font-semibold">{label}</h4><Button variant="link" className="h-auto px-0 py-2 whitespace-normal text-left" onClick={() => { setQ(`Explique como ${label.toLowerCase()} no contexto de ${routeLabel(path)}, sem inventar dados ou garantir conformidade.`); setTab("conversation"); }}>Aprofundar com a EstratégIA</Button></div></div>)}</div>}
+          </div>}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

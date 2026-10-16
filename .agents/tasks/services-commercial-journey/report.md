@@ -1,101 +1,117 @@
 # Relatório — services-commercial-journey
 
-## Estado Git e reconciliação de base
+## Estado Git, base e preservação
 
 - Worktree efetivo: `C:\Users\FIB2030\Downloads\nr1-olga-minhfelicidade-main\nr1-olga-minhfelicidade-main\.worktrees\services-commercial-journey`.
 - Branch: `feat/services-commercial-journey`.
-- HEAD antes do fechamento: `5c23ced2c29d02228d3c4db2aba88c3b42598a0c` (`chore: initialize services journey worktree`).
-- A referência remota `origin/main` está em `ffc7121cd347d6052143201fba688cf44e2b06f9`, o SHA observado no briefing. A referência local `main` permaneceu em `ace2453fe9323606aae5b8c00df863c8a13fdc2a`; ela não foi alterada. A divergência local/remota foi preservada, sem reset, clean, rebase destrutivo, stash ou descarte.
-- A orientação registrou o worktree principal em `feat/p2-3-public-ssr-fix`, HEAD `6b53d3b05130ac23b2e9b3290fb84a8f52bcb2ad`, com alterações locais em `src/server.ts`, `src/server.test.ts` e artefatos não rastreados. Esse worktree original não foi tocado.
-- Worktrees registrados: repositório principal e este worktree de feature. Artefatos de design/revisão já existentes e diagnósticos não rastreados foram preservados e não entram no commit de implementação.
-- Commits de fechamento: implementação `12672f6`; documentação do relatório `64559cd`. O SHA corrente da branch deve ser obtido por `git rev-parse HEAD` no momento da entrega.
+- Estado registrado antes desta remediação: HEAD `80efdff83b6666c35f696503860d0a1016c7ecb1` (`docs: clarify final git state`), com os quatro commits de trabalho existentes (`5c23ced`, `12672f6`, `64559cd`, `80efdff`) e artefatos de design/revisão, resultados e diagnósticos não rastreados preservados.
+- `origin/main` foi confirmado em `ffc7121cd347d6052143201fba688cf44e2b06f9`, o SHA observado no briefing. A referência local `main` permaneceu em `ace2453fe9323606aae5b8c00df863c8a13fdc2a` e não foi alterada. A feature foi reconciliada com `git merge --no-ff origin/main -m "chore: reconcile feature with main"`; conflitos foram resolvidos manualmente, sem reset, clean, rebase destrutivo, stash ou descarte do worktree original.
+- O repositório principal continua em `feat/p2-3-public-ssr-fix`, HEAD `6b53d3b05130ac23b2e9b3290fb84a8f52bcb2ad`, com as alterações locais registradas na orientação e não tocadas. O worktree original e suas branches não foram modificados.
+- O SHA final deve ser obtido por `git -C "C:\Users\FIB2030\Downloads\nr1-olga-minhfelicidade-main\nr1-olga-minhfelicidade-main\.worktrees\services-commercial-journey" rev-parse HEAD` após o commit desta remediação. Esta seção será atualizada com o SHA final depois do commit documental.
 
-## Decisões comerciais e `/pricing`
+## Reconciliação da main/Lovable
 
-`/services` é a única proposta B2B premium: Jornada de Prontidão e Governança NR-1. A sequência é A1 — Compreender (entrada recomendada), A2 — Preparar (somente após A1 ou evidência equivalente validada em qualificação assistida) e A3 — Comprovar (complemento opcional para procurement, jurídico e compliance). O CTA funcional leva ao formulário institucional existente em `#contato`; não foram criados checkout, agenda, billing, automação de proposta, SLA, depoimentos, clientes, certificações ou resultados garantidos.
+Foram revisados os commits do intervalo `2fac709...ffc7121` e as superfícies que entraram em conflito: `src/lib/services-catalog.ts`, `src/routes/services.tsx`, `src/lib/flags.ts`, `src/components/StageBanner.tsx`, `vite.config.ts`, `src/lib/instruments/display.ts`, `src/routes/index.tsx`, o cadastro de SST, consumidores autenticados e mensagens/validações. O conteúdo da main que promovia `PILOTO OFICIAL NR-1`, planos SaaS públicos, B1–B4 como disponíveis ou especificações nominais sem manifesto não foi tratado como permissão.
 
-Os valores continuam derivados exclusivamente de `src/lib/services-catalog.ts`: A1 `R$ 9.900`, A2 `R$ 19.900` e A3 `R$ 7.900`, somente como “a partir” e sujeitos à confirmação de escopo. As somas derivadas `R$ 29.800` e `R$ 37.700` são referências indicativas, nunca preço fechado, desconto, promoção, economia ou média de mercado. B1–B4 não têm moeda, duração comercial, “sob proposta”, contrato ou CTA de contratação; a view pública exige gates e dados sintéticos.
+- Flags continuam independentes e fail-closed; RLS, RPC, migrations e autorização server-side não foram relaxados.
+- `VITE_PRODUCT_STAGE` ausente continua em `demo_sintetica`; `piloto` sem flags mostra `PILOTO CONTROLADO` e uma mensagem que declara gates de campanha, risco, documentos, licença e revisão fechados. Não há “PILOTO OFICIAL”.
+- `CURRENT_AUTHORIZATION` continua `null`. O resolver futuro agora exige SHA Git completo, manifesto versionado vinculado ao hash, caminho de evidência, `GO_FOR_COLLECTION`, licença/revisão, capacidade, janelas válidas e snapshot de contadores. Nenhum registro real, revisor, licença, consentimento, aprovação, capacidade ou hash de governança foi criado.
+- Os caminhos autenticados que receberam código da main foram mantidos quando compatíveis, mas o consumidor de instrumentos foi adaptado para exibir a contagem nominal somente como nominal e a contagem efetivamente renderizada separadamente. Componentes públicos de planos que não são alcançados pela landing canônica não são importados por `/` ou `/services`; o scanner de source-of-truth impede `PLANS` em rotas públicas.
 
-Tratamento de `/pricing`:
+## Catálogo e tratamento comercial
 
-| Alternativa | Evidência | Decisão |
-| --- | --- | --- |
-| Redirect SSR HTTP 308 para `/services#investimento`, preservando apenas UTMs válidas | `src/lib/saas/plans.ts` mantém billing interno/inativo; a rota antiga expunha uma grade concorrente | Escolhida: elimina o segundo HTML comercial e foi comprovada por request HTTP no E2E |
-| Navegação client-side | Poderia deixar a grade antiga visível para SSR/crawler e sem JavaScript | Rejeitada |
-| Manter a grade como “ilustrativa” | Ainda exibiria planos, limites e preço mensal não contratáveis | Rejeitada |
+`/services` é a única proposta premium B2B: **Jornada de Prontidão e Governança NR-1**. A1 — **Compreender** é o primeiro passo recomendado; A2 — **Preparar** só avança após A1 ou evidência equivalente validada em qualificação assistida; A3 — **Comprovar** é complemento opcional para procurement, jurídico e compliance.
 
-`parseCampaignQuery` é compartilhado pelo redirect e pelo formulário; duplicatas, arrays, CR/LF, Unicode não ASCII, chaves desconhecidas, `plan`, `token` e `email` são descartados. Canonical/`og:url` usam `https://nr1-ia.lovable.app/services`; `public/sitemap.xml` contém somente `/`, `/services`, `/como-funciona`, `/privacy` e `/terms`.
+- Valores derivados exclusivamente de `src/lib/services-catalog.ts`: A1 `R$ 9.900`, A2 `R$ 19.900`, A3 `R$ 7.900`, sempre “a partir” e sujeitos à confirmação de escopo.
+- As somas indicativas `R$ 29.800` e `R$ 37.700` são calculadas dos cents do catálogo; não são preço fechado, desconto, promoção, economia ou média de mercado.
+- A1/A2 mantêm limite de referência de 200 colaboradores. Acima disso, o formulário registra interesse, mas não presume aplicação automática do limite ou do valor.
+- B1–B4 continuam `gated_no_public_offer`: sem moeda, duração comercial, “sob proposta”, prazo contratual, link de proposta ou CTA de contratação. Cada card publica gate, pré-requisitos, limitações e `Demonstração somente com dados sintéticos; não inserir dados reais de trabalhadores.`
+- Não foram inventados checkout, billing, agenda, proposta automática, SLA, disponibilidade, certificação, depoimento, cliente ou resultado garantido.
 
-## Reconciliação Lovable e gates
+### `/pricing`
 
-O intervalo `2fac709...ffc7121` foi revisado nos arquivos críticos e nos cadastros/mensagens indicados. As alterações de catálogo/banner foram tratadas como conteúdo, não como autorização. Flags continuam independentes e fail-closed; RLS/RPC/migration não foram alterados; autorização server-side e `GO_FOR_COLLECTION` não foram liberados.
+A alternativa escolhida foi redirect SSR HTTP 308 para `/services#investimento`, preservando somente `utm_source`, `utm_medium` e `utm_campaign` válidos. Navegação client-side foi rejeitada porque permitiria HTML concorrente antes do JavaScript; manter a grade ilustrativa foi rejeitado porque ainda publicaria planos, limites e mensalidades não contratáveis. A decisão é sustentada por `src/lib/saas/plans.ts`, que permanece domínio interno com billing inativo, e pelos testes HTTP/E2E de status 308, filtragem de `plan`/token/e-mail e destino canônico.
 
-A alteração recente que faria o banner dizer `PILOTO OFICIAL NR-1` não foi promovida. `VITE_PRODUCT_STAGE` continua defaultando a `demo_sintetica`; `piloto` sem flags resulta em `PILOTO CONTROLADO`, não em piloto oficial. Regressões cobrem o default e piloto sem flags. `CURRENT_AUTHORIZATION` permanece `null`, e `resolvePublicAvailability` só aceitaria futuramente um registro com versão, owner, SHA da build, hash do manifesto, janela válida e snapshot de capacidade válido. Nenhum nome de revisor, número de licença, hash de governança, consentimento, capacidade ou aprovação foi fabricado.
+Canonical/`og:url` de `/services` usam `https://nr1-ia.lovable.app/services`; `public/sitemap.xml` contém `/`, `/services`, `/como-funciona`, `/privacy` e `/terms`, sem `/pricing`, query, hash, auth ou API.
 
-O build público falha fechado para qualquer backend não loopback. O build/E2E comercial usa apenas `http://127.0.0.1:54321`, chave sintética e `VITE_BUILD_COMMIT=e2e-local`; o servidor E2E mantém leads somente em memória. A função pública de chat local e a Edge Function local são tombstones HTTP 410, sem gateway, prompt, fontes ou persistência. A função remota antiga não foi consultada, listada, publicada, removida ou alterada; qualquer deploy/rollback futuro exige operação autorizada e verificação humana.
+## Claims, privacidade e fonte oficial
 
-## Instrumentos e evidência metodológica
+A matriz durável é `docs/governance/COMMERCIAL_CLAIMS_MATRIX.md`. A copy final não promete conformidade, auditoria, anonimato absoluto, ROI, ausência de compartilhamento, multa/deadline, ISO 45003, Guia MTE 2026, licença/aprovação científica, credencial profissional, RAG ou resultado garantido. Privacy/Terms permanecem preliminares e sujeitos a revisão jurídica/DPO, descrevem provedores sem promessa jurídica absoluta e não afirmam licença COPSOQ aprovada.
 
-`src/lib/instruments/display.ts` agora separa explicitamente:
+A referência oficial regulatória usada como limite de redação é a [NR-1 vigente no Ministério do Trabalho e Emprego](https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-paritaria-permanente/normas-regulamentadoras/normas-regulamentadoras-vigentes/nr-1). Ela não foi convertida em promessa normativa e não há snapshot versionado no repositório; a validação jurídica/regulatória humana continua pendente.
 
-1. especificação nominal do manifesto no Registry;
-2. formulário efetivamente renderizado pelo vínculo do ciclo;
-3. `synthetic_16_item_sample`, a amostra demo/teste de 16 itens.
+Os únicos benchmarks são exemplos de posicionamento, não média de mercado auditada e não diretamente comparáveis a A1–A3: [NEXA NR-1](https://nexanr1.com.br/precos/) e [DNF Ocupacional](https://e.dnfocupacional.com.br/diagnostico-nr1/). Nenhum texto foi copiado e nenhum link é origem de preço da página comercial.
 
-A versão canônica brasileira é derivada do manifesto versionado `src/lib/instruments/copsoq2-br-short.ts`: 40 itens, 23 dimensões, versão `1.0.0`, status `in_review`, `LICENSE_STATUS=GOVERNANCE_PENDING`, uso `synthetic_only` e `COPSOQ2_BR_SHORT_WORDING_SHA256=6deb0b0a3a86366f475911e2371e1e55bc488cea66c433f1ae6e087be068ca97`. As referências e o source lock permanecem intactos. A amostra de 16 itens vem de `src/lib/instruments/demo-instrument.ts`; SRQ-20 permanece baseado na lista versionada `src/lib/srq20.ts`. Não foi alterado instrumento, scoring, versão, hash, licença ou status científico.
+## Instrumentos e limitação metodológica
 
-Como não há fonte metodológica versionada de tempo de preenchimento para os manifestos usados na UI, durações heurísticas foram removidas da exibição. Opções sem manifesto governado exibem a limitação e não apresentam contagem nominal como instrumento operacional. A coleta real continua bloqueada por `production_approved`, flags e demais gates.
+`src/lib/instruments/display.ts` separa no view-model e no DOM:
 
-## Claims, fonte oficial e benchmarks
+1. especificação nominal do manifesto versionado;
+2. formulário que o ciclo realmente renderiza;
+3. amostra sintética de 16 itens do caminho demo/teste.
 
-A matriz durável está em `docs/governance/COMMERCIAL_CLAIMS_MATRIX.md`. A copy pública não promove ISO 45003, Guia MTE 2026, obrigação/datas, fiscalização/multa, LGPD conforme, anonimato absoluto, licença/aprovação científica, credenciais, RAG, ROI ou resultado garantido. A referência oficial indicada, sem transformar orientação em obrigação, é a [NR-1 vigente no Ministério do Trabalho e Emprego](https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-paritaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/nr-1). Não há snapshot versionado dessa página no repositório; validação jurídica/regulatória continua pendente.
+A versão brasileira canônica é derivada de `src/lib/instruments/copsoq2-br-short.ts`: 40 itens, 23 dimensões, versão `1.0.0`, status `in_review`, `LICENSE_STATUS=GOVERNANCE_PENDING`, uso `synthetic_only` e source-lock SHA `6deb0b0a3a86366f475911e2371e1e55bc488cea66c433f1ae6e087be068ca97`. O manifesto, scoring, versão, licença e status não foram alterados. A amostra de 16 itens vem de `src/lib/instruments/demo-instrument.ts`; SRQ-20 permanece separado e versionado.
 
-Os únicos benchmarks externos registrados são exemplos de posicionamento/modelo, não média de mercado auditada e não diretamente comparáveis a A1–A3: [NEXA NR-1](https://nexanr1.com.br/precos/) e [DNF Ocupacional](https://e.dnfocupacional.com.br/diagnostico-nr1/). Nenhuma redação foi copiada para `/services` e nenhum benchmark foi usado como origem de preço.
+Não há fonte metodológica versionada para duração de preenchimento nas versões sem manifesto governado; por isso durações heurísticas foram removidas. Opções sem manifesto mostram a limitação e não apresentam dados nominais como instrumento operacional. A coleta real continua bloqueada por `production_approved`, flags e gates científicos/operacionais.
 
-## Arquivos alterados
+## Segurança de instalação, build e E2E
 
-- Produto/comercial: `src/lib/services-catalog.ts`, `src/lib/saas/proposals.ts`, `src/lib/commercial-authorization.ts`, `src/lib/commercial-availability.ts`, `src/lib/campaign-attribution.ts`, `src/lib/lead-form.ts`, `src/lib/seo.ts`, `src/components/WaitlistForm.tsx`, `src/components/StageBanner.tsx`, `src/routes/services.tsx`, `src/routes/pricing.tsx`, `src/routes/index.tsx`, `src/routes/como-funciona.tsx`, `src/routes/privacy.tsx`, `src/routes/terms.tsx`, `src/routes/login.tsx`, `src/routes/signup.index.tsx`, `src/routes/signup.collaborator.tsx`, `src/routes/signup.sst.tsx`, `src/routes/__root.tsx`, `src/components/landing/ConversionKit.tsx`, `src/components/landing/PublicEstrategIAChat.tsx`, `src/components/landing/useCountdown.tsx`.
-- Segurança/chat: `src/routes/api/public/estrategia-chat.ts`, `src/routes/api/public/estrategia-chat.handlers.test.ts`, `supabase/functions/estrategia-chat/index.ts`, `e2e/fixtures.ts`, `e2e/global-setup.ts`, `scripts/e2e-local-backend.mjs`, `scripts/e2e-preview-server.mjs`, `scripts/with-local-e2e-env.mjs`, `scripts/check-e2e-network-safety.mjs`.
-- Scanners/CI/E2E: `scripts/check-public-commercial-claims.mjs`, `scripts/commercial-claims-scanner.test.mjs`, `scripts/check-commercial-source-of-truth.mjs`, `scripts/check-commercial-availability.mjs`, `scripts/check-public-chat-retired.mjs`, `scripts/check-commercial-network-safety.mjs`, `scripts/check-commercial-e2e-report.mjs`, `scripts/commercial-e2e-reporter.mjs`, `e2e/smoke.spec.ts`, `e2e/services-commercial.spec.ts`, `e2e/a11y-commercial.spec.ts`, `playwright.config.ts`, `.github/workflows/ci.yml`, `scripts/release-check.mjs`.
-- Instrumentos/testes: `src/lib/instruments/display.ts`, `src/lib/instruments/display.test.ts`, `src/components/StageBanner.test.tsx`, `src/lib/services-catalog.test.ts`, `src/lib/commercial-availability.test.ts`, `src/lib/campaign-attribution.test.ts`, `src/lib/lead-form.test.ts`, `src/lib/seo.test.ts`, `supabase/functions/estrategia-chat/handler.test.ts`.
-- Instalação/SEO/documentação: `package.json`, `package-lock.json`, `bun.lock`, `public/sitemap.xml`, `docs/governance/COMMERCIAL_CLAIMS_MATRIX.md`, `docs/MATRIZ_PROMOCAO.md`, `docs/MVP_GTM.md`, `docs/ORC2_PUBLIC_SMOKE_CHECKLIST.md`, `docs/PILOTO_DESBLOQUEIO.md`, `docs/PLANO_FECHAMENTO_OPERACIONAL.md`, `docs/comercial/01-diagnostico-prontidao.md`, `docs/comercial/02-sprint-governanca.md`, `docs/comercial/propostas/ISG-diagnostico-prontidao.md`.
+- O gerenciador adotado pelo CI/repositório é npm. `package.json`, `package-lock.json` e `bun.lock` foram regenerados pelo gerenciador correspondente; `@lovable.dev/vite-tanstack-config` está em `2.26.5`, React Start em `1.168.60` e o plugin TanStack Router permanece fixado em `1.168.42`, compatível com o Start instalado. O Bun avisou apenas que não suporta `overrides` aninhado; a árvore npm é a fonte usada pelo CI.
+- Build normal sem endpoint/chave explícitos agora falha fechado; não existe fallback do projeto Supabase histórico. `build:e2e` e o build validado usam somente `http://127.0.0.1:54321` e `e2e-local-publishable-key`.
+- `with-local-e2e-env.mjs`, `playwright.config.ts`, `e2e/fixtures.ts` e `e2e-preview-server.mjs` rejeitam URL externa, service-role, gateway, token de acesso e chave não sintética antes do preview/request. Guards cobrem navegação de página, `APIRequestContext` e `fetch` SSR. O backend aceita apenas a RPC de lead, em memória, com chave sintética, e rejeita conteúdo de trabalhador.
+- O E2E comercial nunca usa `supabase link`, apply remoto, deploy, coleta real, billing, promoção científica ou ativação de piloto. O estado remoto da Edge Function antiga não foi consultado nem declarado alterado; o tombstone local 410 não é prova de publicação remota.
+- O reporter deixou de declarar projetos por constante: registrou os projetos/testes observados. O checker rejeita execução parcial, duplicada, skipped, stale ou sem contagens correspondentes.
 
-Nenhuma migration, RLS, RPC, flag de billing, `GO_FOR_COLLECTION`, deploy, publicação, cobrança, coleta real ou promoção científica foi executado ou alterado por esta entrega.
+## Arquivos/superfícies alterados
 
-## Comandos e resultados
+Implementação comercial e gates: `src/lib/services-catalog.ts`, `src/lib/services-catalog.test.ts`, `src/lib/commercial-authorization.ts`, `src/lib/commercial-availability.ts`, `src/lib/commercial-availability.test.ts`, `src/lib/campaign-attribution.ts`, `src/lib/lead-form.ts`, `src/lib/seo.ts`, `src/components/WaitlistForm.tsx`, `src/components/StageBanner.tsx`, `src/components/StageBanner.test.tsx`, `src/routes/services.tsx`, `src/routes/pricing.tsx`, `src/routes/index.tsx`, `src/routes/como-funciona.tsx`, `src/routes/privacy.tsx`, `src/routes/terms.tsx`, cadastros públicos e `src/routes/_authenticated.cycles.tsx`.
 
-### Instalação e dependências
+Instrumentos e chat: `src/lib/instruments/display.ts`, `src/lib/instruments/display.test.ts`, `src/routes/api/public/estrategia-chat.ts`, `src/routes/api/public/estrategia-chat.handlers.test.ts`, `supabase/functions/estrategia-chat/index.ts`, `e2e/a11y-commercial.spec.ts`, `src/components/landing/PublicEstrategIAChat.tsx` (removido do bundle), `scripts/check-public-chat-retired.mjs`.
 
-- `npm ci --ignore-scripts` **FAIL antes da correção**: lock incompatível com manifesto; o erro listou Router `1.170.32` vs `1.170.41`, Start `1.168.49` vs `1.168.60`, plugin `1.168.35` vs `1.168.42` e dependências transitivas.
-- `npm install --package-lock-only --ignore-scripts --no-audit --no-fund` **PASS**.
-- `bun install --lockfile-only --no-progress --no-save` **PASS**; o Bun avisou que não suporta `overrides` aninhado, mas salvou o lock. O gerenciador adotado pelo CI permanece npm.
-- `npm ci --ignore-scripts --no-audit --no-fund` **PASS** após regeneração limpa. `@lovable.dev/vite-tanstack-config` foi alinhado a `2.26.5` conforme `origin/main`; TanStack Router `1.170.41`, Start `1.168.60` e plugin fixado `1.168.42` permanecem consistentes.
+E2E/CI/scanners: `e2e/fixtures.ts`, `e2e/global-setup.ts`, `e2e/smoke.spec.ts`, `e2e/services-commercial.spec.ts`, `playwright.config.ts`, `scripts/check-e2e-network-safety.mjs`, `scripts/with-local-e2e-env.mjs`, `scripts/e2e-local-backend.mjs`, `scripts/e2e-preview-server.mjs`, `scripts/commercial-e2e-reporter.mjs`, `scripts/check-commercial-e2e-report.mjs`, `scripts/check-public-commercial-claims.mjs`, `scripts/check-commercial-source-of-truth.mjs`, `scripts/check-commercial-availability.mjs`, `scripts/check-commercial-network-safety.mjs`, `scripts/check-public-chat-retired.mjs`, `scripts/release-check.mjs`, `.github/workflows/ci.yml`.
 
-### Gates e testes
+Instalação/SEO/documentação e reconciliação: `package.json`, `package-lock.json`, `bun.lock`, `public/sitemap.xml`, `docs/governance/COMMERCIAL_CLAIMS_MATRIX.md`, documentos `docs/comercial/*` classificados, `AGENTS.md` e os arquivos autenticados/migrations/diagnósticos que entraram da main foram preservados na reconciliação.
 
-- `npm run check:commercial` **PASS**.
-- `npm run typecheck` **PASS**.
-- `npm run test` **PASS: 35 arquivos, 398 testes**.
-- `npx vitest run src/lib/commercial-availability.test.ts src/lib/campaign-attribution.test.ts src/lib/instruments/display.test.ts src/lib/flags.test.ts src/components/StageBanner.test.tsx src/lib/lead-form.test.ts src/lib/services-catalog.test.ts src/routes/api/public/estrategia-chat.handlers.test.ts --pool=forks --maxWorkers=1` **PASS: 8 arquivos, 71 testes**.
-- `npm run build` **PASS**.
-- `npm run build:e2e` **PASS**, com backend loopback.
-- `npm run test:e2e:commercial` **PASS: 42 testes**, projetos desktop/tablet/mobile, retries `0`, backend in-memory loopback.
-- `node scripts/check-commercial-e2e-report.mjs` **PASS**; relatório registrou build `e2e-local`, backend `http://127.0.0.1:54321`, guarda loopback e os três projetos.
-- Lint focado nos arquivos novos/corrigidos **PASS**, com apenas o warning não bloqueante de Fast Refresh em `StageBanner.tsx`.
-- `git diff --check` **PASS**.
-- `npm run lint` **FAIL preexistente**: 3.070 problemas (3.031 erros, 39 warnings), concentrados em arquivos que já estavam fora desta correção, incluindo `src/integrations/supabase/previewAuthStorage.ts`, `src/integrations/supabase/types.ts`, `src/routes/_authenticated.company.tsx` e `src/routes/signup.sst.tsx`. O erro não foi mascarado nem corrigido com alterações não relacionadas.
+## Comandos exatos e resultados
 
-### Release, audit e banco
+Todos os comandos de aplicação abaixo foram executados no worktree efetivo. Nenhum banco remoto foi usado.
 
-- `npm run release:check` **FAIL bloqueado em 15/17**: commercial checks, typecheck, unit tests, E2E, relatório, build e gates existentes passaram; `lint` reproduziu a falha preexistente e `npm audit --omit=dev` apontou 9 vulnerabilidades (8 low, 1 high), incluindo dompurify/source-map-js e dependência sem correção disponível em KaTeX. Não foi executado `npm audit fix` nem adicionada dependência para mascarar o bloqueio.
-- `npm audit --omit=dev` **FAIL** com as mesmas 9 vulnerabilidades; é dívida da árvore de dependências, não introdução de código comercial.
-- `supabase status` **NÃO EXECUTÁVEL**: o CLI Supabase não está instalado no ambiente. Por isso pgTAP/smokes locais não foram executados; não houve tentativa de `supabase link`, apply remoto, deploy ou uso de banco persistente.
+### Git/base
+
+- `git -C "...\.worktrees\services-commercial-journey" status --porcelain=v2 --branch`, `log -1`, `worktree list`, `rev-parse main` e `show origin/main`: PASS; branch `feat/services-commercial-journey`, HEAD pré-remediação `80efdff`, local `main=ace2453`, `origin/main=ffc7121`.
+- `git -C "...\.worktrees\services-commercial-journey" merge --no-ff origin/main -m "chore: reconcile feature with main"`: reconciliação não destrutiva; conflitos manuais resolvidos nas superfícies listadas acima.
+- `git diff --check`: PASS.
+- `node --check scripts/check-e2e-network-safety.mjs; node --check scripts/with-local-e2e-env.mjs; node --check scripts/e2e-local-backend.mjs; node --check scripts/e2e-preview-server.mjs; node --check scripts/commercial-e2e-reporter.mjs; node --check scripts/check-commercial-e2e-report.mjs`: PASS.
+
+### Instalação e aplicação
+
+- `npm install --package-lock-only --ignore-scripts --no-audit --no-fund`: PASS.
+- `bun install --lockfile-only --no-progress`: PASS com aviso não bloqueante sobre `overrides` aninhado não suportado pelo Bun; lock salvo com 941 pacotes e versão `@lovable...2.26.5`.
+- `npm ci --ignore-scripts --no-audit --no-fund`: PASS; instalação limpa com 744 pacotes e avisos deprecados de dependências já presentes.
+- `npm run check:commercial`: PASS (claims, source-of-truth, availability nula, chat 410 e rede).
+- `npm run typecheck`: PASS.
+- `npx vitest run src/lib/commercial-availability.test.ts src/components/StageBanner.test.tsx src/lib/instruments/display.test.ts src/lib/services-catalog.test.ts src/lib/flags.test.ts --pool=forks --maxWorkers=1`: PASS, 5 arquivos/59 testes.
+- `npm run test`: PASS, 36 arquivos/402 testes.
+- `node scripts/with-local-e2e-env.mjs npm run build`: PASS; build de produção executado com configuração explícita local/sintética.
+- `npm run build:e2e`: PASS.
+- `npm run test:e2e:commercial`: PASS, 45 testes (15 por projeto desktop/tablet/mobile), retries `0`, viewport mobile 390×844/tablet 768×900/desktop 1280×900.
+- `node scripts/check-commercial-e2e-report.mjs`: PASS; relatório observado em `artifacts/commercial-e2e-report.json`, `totalTests=45`, `failedTests=0`, `skippedTests=0`, backend `http://127.0.0.1:54321`, `networkGuard=loopback-only`.
+- `npx eslint` no escopo comercial/CI: PASS com um warning não bloqueante de Fast Refresh em `src/components/StageBanner.tsx`; nenhum erro no escopo alterado.
+- `npm run lint`: FAIL preexistente/baseline amplo, `3.354 problems (3.313 errors, 41 warnings)` após a reconciliação. O conjunto inclui arquivos herdados da main e arquivos fora do escopo comercial; não foi mascarado nem corrigido com refatoração não relacionada.
+- `npm audit --omit=dev`: FAIL, 9 vulnerabilidades (8 low, 1 high); `source-map-js` tem advisory high, `dompurify` tem correção sugerida e KaTeX não tem correção disponível na árvore atual. Não foi executado `npm audit fix` nem adicionada dependência.
+- `npm run release:check`: FAIL bloqueado em `15/17`: todos os checks comerciais, typecheck, unit tests, E2E, relatório, build e invariantes passaram; lint retornou `ENOBUFS` no reporter por causa do baseline de saída e audit falhou pelas 9 vulnerabilidades. A contagem exata do lint está registrada no comando direto acima.
+
+### Banco/pgTAP/smokes
+
+- `supabase --version` e `supabase status`: NÃO EXECUTÁVEIS (`supabase` não está instalado). Portanto pgTAP, `supabase db reset --local` e smokes locais não foram executados. Não houve `supabase link`, apply remoto, deploy, publicação, coleta real ou acesso ao Supabase persistente.
 
 ## Limitações de evidência humana restantes
 
-O bloqueio comercial/operacional permanece intencionalmente fechado. Faltam no fluxo governado desta build um `GO_FOR_COLLECTION` atual, registro de licença com escopo, revisão científica/cientistas identificados, manifesto autorizado atual, hash/owner documental, snapshot de capacidade e autorização de campanha compatíveis com o SHA final. Os receipts/autorização encontrados pertencem a outros SHAs/janelas e não foram reutilizados. Também permanecem pendentes revisão jurídica/DPO, confirmação regulatória com snapshot oficial, licenciamento científico, validação de custos/capacidade e verificação do estado remoto da Edge Function de chat.
+O gate comercial/operacional permanece fechado. Faltam, no fluxo governado compatível com o SHA final, `GO_FOR_COLLECTION` atual, manifesto versionado autorizado e seu hash verificável, licença com escopo, revisão científica e responsáveis identificados, snapshot de capacidade, autorização de campanha e validação documental de custos/capacidade. Os receipts/autorização existentes pertencem a outros SHAs/janelas e não foram reutilizados. Permanecem pendentes revisão jurídica/DPO, snapshot oficial regulatório, licenciamento científico, verificação humana do estado remoto da Edge Function e decisão de segurança para as vulnerabilidades do lock.
+
+Nenhuma PR foi aberta nesta etapa: a instrução do subagente determina que a PR seja criada por etapa posterior/caller. Não houve merge para `main` nem push.
 
 ## Commit
 
-- Commits de fechamento: `12672f6` (`feat: consolidate commercial services journey`) e `64559cd` (`docs: finalize commercial delivery report`). O SHA corrente deve ser obtido por `git rev-parse HEAD` no momento da entrega.
-- Não houve merge, push, deploy, cobrança, coleta real, promoção científica ou ativação de piloto.
+- HEAD pré-remediação: `80efdff83b6666c35f696503860d0a1016c7ecb1`.
+- SHA final, mensagem convencional e lista `git status` serão preenchidos imediatamente após o commit e mantidos nesta seção.

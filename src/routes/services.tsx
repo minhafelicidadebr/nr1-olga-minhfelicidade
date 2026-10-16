@@ -744,7 +744,10 @@ function BoundaryCard({
 function ConditionalService({ service, index }: { service: ConditionalService; index: number }) {
   const view = toGatedServiceView(service);
   return (
-    <details className="group rounded-xl border border-border bg-card p-5 open:shadow-soft sm:p-6">
+    <details
+      data-service-code={view.code}
+      className="group rounded-xl border border-border bg-card p-5 open:shadow-soft sm:p-6"
+    >
       <summary className="flex cursor-pointer list-none items-center gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted font-display text-lg font-semibold text-muted-foreground">
           {index + 1}

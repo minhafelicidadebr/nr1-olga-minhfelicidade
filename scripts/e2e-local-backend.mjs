@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { createServer } from "node:http";
+import { SYNTHETIC_E2E_KEY } from "./check-e2e-network-safety.mjs";
 
 export const LOCAL_BACKEND_URL = "http://127.0.0.1:54321";
 const RPC_PATH = "/rest/v1/rpc/submit_lead";
@@ -21,6 +22,11 @@ export function createLocalBackendServer(port = 54321) {
     ) {
       response.writeHead(404, { "content-type": "application/json" });
       response.end(JSON.stringify({ error: "local route not found" }));
+      return;
+    }
+    if (request.headers.apikey !== SYNTHETIC_E2E_KEY) {
+      response.writeHead(401, { "content-type": "application/json" });
+      response.end(JSON.stringify({ error: "synthetic_key_required" }));
       return;
     }
 
@@ -52,7 +58,7 @@ export function createLocalBackendServer(port = 54321) {
     }
     if (
       typeof payload._note === "string" &&
-      /respostas?|dados de saude|identificador de trabalhador/i.test(payload._note)
+      /respostas?|dados de sa[uú]de|identificador de trabalhador/i.test(payload._note)
     ) {
       response.writeHead(422, { "content-type": "application/json" });
       response.end(JSON.stringify({ error: "worker_data_blocked" }));

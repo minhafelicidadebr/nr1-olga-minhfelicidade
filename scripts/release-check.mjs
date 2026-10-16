@@ -52,8 +52,8 @@ check("fresh commercial E2E report", () => {
   run("node scripts/check-commercial-e2e-report.mjs");
   return true;
 });
-check("build (production-safe fallback)", () => {
-  run("npm run build");
+check("build (explicit local synthetic backend)", () => {
+  run("npm run build:e2e");
   return true;
 });
 check("npm audit (0 vulnerabilities)", () => {

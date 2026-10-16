@@ -3,11 +3,23 @@ import { createServer } from "node:http";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import {
+  assertCommercialE2EEnvironment,
+  assertSafeRuntimeRequest,
+} from "./check-e2e-network-safety.mjs";
 import { createLocalBackendServer } from "./e2e-local-backend.mjs";
 
+assertCommercialE2EEnvironment(process.env);
 const backend = createLocalBackendServer(54321);
 await backend.start();
 console.log("E2E backend effective URL: http://127.0.0.1:54321");
+
+const nativeFetch = globalThis.fetch.bind(globalThis);
+globalThis.fetch = (input, init) => {
+  const value = typeof input === "string" ? input : input?.url;
+  assertSafeRuntimeRequest(value);
+  return nativeFetch(input, init);
+};
 
 const outputRoot = resolve(process.cwd(), ".output");
 const publicRoot = resolve(outputRoot, "public");
@@ -67,7 +79,7 @@ const server = createServer(async (request, response) => {
     }
 
     const fetchRequest = await toRequest(request, url);
-    const fetchResponse = await application.fetch(fetchRequest, {}, { waitUntil() {} });
+    const fetchResponse = await application.fetch(fetchRequest, {}, { waitUntil() { } });
     response.writeHead(fetchResponse.status, Object.fromEntries(fetchResponse.headers.entries()));
     response.end(Buffer.from(await fetchResponse.arrayBuffer()));
   } catch (error) {
