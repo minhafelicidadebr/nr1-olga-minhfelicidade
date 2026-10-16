@@ -27,6 +27,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import {
   estimateMinutes,
+  INSTRUMENT_SPEC,
+  instrumentSpecLabel,
   listInstrumentOptions,
   type CycleInstrument,
   type InstrumentDisplay,
@@ -416,8 +418,7 @@ function SignupSST() {
                           )}
                         </div>
                         <span className="whitespace-nowrap text-[11px] text-muted-foreground">
-                          {opt.effectiveItemCount} itens · ~
-                          {estimateMinutes(opt.effectiveItemCount)}min
+                          {instrumentSpecLabel(opt.value)}
                         </span>
                       </div>
                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -481,7 +482,7 @@ function SignupSST() {
                   <dd className="text-right font-medium text-foreground">
                     {selectedInstrument.label}
                     <span className="block text-[10px] font-normal text-muted-foreground">
-                      {selectedInstrument.effectiveItemCount} itens serão respondidos
+                      {INSTRUMENT_SPEC[selectedInstrument.value].items} itens previstos neste formulário
                       {selectedInstrument.nominalOnly ? " (demonstração)" : ""}
                     </span>
                   </dd>

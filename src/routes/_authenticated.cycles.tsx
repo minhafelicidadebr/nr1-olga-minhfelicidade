@@ -8,6 +8,7 @@ import { flags } from "@/lib/flags";
 import { SectionHeader, EmptyState, LoadingShimmer } from "@/components/ui/state";
 import {
   describeInstrumentCard,
+  instrumentSpecLabel,
   instrumentShortLabel,
   listInstrumentOptions,
 } from "@/lib/instruments/display";
@@ -758,8 +759,9 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
                         {card.title}
                       </span>
                       <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
-                        {card.itemsLabel} · {card.dimensionsLabel}
-                        {card.showDuration && ` · ${card.durationLabel}`}
+                        {card.nominalOnly
+                          ? instrumentSpecLabel(opt.value)
+                          : `${card.itemsLabel} · ${card.dimensionsLabel}${card.showDuration ? ` · ${card.durationLabel}` : ""}`}
                       </span>
                       {card.nominalOnly && (
                         <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-warning">
