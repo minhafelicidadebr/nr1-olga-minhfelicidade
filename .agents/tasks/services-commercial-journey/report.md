@@ -97,5 +97,5 @@ O bloqueio comercial/operacional permanece intencionalmente fechado. Faltam no f
 
 ## Commit
 
-- Commit final: será preenchido após o commit de fechamento.
+- Commit de implementação: `12672f6` (`feat: consolidate commercial services journey`). O relatório foi incluído nesse commit; commits posteriores, se houver, devem ser tratados apenas como documentação.
 - Não houve merge, push, deploy, cobrança, coleta real, promoção científica ou ativação de piloto.
