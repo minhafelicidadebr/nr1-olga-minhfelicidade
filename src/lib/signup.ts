@@ -162,5 +162,19 @@ export function translateAuthError(msg: string) {
   if (/organization_name_required/i.test(msg)) return "Informe o nome da empresa.";
   if (/auth_required|Sessão ausente/i.test(msg))
     return "Sua sessão não foi confirmada. Faça login e tente novamente.";
+  if (/email not confirmed/i.test(msg)) return "Confirme seu e-mail antes de entrar.";
+  if (/invalid.*email|email.*invalid|unable to validate email/i.test(msg))
+    return "E-mail inválido. Verifique o endereço digitado.";
+  if (/password.*(at least|characters|short)|should be at least/i.test(msg))
+    return "A senha deve ter no mínimo 8 caracteres.";
+  if (/pwned|leaked|compromised|known to be weak/i.test(msg))
+    return "Esta senha aparece em vazamentos conhecidos. Escolha outra.";
+  if (/rate limit|too many|security purposes/i.test(msg))
+    return "Muitas tentativas. Aguarde alguns instantes e tente novamente.";
+  if (/signups? not allowed|signup.*disabled/i.test(msg)) return "Cadastros estão temporariamente desativados.";
+  if (/failed to fetch|network/i.test(msg)) return "Falha de conexão. Verifique sua internet.";
+  if (/user not found/i.test(msg)) return "Usuário não encontrado.";
+  if (/[a-z]/i.test(msg) && !/[ãçéêíóõúâ]/i.test(msg))
+    return "Não foi possível concluir. Verifique os dados e tente novamente.";
   return msg;
 }
