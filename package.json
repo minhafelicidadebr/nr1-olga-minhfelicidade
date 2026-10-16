@@ -93,7 +93,7 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.25.5",
     "@eslint/js": "^9.32.0",
-    "@lovable.dev/vite-tanstack-config": "2.25.3",
+    "@lovable.dev/vite-tanstack-config": "2.26.5",
     "@playwright/test": "1.61.1",
     "@tailwindcss/vite": "^4.2.1",
     "@tanstack/router-plugin": "1.168.42",
