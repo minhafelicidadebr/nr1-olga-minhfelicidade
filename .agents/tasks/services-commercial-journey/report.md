@@ -7,7 +7,8 @@
 - Estado registrado antes desta remediação: HEAD `80efdff83b6666c35f696503860d0a1016c7ecb1` (`docs: clarify final git state`), com os quatro commits de trabalho existentes (`5c23ced`, `12672f6`, `64559cd`, `80efdff`) e artefatos de design/revisão, resultados e diagnósticos não rastreados preservados.
 - `origin/main` foi confirmado em `ffc7121cd347d6052143201fba688cf44e2b06f9`, o SHA observado no briefing. A referência local `main` permaneceu em `ace2453fe9323606aae5b8c00df863c8a13fdc2a` e não foi alterada. A feature foi reconciliada com `git merge --no-ff origin/main -m "chore: reconcile feature with main"`; conflitos foram resolvidos manualmente, sem reset, clean, rebase destrutivo, stash ou descarte do worktree original.
 - O repositório principal continua em `feat/p2-3-public-ssr-fix`, HEAD `6b53d3b05130ac23b2e9b3290fb84a8f52bcb2ad`, com as alterações locais registradas na orientação e não tocadas. O worktree original e suas branches não foram modificados.
-- O SHA final deve ser obtido por `git -C "C:\Users\FIB2030\Downloads\nr1-olga-minhfelicidade-main\nr1-olga-minhfelicidade-main\.worktrees\services-commercial-journey" rev-parse HEAD` após o commit desta remediação. Esta seção será atualizada com o SHA final depois do commit documental.
+- Após a reconciliação e a remediação, o commit de implementação é `b8f8f6ba084b54c901fad8ae0842a40f12f1751e` (`fix: remediate commercial journey review`), com pais `80efdff83b6666c35f696503860d0a1016c7ecb1` e `ffc7121cd347d6052143201fba688cf44e2b06f9`.
+- O status pós-commit preserva somente os artefatos não rastreados já existentes em `.agents/tasks/services-commercial-journey/` e `artifacts/`; a branch está `ahead 5, behind 0` de `origin/main`. O SHA final da branch após este commit documental é obtido por `git -C "C:\Users\FIB2030\Downloads\nr1-olga-minhfelicidade-main\nr1-olga-minhfelicidade-main\.worktrees\services-commercial-journey" rev-parse HEAD`.
 
 ## Reconciliação da main/Lovable
 
@@ -114,4 +115,5 @@ Nenhuma PR foi aberta nesta etapa: a instrução do subagente determina que a PR
 ## Commit
 
 - HEAD pré-remediação: `80efdff83b6666c35f696503860d0a1016c7ecb1`.
-- SHA final, mensagem convencional e lista `git status` serão preenchidos imediatamente após o commit e mantidos nesta seção.
+- Commit de implementação: `b8f8f6ba084b54c901fad8ae0842a40f12f1751e` — `fix: remediate commercial journey review`.
+- Este relatório recebe um commit documental separado; o SHA final entregue é o resultado de `git rev-parse HEAD` após esse commit. Não houve merge para `main` nem push.
