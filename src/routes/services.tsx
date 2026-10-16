@@ -30,7 +30,6 @@ import { PLANS } from "@/lib/saas/plans";
 import { formatBRL, simulatePlanPrice, type PricingPeriod, type ServicePlanCode } from "@/lib/saas/services-pricing";
 import {
   getAvailableServices,
-  getConditionalServices,
   type Service,
 } from "@/lib/services-catalog";
 
