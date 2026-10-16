@@ -8,7 +8,7 @@
 - A referência remota `origin/main` está em `ffc7121cd347d6052143201fba688cf44e2b06f9`, o SHA observado no briefing. A referência local `main` permaneceu em `ace2453fe9323606aae5b8c00df863c8a13fdc2a`; ela não foi alterada. A divergência local/remota foi preservada, sem reset, clean, rebase destrutivo, stash ou descarte.
 - A orientação registrou o worktree principal em `feat/p2-3-public-ssr-fix`, HEAD `6b53d3b05130ac23b2e9b3290fb84a8f52bcb2ad`, com alterações locais em `src/server.ts`, `src/server.test.ts` e artefatos não rastreados. Esse worktree original não foi tocado.
 - Worktrees registrados: repositório principal e este worktree de feature. Artefatos de design/revisão já existentes e diagnósticos não rastreados foram preservados e não entram no commit de implementação.
-- O SHA final será atualizado neste relatório após o commit de fechamento.
+- Commits de fechamento: implementação `12672f6`; documentação do relatório `64559cd`. O SHA corrente da branch deve ser obtido por `git rev-parse HEAD` no momento da entrega.
 
 ## Decisões comerciais e `/pricing`
 
@@ -97,5 +97,5 @@ O bloqueio comercial/operacional permanece intencionalmente fechado. Faltam no f
 
 ## Commit
 
-- Commit de implementação: `12672f6` (`feat: consolidate commercial services journey`). O relatório foi incluído nesse commit; commits posteriores, se houver, devem ser tratados apenas como documentação.
+- Commits de fechamento: `12672f6` (`feat: consolidate commercial services journey`) e `64559cd` (`docs: finalize commercial delivery report`). O SHA corrente deve ser obtido por `git rev-parse HEAD` no momento da entrega.
 - Não houve merge, push, deploy, cobrança, coleta real, promoção científica ou ativação de piloto.
