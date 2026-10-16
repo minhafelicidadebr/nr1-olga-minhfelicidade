@@ -56,6 +56,21 @@ const NAME_BY_ENUM: Record<CycleInstrument, string> = {
   srq20: "SRQ-20 · OMS",
 };
 
+/** Especificação metodológica publicada de cada versão (itens, dimensões, tempo). */
+export const INSTRUMENT_SPEC: Record<CycleInstrument, { items: number; dimensions: number; minutes: string }> = {
+  copsoq_short: { items: 40, dimensions: 23, minutes: "8–10" },
+  copsoq_medium: { items: 76, dimensions: 28, minutes: "15–20" },
+  copsoq_long: { items: 128, dimensions: 30, minutes: "25–35" },
+  copsoq_iii_brasil: { items: 53, dimensions: 25, minutes: "12–15" },
+  srq20: { items: 20, dimensions: 1, minutes: "3–5" },
+};
+
+/** Rótulo da especificação real do formulário, ex.: "76 itens · 28 dimensões · ~15–20 min". */
+export function instrumentSpecLabel(value: CycleInstrument): string {
+  const s = INSTRUMENT_SPEC[value];
+  return `${s.items} itens · ${s.dimensions} dimensões · ~${s.minutes} min`;
+}
+
 /** SRQ-20 tem 20 itens fixos, definidos em `src/lib/srq20.ts`. */
 const SRQ20_ITEM_COUNT = 20;
 
