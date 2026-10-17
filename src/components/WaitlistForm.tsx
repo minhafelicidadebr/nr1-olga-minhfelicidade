@@ -8,6 +8,7 @@ const BACKEND_URL = import.meta.env.VITE_SUPABASE_URL;
 const BACKEND_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const TERMS_VERSION = "v0.2";
 const PRIVACY_VERSION = "v0.2";
+const E2E_SYNTHETIC_FIXTURE_MARKER = "synthetic-lead-v1";
 
 type FormStatus = "idle" | "sending" | "ok" | "error";
 
@@ -88,6 +89,9 @@ export function WaitlistForm({
       const safeService = serviceInterest?.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
       const safeContext = contextNote?.replace(/[\r\n]+/g, " ").slice(0, 400);
       const note = [
+        import.meta.env.VITE_E2E_SYNTHETIC_FIXTURE === E2E_SYNTHETIC_FIXTURE_MARKER
+          ? `Fixture: ${E2E_SYNTHETIC_FIXTURE_MARKER}`
+          : "",
         safeService ? `Serviço: ${safeService}` : "",
         safeContext ? `Contexto: ${safeContext}` : "",
         campaignText ? `Campanha: ${campaignText}` : "",

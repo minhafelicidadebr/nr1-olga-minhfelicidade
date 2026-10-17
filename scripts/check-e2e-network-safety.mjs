@@ -3,6 +3,7 @@ import { URL } from "node:url";
 
 export const LOCAL_BACKEND_ORIGIN = "http://127.0.0.1:54321";
 export const SYNTHETIC_E2E_KEY = "e2e-local-publishable-key";
+export const SYNTHETIC_LEAD_FIXTURE = "synthetic-lead-v1";
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
 const COMMERCIAL_SECRET_KEYS = [
   "SUPABASE_SERVICE_ROLE_KEY",
@@ -75,6 +76,9 @@ export function assertCommercialE2EEnvironment(env = process.env) {
   }
   if (env.VITE_SUPABASE_PUBLISHABLE_KEY !== SYNTHETIC_E2E_KEY) {
     throw new Error("E2E comercial abortado antes de requisições: chave sintética ausente.");
+  }
+  if (env.VITE_E2E_SYNTHETIC_FIXTURE !== SYNTHETIC_LEAD_FIXTURE) {
+    throw new Error("E2E comercial abortado antes de requisições: fixture sintética ausente.");
   }
   if (env.E2E_BASE_URL && !isLoopbackHttp(env.E2E_BASE_URL)) {
     throw new Error("E2E comercial abortado antes de requisições: E2E_BASE_URL externo.");

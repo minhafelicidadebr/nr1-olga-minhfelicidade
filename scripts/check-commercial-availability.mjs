@@ -9,14 +9,14 @@ const availability = readFileSync(resolve(root, "src/lib/commercial-availability
 if (!/CURRENT_AUTHORIZATION:\s*AuthorizationRecord\s*\|\s*null\s*=\s*null/.test(authorization)) {
   throw new Error("CURRENT_AUTHORIZATION deve permanecer explicitamente nulo nesta entrega.");
 }
-if (!availability.includes('"interest_only"') || !availability.includes('"assisted_available"')) {
-  throw new Error("Resolver público sem os dois estados fail-closed.");
+if (!availability.includes('return "interest_only";')) {
+  throw new Error("Resolver público sem retorno explicitamente fail-closed.");
 }
-if (!availability.includes("authorizedCommit !== buildCommit")) {
-  throw new Error("Resolver não valida o SHA da build.");
+if (availability.includes('return "assisted_available";')) {
+  throw new Error("Resolver não pode publicar disponibilidade positiva sem verificador de build.");
 }
-if (!availability.includes("record.capacity")) {
-  throw new Error("Resolver não valida o snapshot de capacidade.");
+if (!availability.includes("verificador futuro") || !availability.includes("objeto Git")) {
+  throw new Error("A limitação do verificador de evidências não está documentada.");
 }
 
-console.log("commercial availability: PASS (CURRENT_AUTHORIZATION=null; default fail-closed)");
+console.log("commercial availability: PASS (CURRENT_AUTHORIZATION=null; resolver fail-closed)");

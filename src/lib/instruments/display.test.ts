@@ -7,7 +7,7 @@ import {
   listInstrumentOptions,
 } from "./display";
 import { DEMO_INSTRUMENT } from "./demo-instrument";
-import { getInstrument } from "./registry";
+import { getInstrument, getInstrumentByVersionId } from "./registry";
 import { COPSOQ2_BR_SHORT_VERSION_ID } from "./copsoq2-br-short";
 
 describe("mapeamento enum → Registry", () => {
@@ -216,6 +216,10 @@ describe("MICRO-WAVE 29 — describeInstrumentCard resolves its own binding, no 
     expect(card.title).toBe("COPSOQ II-Br — Curto");
     expect(card.itemsLabel).toBe("40 itens");
     expect(card.dimensionsLabel).toBe("23 dimensões");
+    const manifest = getInstrumentByVersionId(COPSOQ2_BR_SHORT_VERSION_ID);
+    expect(manifest).toBeDefined();
+    expect(card.description).toContain(`${manifest!.items.length} itens`);
+    expect(card.description).toContain(`${manifest!.dimensions.length} dimensões`);
     expect(card.nominalOnly).toBe(false);
     expect(card.showDuration).toBe(false);
     expect(card.durationLabel).toBeNull();

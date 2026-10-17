@@ -19,6 +19,7 @@ const env = {
   VITE_SUPABASE_URL: LOCAL_BACKEND_ORIGIN,
   VITE_SUPABASE_PUBLISHABLE_KEY: SYNTHETIC_E2E_KEY,
   VITE_BUILD_COMMIT: "e2e-local",
+  VITE_E2E_SYNTHETIC_FIXTURE: "synthetic-lead-v1",
   COMMERCIAL_E2E: "1",
 };
 assertCommercialE2EEnvironment(env);
@@ -30,7 +31,8 @@ delete env.LOVABLE_API_KEY;
 
 const isWindows = process.platform === "win32";
 const executable = isWindows ? (process.env.ComSpec ?? "cmd.exe") : command;
-const commandName = isWindows && (command === "npm" || command === "npx") ? `${command}.cmd` : command;
+const commandName =
+  isWindows && (command === "npm" || command === "npx") ? `${command}.cmd` : command;
 const commandLine = [commandName, ...args]
   .map((arg, index) =>
     index === 0 || !/[\s"]/.test(arg) ? arg : `"${arg.replaceAll('"', '\\"')}"`,

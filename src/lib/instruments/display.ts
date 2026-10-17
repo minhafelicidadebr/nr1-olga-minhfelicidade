@@ -212,7 +212,7 @@ export function describeInstrumentCard(value: CycleInstrument): InstrumentCardVi
     showDuration: false,
     durationLabel: null,
     description: isCanonicalBrShort
-      ? "Versão brasileira curta configurada para esta avaliação: 40 itens e 23 dimensões. O ambiente permanece sintético enquanto a governança científica e de licenciamento não estiver concluída."
+      ? `Versão brasileira curta configurada para esta avaliação: ${display.effectiveItemCount} itens e ${display.effectiveDimensionCount} dimensões. O ambiente permanece sintético enquanto a governança científica e de licenciamento não estiver concluída.`
       : display.hint,
     nominalOnly: display.nominalOnly,
     statusBadge: display.status,

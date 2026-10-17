@@ -16,7 +16,7 @@ Foram revisados os commits do intervalo `2fac709...ffc7121` e as superfícies qu
 
 - Flags continuam independentes e fail-closed; RLS, RPC, migrations e autorização server-side não foram relaxados.
 - `VITE_PRODUCT_STAGE` ausente continua em `demo_sintetica`; `piloto` sem flags mostra `PILOTO CONTROLADO` e uma mensagem que declara gates de campanha, risco, documentos, licença e revisão fechados. Não há “PILOTO OFICIAL”.
-- `CURRENT_AUTHORIZATION` continua `null`. O resolver futuro agora exige SHA Git completo, manifesto versionado vinculado ao hash, caminho de evidência, `GO_FOR_COLLECTION`, licença/revisão, capacidade, janelas válidas e snapshot de contadores. Nenhum registro real, revisor, licença, consentimento, aprovação, capacidade ou hash de governança foi criado.
+- `CURRENT_AUTHORIZATION` continua `null` e `resolvePublicAvailability` agora retorna sempre `interest_only`; nenhum registro autoatestado pode liberar a publicação. Um verificador futuro terá de ler e hashear artefatos reais e derivar o SHA do objeto Git servido. Nenhum registro real, revisor, licença, consentimento, aprovação, capacidade ou hash de governança foi criado.
 - Os caminhos autenticados que receberam código da main foram mantidos quando compatíveis, mas o consumidor de instrumentos foi adaptado para exibir a contagem nominal somente como nominal e a contagem efetivamente renderizada separadamente. Componentes públicos de planos que não são alcançados pela landing canônica não são importados por `/` ou `/services`; o scanner de source-of-truth impede `PLANS` em rotas públicas.
 
 ## Catálogo e tratamento comercial
@@ -69,7 +69,7 @@ Implementação comercial e gates: `src/lib/services-catalog.ts`, `src/lib/servi
 
 Instrumentos e chat: `src/lib/instruments/display.ts`, `src/lib/instruments/display.test.ts`, `src/routes/api/public/estrategia-chat.ts`, `src/routes/api/public/estrategia-chat.handlers.test.ts`, `supabase/functions/estrategia-chat/index.ts`, `e2e/a11y-commercial.spec.ts`, `src/components/landing/PublicEstrategIAChat.tsx` (removido do bundle), `scripts/check-public-chat-retired.mjs`.
 
-E2E/CI/scanners: `e2e/fixtures.ts`, `e2e/global-setup.ts`, `e2e/smoke.spec.ts`, `e2e/services-commercial.spec.ts`, `playwright.config.ts`, `scripts/check-e2e-network-safety.mjs`, `scripts/with-local-e2e-env.mjs`, `scripts/e2e-local-backend.mjs`, `scripts/e2e-preview-server.mjs`, `scripts/commercial-e2e-reporter.mjs`, `scripts/check-commercial-e2e-report.mjs`, `scripts/check-public-commercial-claims.mjs`, `scripts/check-commercial-source-of-truth.mjs`, `scripts/check-commercial-availability.mjs`, `scripts/check-commercial-network-safety.mjs`, `scripts/check-public-chat-retired.mjs`, `scripts/release-check.mjs`, `.github/workflows/ci.yml`.
+E2E/CI/scanners: `e2e/fixtures.ts`, `e2e/global-setup.ts`, `e2e/commercial-global-teardown.mjs`, `e2e/smoke.spec.ts`, `e2e/services-commercial.spec.ts`, `playwright.config.ts`, `scripts/check-e2e-network-safety.mjs`, `scripts/with-local-e2e-env.mjs`, `scripts/e2e-local-backend.mjs`, `scripts/e2e-preview-server.mjs`, `scripts/commercial-e2e-reporter.mjs`, `scripts/check-commercial-e2e-report.mjs`, `scripts/check-public-commercial-claims.mjs`, `scripts/check-commercial-source-of-truth.mjs`, `scripts/check-commercial-availability.mjs`, `scripts/check-commercial-network-safety.mjs`, `scripts/check-public-chat-retired.mjs`, `scripts/release-check.mjs`, `.github/workflows/ci.yml`.
 
 Instalação/SEO/documentação e reconciliação: `package.json`, `package-lock.json`, `bun.lock`, `public/sitemap.xml`, `docs/governance/COMMERCIAL_CLAIMS_MATRIX.md`, documentos `docs/comercial/*` classificados, `AGENTS.md` e os arquivos autenticados/migrations/diagnósticos que entraram da main foram preservados na reconciliação.
 
@@ -95,16 +95,57 @@ Todos os comandos de aplicação abaixo foram executados no worktree efetivo. Ne
 - `npm run test`: PASS, 36 arquivos/402 testes.
 - `node scripts/with-local-e2e-env.mjs npm run build`: PASS; build de produção executado com configuração explícita local/sintética.
 - `npm run build:e2e`: PASS.
-- `npm run test:e2e:commercial`: PASS, 45 testes (15 por projeto desktop/tablet/mobile), retries `0`, viewport mobile 390×844/tablet 768×900/desktop 1280×900.
-- `node scripts/check-commercial-e2e-report.mjs`: PASS; relatório observado em `artifacts/commercial-e2e-report.json`, `totalTests=45`, `failedTests=0`, `skippedTests=0`, backend `http://127.0.0.1:54321`, `networkGuard=loopback-only`.
+- `npm run test:e2e:commercial` com `CI=true`: PASS, 45 testes (15 por projeto desktop/tablet/mobile), retries `0`, viewport mobile 390×844/tablet 768×900/desktop 1280×900; a execução paralela anterior teve 44/45 por timeout flakey no cadastro desktop, a reexecução isolada passou 2/2 e o run serial final passou 45/45.
+- `node scripts/check-commercial-e2e-report.mjs`: PASS; relatório ...
+- Harness manual do backend com fixture válida e payload alterado: PASS, válida `200`, alterada `422`, status `acceptedCount=1`, `rejectedCount=1`, código `synthetic_fixture_required`; nenhum banco foi usado.
 - `npx eslint` no escopo comercial/CI: PASS com um warning não bloqueante de Fast Refresh em `src/components/StageBanner.tsx`; nenhum erro no escopo alterado.
-- `npm run lint`: FAIL preexistente/baseline amplo, `3.354 problems (3.313 errors, 41 warnings)` após a reconciliação. O conjunto inclui arquivos herdados da main e arquivos fora do escopo comercial; não foi mascarado nem corrigido com refatoração não relacionada.
-- `npm audit --omit=dev`: FAIL, 9 vulnerabilidades (8 low, 1 high); `source-map-js` tem advisory high, `dompurify` tem correção sugerida e KaTeX não tem correção disponível na árvore atual. Não foi executado `npm audit fix` nem adicionada dependência.
+- `npm run lint`: FAIL preexistente/baseline amplo, `3.339 problems (3.298 errors, 41 warnings)` no HEAD. O conjunto inclui arquivos herdados da main e arquivos fora do escopo comercial; a comparação descartável com `origin/main` (`3.381 problems: 3.339 errors, 42 warnings`) prova que o total não aumentou. Não foi mascarado nem corrigido com refatoração não relacionada.
+- `npm audit --omit=dev --package-lock-only --json`: FAIL nos dois locks, 9 vulnerabilidades (`8 low`, `1 high`) e todos os 9 advisories `unchanged` contra `origin/main`; `source-map-js` tem advisory high, `dompurify` tem correção sugerida e KaTeX não tem correção disponível na árvore atual. Não foi executado `npm audit fix` nem adicionada dependência.
 - `npm run release:check`: FAIL bloqueado em `15/17`: todos os checks comerciais, typecheck, unit tests, E2E, relatório, build e invariantes passaram; lint retornou `ENOBUFS` no reporter por causa do baseline de saída e audit falhou pelas 9 vulnerabilidades. A contagem exata do lint está registrada no comando direto acima.
 
 ### Banco/pgTAP/smokes
 
-- `supabase --version` e `supabase status`: NÃO EXECUTÁVEIS (`supabase` não está instalado). Portanto pgTAP, `supabase db reset --local` e smokes locais não foram executados. Não houve `supabase link`, apply remoto, deploy, publicação, coleta real ou acesso ao Supabase persistente.
+- `supabase --version`: NÃO EXECUTÁVEL (`supabase` não está instalado, exit 1); `docker --version`: PASS (`29.6.2`). Sem a CLI, `supabase status`, `supabase db reset --local`, pgTAP e smokes locais não foram executados. Não houve `supabase link`, apply remoto, deploy, publicação, coleta real ou acesso ao Supabase persistente.
+
+## Remediação dos findings da revisão
+
+- **Autorização:** `resolvePublicAvailability` não tem mais caminho positivo. Mesmo um registro com caminhos, hashes, booleanos e commit fornecidos pelo chamador permanece em `interest_only`; o código documenta que um verificador futuro precisa ler e hashear os artefatos reais e derivar o commit do objeto Git servido. `CURRENT_AUTHORIZATION` continua `null`.
+- **Backend E2E:** a RPC em memória aceita somente o contrato `synthetic-lead-v1`, com chaves exatas, e-mail `.test`, organização sintética, headcount/segmento fixos, nota estruturada e `_plan_interest=null`. Identificadores de trabalhador, conteúdo de respostas e campos desconhecidos são rejeitados sem guardar o payload inválido. O endpoint local de status e o teardown global falham o run se alguma rejeição ocorrer.
+- **CI:** o job `commercial-e2e` executa `node scripts/check-commercial-e2e-report.mjs` imediatamente após o Playwright; o upload do relatório só ocorre depois dessa validação bem-sucedida.
+- **Instrumento:** a descrição do card COPSOQ II-Br usa `effectiveItemCount`/`effectiveDimensionCount` derivados do manifesto, com regressão que compara o texto ao manifesto por ID. Não houve alteração de scoring, versão, hash, licença ou status científico.
+
+A comparação de `/pricing` permanece a decisão registrada acima: redirect SSR 308 foi escolhido em vez de navegação client-side ou grade qualificada, porque elimina o HTML concorrente e não transforma billing inativo em proposta. Benchmarks continuam somente como exemplos de posicionamento, não média auditada nem comparáveis diretamente.
+
+## Prova de não-regressão do baseline
+
+- `npm run lint`: **FAIL**, mas o total observado no HEAD foi `3.298 errors + 41 warnings = 3.339 problems`. O snapshot descartável de `origin/main`, extraído com `git archive -o "$env:TEMP\\nr1-services-commercial-origin.tar" origin/main` e lintado no checkout temporário, teve `3.339 errors + 42 warnings`; portanto erros e total não aumentaram (redução de 41 erros e 1 warning).
+- `npx eslint` no escopo comercial/E2E alterado: **PASS sem erros**, com apenas o warning preexistente de Fast Refresh em `src/components/StageBanner.tsx`.
+- A comparação por arquivo confirmou que os arquivos tocados nesta remediação têm zero erros. O diff histórico completo da feature ainda contém findings herdados em arquivos de ondas anteriores (`src/routes/_authenticated.company.tsx`, `src/routes/_authenticated.cycles.tsx`, `src/routes/signup.sst.tsx`, `src/routes/login.tsx`, `src/components/landing/HomeDecisionJourney.tsx` e `scripts/e2e-preview-server.mjs`); não foram alvo de limpeza ampla porque a regra desta remediação é corrigir somente falhas introduzidas por ela. Essa é uma limitação adicional que mantém o release vermelho.
+
+### Auditoria do lock contra `origin/main`
+
+`npm audit --omit=dev --package-lock-only --json` retornou exit 1 nos dois locks, com `9` vulnerabilidades (`8 low`, `1 high`) em cada. Não houve delta introduzido pela reconciliação de locks. Tabela gerada comparando pacote, severidade e advisory:
+
+| Pacote | Severidade | Advisory | Estado no HEAD |
+|---|---:|---|---|
+| `@streamdown/math` | low | `katex`; `rehype-katex`; `remark-math` | unchanged |
+| `@streamdown/mermaid` | low | `mermaid` | unchanged |
+| `dompurify` | low | GHSA-p98j-92pf-mc4p; GHSA-6688-9rhm-gjv2 | unchanged |
+| `katex` | low | GHSA-238p-pmpm-9mq7 | unchanged |
+| `mermaid` | low | `katex` | unchanged |
+| `micromark-extension-math` | low | `katex` | unchanged |
+| `rehype-katex` | low | `katex` | unchanged |
+| `remark-math` | low | `micromark-extension-math` | unchanged |
+| `source-map-js` | high | GHSA-68fv-2mgg-jv7q | unchanged |
+
+As vulnerabilidades são pré-existentes, inclusive a high de `source-map-js`; `dompurify` tem correção indicada pelo audit, enquanto a cadeia KaTeX não tem correção disponível no lock atual. O owner é manutenção/dependências; é necessária uma PR separada de segurança para avaliar atualizações sem alterar entitlements ou a árvore desta entrega.
+
+## Bloqueios externos (não resolvíveis neste PR)
+
+1. **Gate de release — owner: manutenção/release.** Evidência: `npm run release:check` retornou **15/17**, com `lint` falhando por `ENOBUFS` ao coletar o baseline amplo (o comando direto registrou 3.339 problems) e `npm audit --omit=dev` falhando pelas 9 vulnerabilidades pré-existentes. O que falta: uma decisão/revisão separada para limpar o baseline e tratar dependências; não foi criada exceção aprovada. O gate permanece estrito e **esta PR é somente para revisão, não é shippable/release-ready**.
+2. **Banco, pgTAP e smokes — owner: CI/release.** Evidência local: `supabase --version` não foi encontrado (`exit 1`); `docker --version` retornou `29.6.2`, mas sem a CLI não foi possível executar `supabase db reset --local`, pgTAP ou os smokes funcionais. Não foi usado banco remoto. O que falta: execução nos jobs da PR contra Supabase local/efêmero, com recibo verificável por SHA. **CI receipt: pendente**.
+3. **Edge Function pública `estrategia-chat` — owner: operador autorizado de infraestrutura.** O estado remoto não foi consultado; o tombstone local 410 não prova aposentadoria em produção. O que falta: status remoto autorizado e qualquer operação futura de deploy/rollback fora desta PR; não afirmar aposentadoria publicada.
+4. **B1–B4 e autorização de coleta — owner: governança científica/operacional.** Faltam `GO_FOR_COLLECTION` atual, registros de licença e revisão com escopo e hash verificáveis, snapshot de capacidade e demais gates de campanha/risco/documentos. Nenhum nome de revisor, número de licença, hash, consentimento ou aprovação foi inventado. O que falta: evidência humana atual no fluxo governado; até lá `CURRENT_AUTHORIZATION=null`, B1–B4 permanecem condicionais e a disponibilidade pública continua `interest_only`.
 
 ## Limitações de evidência humana restantes
 

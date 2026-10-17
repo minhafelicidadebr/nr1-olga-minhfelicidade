@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { AuthorizationRecord } from "./commercial-authorization";
+import { CURRENT_AUTHORIZATION } from "./commercial-authorization";
 import { resolvePublicAvailability } from "./commercial-availability";
 
 const NOW = new Date("2026-09-10T12:00:00.000Z");
 const BUILD_COMMIT = "b".repeat(40);
 const TEST_MANIFEST_SHA = "a".repeat(64);
 
-function record(overrides: Partial<AuthorizationRecord> = {}): AuthorizationRecord {
+function syntheticRecord(overrides: Partial<AuthorizationRecord> = {}): AuthorizationRecord {
   return {
     recordVersion: 1,
     status: "approved_for_controlled_promotion",
-    authorizationId: "auth-current",
+    authorizationId: "synthetic-test-authorization",
     sourcePath: "docs/governance/current-authorization.json",
     authorizedCommit: BUILD_COMMIT,
     manifestSha256: TEST_MANIFEST_SHA,
@@ -22,7 +23,7 @@ function record(overrides: Partial<AuthorizationRecord> = {}): AuthorizationReco
     issuedAt: "2026-09-01T00:00:00.000Z",
     validFrom: "2026-09-01T00:00:00.000Z",
     validUntil: "2026-09-30T00:00:00.000Z",
-    authorizedBy: "release-owner",
+    authorizedBy: "synthetic-test-fixture",
     gates: {
       evidencePath: "docs/governance/current-gates.json",
       goForCollection: true,
@@ -30,7 +31,7 @@ function record(overrides: Partial<AuthorizationRecord> = {}): AuthorizationReco
       capacityVerified: true,
     },
     capacity: {
-      snapshotId: "capacity-current",
+      snapshotId: "synthetic-test-capacity",
       sourcePath: "docs/governance/current-capacity.json",
       observedAt: "2026-09-09T00:00:00.000Z",
       validUntil: "2026-09-20T00:00:00.000Z",
@@ -46,99 +47,28 @@ function record(overrides: Partial<AuthorizationRecord> = {}): AuthorizationReco
 }
 
 describe("resolvePublicAvailability", () => {
-  it("fails closed for a missing record or build commit", () => {
+  it("keeps the current authorization explicitly null", () => {
+    expect(CURRENT_AUTHORIZATION).toBeNull();
+  });
+
+  it("never releases a self-attested record", () => {
+    expect(resolvePublicAvailability(syntheticRecord(), NOW, BUILD_COMMIT)).toBe("interest_only");
+    expect(resolvePublicAvailability(syntheticRecord(), NOW, "c".repeat(40))).toBe("interest_only");
+    expect(resolvePublicAvailability(syntheticRecord(), NOW, "build-sha")).toBe("interest_only");
+  });
+
+  it("fails closed for missing or fabricated evidence", () => {
     expect(resolvePublicAvailability(null, NOW, BUILD_COMMIT)).toBe("interest_only");
-    expect(resolvePublicAvailability(record(), NOW, null)).toBe("interest_only");
-  });
-
-  it("requires a current record with the same full build SHA", () => {
-    expect(resolvePublicAvailability(record(), NOW, BUILD_COMMIT)).toBe("assisted_available");
-    expect(resolvePublicAvailability(record(), NOW, "c".repeat(40))).toBe("interest_only");
-    expect(resolvePublicAvailability(record(), NOW, "build-sha")).toBe("interest_only");
-  });
-
-  it("rejects records outside either validity window", () => {
     expect(
       resolvePublicAvailability(
-        record({ validFrom: "2026-09-11T00:00:00.000Z" }),
+        syntheticRecord({ sourcePath: "C:\\evidence\\current.json" }),
         NOW,
         BUILD_COMMIT,
       ),
     ).toBe("interest_only");
     expect(
       resolvePublicAvailability(
-        record({ validUntil: "2026-09-10T12:00:00.000Z" }),
-        NOW,
-        BUILD_COMMIT,
-      ),
-    ).toBe("interest_only");
-    expect(
-      resolvePublicAvailability(
-        record({
-          capacity: { ...record().capacity, validUntil: "2026-09-10T12:00:00.000Z" },
-        }),
-        NOW,
-        BUILD_COMMIT,
-      ),
-    ).toBe("interest_only");
-  });
-
-  it("requires linked manifest evidence and every governed gate", () => {
-    expect(
-      resolvePublicAvailability(
-        record({ manifest: { ...record().manifest, sourcePath: "future-manifest" } }),
-        NOW,
-        BUILD_COMMIT,
-      ),
-    ).toBe("interest_only");
-    expect(
-      resolvePublicAvailability(
-        record({ manifest: { ...record().manifest, sha256: "c".repeat(64) } }),
-        NOW,
-        BUILD_COMMIT,
-      ),
-    ).toBe("interest_only");
-    expect(
-      resolvePublicAvailability(
-        record({ gates: { ...record().gates, goForCollection: false as true } }),
-        NOW,
-        BUILD_COMMIT,
-      ),
-    ).toBe("interest_only");
-  });
-
-  it("rejects invalid schema and capacity counters", () => {
-    expect(resolvePublicAvailability(record({ recordVersion: 2 as 1 }), NOW, BUILD_COMMIT)).toBe(
-      "interest_only",
-    );
-    expect(
-      resolvePublicAvailability(
-        record({ manifestSha256: "not-a-sha" }),
-        NOW,
-        BUILD_COMMIT,
-      ),
-    ).toBe("interest_only");
-    expect(
-      resolvePublicAvailability(
-        record({
-          capacity: { ...record().capacity, qualifiedLeadsAtIssue: 10 },
-        }),
-        NOW,
-        BUILD_COMMIT,
-      ),
-    ).toBe("interest_only");
-    expect(
-      resolvePublicAvailability(
-        record({
-          capacity: { ...record().capacity, activeClientsAtIssue: Number.NaN },
-        }),
-        NOW,
-        BUILD_COMMIT,
-      ),
-    ).toBe("interest_only");
-    expect(
-      resolvePublicAvailability(
-        { ...record(), capacity: undefined } as unknown as AuthorizationRecord,
+        syntheticRecord({ manifestSha256: "f".repeat(64) }),
         NOW,
         BUILD_COMMIT,
       ),

@@ -28,14 +28,19 @@ jobs:
           e2e/smoke.spec.ts
           e2e/services-commercial.spec.ts
           e2e/a11y-commercial.spec.ts
+          e2e/commercial-global-teardown.mjs
           playwright.config.ts
           scripts/check-e2e-network-safety.mjs
+          scripts/e2e-local-backend.mjs
+          scripts/check-commercial-e2e-report.mjs
           scripts/commercial-e2e-reporter.mjs
           src/components/StageBanner.tsx
           src/components/WaitlistForm.tsx
           src/lib/commercial-availability.ts
+          src/lib/commercial-availability.test.ts
           src/lib/commercial-authorization.ts
           src/lib/instruments/display.ts
+          src/lib/instruments/display.test.ts
           src/lib/services-catalog.ts
           src/routes/services.tsx
           src/routes/pricing.tsx
@@ -67,8 +72,10 @@ jobs:
         env:
           CI: true
           NODE_OPTIONS: --max-old-space-size=6144
-      - name: Upload commercial E2E report
-        if: always()
+      - name: Validate commercial E2E report
+        run: node scripts/check-commercial-e2e-report.mjs
+      - name: Upload commercial E2E report after validation
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: commercial-e2e-report

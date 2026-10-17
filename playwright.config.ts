@@ -97,6 +97,7 @@ export default defineConfig({
   retries: 0,
   workers: process.env.CI ? 1 : undefined,
   globalSetup: COMMERCIAL_E2E ? undefined : "./e2e/global-setup.ts",
+  globalTeardown: COMMERCIAL_E2E ? "./e2e/commercial-global-teardown.mjs" : undefined,
   reporter: COMMERCIAL_E2E
     ? [["list"], ["./scripts/commercial-e2e-reporter.mjs"]]
     : [["html", { open: "never" }], ["list"]],
