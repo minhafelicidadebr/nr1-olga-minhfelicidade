@@ -84,6 +84,7 @@ jobs:
           src/lib/commercial-authorization.ts
           src/lib/commercial-availability.ts
           src/lib/commercial-availability.test.ts
+          src/lib/flags.ts
           src/lib/instruments/display.ts
           src/lib/instruments/display.test.ts
           src/lib/lead-form.ts
@@ -92,9 +93,14 @@ jobs:
           src/lib/seo.test.ts
           src/lib/services-catalog.ts
           src/lib/services-catalog.test.ts
+          src/lib/stage-banner.ts
           src/routes/pricing.tsx
           src/routes/services.tsx
+          supabase/functions/estrategia-chat/handler.test.ts
+          supabase/functions/estrategia-chat/index.ts
+          supabase/functions/estrategia-chat/retired.ts
           vite.config.ts
+          vitest.config.ts
 
       - name: Lint (repository baseline, informational)
         continue-on-error: true

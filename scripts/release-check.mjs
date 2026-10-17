@@ -24,8 +24,20 @@ function check(name, fn) {
   }
 }
 
+// The repository-wide lint prints thousands of findings; the default execSync
+// maxBuffer (1 MiB) turns that output into ENOBUFS and hides the real reason a
+// check failed. A larger buffer only changes how much output is captured: the
+// pass/fail decision still comes from the child's exit status.
+const MAX_BUFFER = 256 * 1024 * 1024;
+
 function run(command, timeout = 1_800_000) {
-  return execSync(command, { cwd: root, encoding: "utf8", timeout, stdio: "pipe" });
+  return execSync(command, {
+    cwd: root,
+    encoding: "utf8",
+    timeout,
+    stdio: "pipe",
+    maxBuffer: MAX_BUFFER,
+  });
 }
 
 check("commercial checks", () => {
@@ -50,6 +62,10 @@ check("commercial E2E (loopback, three viewports)", () => {
 });
 check("fresh commercial E2E report", () => {
   run("node scripts/check-commercial-e2e-report.mjs");
+  return true;
+});
+check("build (production)", () => {
+  run("npm run build");
   return true;
 });
 check("build (explicit local synthetic backend)", () => {
