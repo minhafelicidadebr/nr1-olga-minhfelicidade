@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { productStage, isSyntheticDemo, type ProductStage } from "@/lib/flags";
+import { enabledRealOperationFlags, productStage } from "@/lib/flags";
+import { stageBannerContent, type StageBannerContent } from "@/lib/stage-banner";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // StageBanner — Banner global de verdade (Onda 0)
@@ -7,26 +8,14 @@ import { productStage, isSyntheticDemo, type ProductStage } from "@/lib/flags";
 // Exibe, de forma persistente e não dispensável, o estágio real do produto.
 // Em telas pequenas o texto é resumido (com expansão sob demanda) para não
 // dominar a primeira dobra; em telas médias/grandes o aviso completo aparece.
+// O rótulo e a mensagem de estágio vêm SOMENTE do estágio declarado; o estado
+// das flags de operação real é uma nota separada (ver src/lib/stage-banner.ts).
 // Ref.: PLANO §4.1 item 11 (banner global de estágio).
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Rótulo não promocional do estágio; estágio técnico não substitui gates. */
-export function stageBannerLabel(stage: ProductStage, demo: boolean): string {
-  if (demo) return "DEMO SINTÉTICA";
-  return stage === "piloto" ? "PILOTO CONTROLADO" : "PRÉ-PRODUÇÃO";
-}
-
-export function StageBanner() {
-  const stage = productStage();
+export function StageBannerView({ content }: { content: StageBannerContent }) {
   const [expanded, setExpanded] = useState(false);
-  if (stage === "producao") return null;
-
-  const demo = isSyntheticDemo();
-  const label = stageBannerLabel(stage, demo);
-  const short = demo ? "Dados sintéticos · não use dados reais" : "Ambiente restrito";
-  const message = demo
-    ? "Ambiente de demonstração com dados sintéticos. Não colete nem insira dados reais de trabalhadores. Métricas, riscos e documentos são ilustrativos e não constituem avaliação NR-1."
-    : "Estágio piloto declarado; os gates de campanha, risco, documentos, licença e revisão permanecem fechados. Use somente dados sintéticos; o estágio não autoriza coleta real.";
+  const { label, short, message, controlsNote } = content;
 
   return (
     <div
@@ -39,10 +28,17 @@ export function StageBanner() {
           {label}
         </span>
         {/* Desktop: mensagem completa */}
-        <span className="hidden text-center md:inline">{message}</span>
+        <span className="hidden text-center md:inline">
+          {message}
+          {controlsNote ? (
+            <span data-testid="stage-banner-controls" className="block font-normal">
+              {controlsNote}
+            </span>
+          ) : null}
+        </span>
         {/* Mobile: resumo + expandir */}
         <span className="md:hidden">
-          {expanded ? message : short}
+          {expanded ? (controlsNote ? `${message} ${controlsNote}` : message) : short}
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
@@ -55,4 +51,9 @@ export function StageBanner() {
       </div>
     </div>
   );
+}
+
+export function StageBanner() {
+  const content = stageBannerContent(productStage(), enabledRealOperationFlags());
+  return content ? <StageBannerView content={content} /> : null;
 }
