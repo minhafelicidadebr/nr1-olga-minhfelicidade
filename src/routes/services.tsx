@@ -19,6 +19,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import committeeImage from "@/assets/lp/comite.jpg";
+import heroTeam from "@/assets/lp/services-hero-team.jpg";
 import sstImage from "@/assets/lp/sst.jpg";
 import rhImage from "@/assets/lp/rh.jpg";
 import logo from "@/assets/ifpt-logo-full.png";
@@ -143,15 +144,17 @@ function ServicesPage() {
         </div>
       </header>
 
-      <section className="relative bg-primary text-primary-foreground">
+      <section className="relative isolate overflow-hidden bg-primary text-primary-foreground">
         <img
-          src={committeeImage}
-          alt="Lideranças reunidas para decidir os próximos passos da gestão NR-1"
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          src={heroTeam}
+          alt="Equipe executiva liderada por uma mulher decidindo os próximos passos da gestão NR-1"
+          fetchPriority="high"
+          className="absolute inset-0 -z-10 h-full w-full object-cover object-[70%_center]"
         />
-        <div className="absolute inset-0 bg-primary/75" aria-hidden />
-        <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/90 to-primary/20" aria-hidden />
-        <div className="relative mx-auto flex max-w-7xl items-center px-5 py-8 sm:px-8 sm:py-12">
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-primary via-primary/85 to-primary/10" aria-hidden />
+        <div className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-primary/80 to-transparent" aria-hidden />
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/60 to-transparent" aria-hidden />
+        <div className="relative mx-auto flex max-w-7xl items-center px-5 py-14 sm:px-8 sm:py-20">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 border-l-2 border-gold pl-3 text-xs font-semibold uppercase tracking-widest text-primary-foreground/85">
               <ShieldCheck className="size-4 text-gold" />
@@ -211,14 +214,15 @@ function ServicesPage() {
                 Primeiro, entenda o cenário. Depois, prepare a execução. Por fim, organize as evidências. Cada etapa tem uma pergunta clara e uma entrega que apoia a próxima decisão.
               </p>
             </div>
-            <ol className="grid gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-3">
+            <ol className="grid gap-4 md:grid-cols-3">
               {DECISION_PATH.map((step) => {
                 const Icon = step.icon;
                 return (
-                  <li key={step.number} className="relative bg-background p-6 sm:p-7">
+                  <li key={step.number} className="group relative overflow-hidden rounded-2xl border border-border bg-background p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-soft motion-reduce:transition-none sm:p-7">
+                    <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-gold to-primary opacity-0 transition-opacity group-hover:opacity-100" />
                     <div className="flex items-center justify-between">
-                      <span className="font-display text-3xl text-primary/35">{step.number}</span>
-                      <Icon className="size-6 text-primary" />
+                      <span className="font-display text-4xl text-gold">{step.number}</span>
+                      <span className="grid size-11 place-items-center rounded-xl bg-primary text-primary-foreground shadow-soft"><Icon className="size-5" /></span>
                     </div>
                     <h3 className="mt-8 text-lg font-semibold text-foreground">{step.title}</h3>
                     <p className="mt-2 text-sm leading-6 text-muted-foreground">{step.text}</p>
