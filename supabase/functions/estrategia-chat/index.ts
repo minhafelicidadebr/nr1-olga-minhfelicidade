@@ -1,15 +1,6 @@
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+// Retired public chat (Edge Function entrypoint). The response logic lives in
+// ./retired.ts so `npm test` can execute it without Deno. This file must not
+// import a model gateway, persistence or secrets, and must not call any service.
+import { handleRetiredPublicChat } from "./retired.ts";
 
-export function handleRetiredPublicChat(request: Request): Response {
-  return new Response("Este canal público não está disponível.", {
-    status: 410,
-    headers: { ...corsHeaders, "Cache-Control": "no-store" },
-  });
-}
-
-if (import.meta.main) {
-  Deno.serve(handleRetiredPublicChat);
-}
+Deno.serve(handleRetiredPublicChat);
