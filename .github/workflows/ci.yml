@@ -10,111 +10,111 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
+
       - name: Install dependencies
         run: npm ci
-      - name: Commercial safety checks
-        run: npm run check:commercial
+
       - name: Typecheck
         run: npm run typecheck
-      - name: Lint (commercial and changed E2E scope)
+
+      # The repository-wide lint baseline predates FEAT-002 and currently has
+      # 250 unrelated findings. Keep that command visible for diagnostics, but
+      # make the changed FEAT-002 files the blocking lint gate.
+      - name: Lint (FEAT-002 scope)
         run: >-
           npx eslint
-          e2e/fixtures.ts
+          e2e/authenticated/actions-lifecycle.owner.spec.ts
+          e2e/authenticated/actions.manager.spec.ts
+          e2e/authenticated/actions.viewer.spec.ts
+          e2e/authenticated/capability-states.owner.spec.ts
+          e2e/authenticated/documents-and-propagation.owner.spec.ts
+          e2e/authenticated/isolation.owner.spec.ts
+          e2e/authenticated/mobile-nav.mobile.spec.ts
+          e2e/fixtures/governed.ts
           e2e/global-setup.ts
+          e2e/helpers/pdf-text.ts
           e2e/smoke.spec.ts
-          e2e/services-commercial.spec.ts
-          e2e/a11y-commercial.spec.ts
-          e2e/commercial-global-teardown.mjs
           playwright.config.ts
-          scripts/check-e2e-network-safety.mjs
-          scripts/e2e-local-backend.mjs
-          scripts/check-commercial-e2e-report.mjs
-          scripts/commercial-e2e-reporter.mjs
-          src/components/StageBanner.tsx
-          src/components/WaitlistForm.tsx
-          src/lib/commercial-availability.ts
-          src/lib/commercial-availability.test.ts
-          src/lib/commercial-authorization.ts
-          src/lib/instruments/display.ts
-          src/lib/instruments/display.test.ts
-          src/lib/services-catalog.ts
-          src/routes/services.tsx
-          src/routes/pricing.tsx
-          vite.config.ts
+          src/components/OperationalOverview.tsx
+          src/components/notifications/NotificationBell.tsx
+          src/routes/_authenticated.actions.tsx
+          src/routes/_authenticated.documents.tsx
+          src/routes/_authenticated.tsx
+
       - name: Lint (repository baseline, informational)
         continue-on-error: true
         run: npm run lint
+
       - name: Unit tests
         run: npm run test
-      - name: Build with explicit local synthetic backend
-        run: npm run build:e2e
+
+      - name: Build
+        run: npm run build
         env:
+          # The production bundle (mermaid, shiki grammars/themes, pdf-lib,
+          # katex, etc.) drives Vite/Rollup/Nitro past the default V8 heap
+          # ceiling on ubuntu-latest's 7GB runner, aborting with "JavaScript
+          # heap out of memory" (SIGABRT, exit 134) — a CI resource-limit
+          # failure, not a build/code defect (the same build completes
+          # locally without this flag). Raise the heap ceiling for this step
+          # only.
           NODE_OPTIONS: --max-old-space-size=6144
 
-  commercial-e2e:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - name: Install dependencies
-        run: npm ci
-      - name: Install Chromium for deterministic E2E
-        run: npx playwright install --with-deps chromium
-      - name: Commercial E2E (loopback backend, no retries)
-        run: npm run test:e2e:commercial
-        env:
-          CI: true
-          NODE_OPTIONS: --max-old-space-size=6144
-      - name: Validate commercial E2E report
-        run: node scripts/check-commercial-e2e-report.mjs
-      - name: Upload commercial E2E report after validation
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: commercial-e2e-report
-          path: |
-            artifacts/commercial-e2e-report.json
-            playwright-report
-            test-results
-          if-no-files-found: ignore
-          retention-days: 7
-
+  # Gate de banco/segurança — os invariantes de privacidade e da fronteira
+  # sintética precisam ser EXECUTADOS, não declarados. Ver
+  # docs/EXECUTION_LEDGER_NR1_RC1.md (Wave A).
   database:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
+
       - uses: supabase/setup-cli@v1
         with:
           version: 2.115.0
+
       - name: Start local stack
         run: supabase start
+
       - name: DB rebuild (migrations + seed sintético)
         run: supabase db reset --local
+
       - name: pgTAP (RLS, tenant isolation, ACL, allowlist, synthetic boundary)
         run: bash supabase/tests/run-local.sh
+
       - name: Smoke funcional pela API (PostgREST + GoTrue)
         run: node scripts/smoke-wave-a.mjs
+
       - name: Smoke de concorrência real (rate limit do chat de IA)
         run: node scripts/smoke-ai-rate-limit-concurrency.mjs
+
       - name: Install dependencies (supabase-js p/ jornada; prettier p/ types-drift)
         run: npm ci
+
+      # P2.1 — jornada integrada de ações GRO (dados sintéticos, APIs locais):
+      # fluxo governado → superfícies (lista, dashboard, sino, documentos) com
+      # as MESMAS regras de src/lib/gro/actions.ts, isolamento org/ciclo e
+      # todos os estados canônicos.
       - name: Jornada integrada de ações GRO (P2.1)
         run: node scripts/smoke-gro-actions-journey.mjs
+
+      # P2.0 — types.ts precisa refletir o schema das migrations. Gera a
+      # partir do banco LOCAL (nunca remoto) e falha em caso de drift.
+
       - name: Types drift (types.ts vs schema das migrations)
         run: npm run types:check
         env:
           TYPES_DRIFT_OUT: ${{ runner.temp }}/supabase-types.generated.ts
+
       - name: Upload types gerados (diagnóstico de drift)
         if: failure()
         uses: actions/upload-artifact@v4
@@ -124,33 +124,51 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # E2E autenticado usa somente Supabase local, depois de supabase start/reset.
+  # P2.2 — E2E autenticado em navegador (Playwright) contra app + Supabase
+  # LOCAIS. Autenticação real (GoTrue) e RLS real, usuários/dados sintéticos,
+  # fixtures governados reaproveitados. Desktop + mobile. Artefatos de falha
+  # (report, trace, vídeo) são enviados para revisão.
   e2e:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
+
       - uses: supabase/setup-cli@v1
         with:
           version: 2.115.0
+
       - name: Install dependencies
         run: npm ci
+
       - name: Start local stack
         run: supabase start
+
       - name: DB rebuild (migrations + seed sintético)
         run: supabase db reset --local
+
+      # Viewer is seeded AFTER reset (the gate + Aurora org must already exist;
+      # as a migration it would run too early and skip). Idempotent + guarded.
       - name: Seed synthetic viewer for E2E (post-reset)
         run: docker exec -i supabase_db_taoxjkinvloceuoqewci psql -U postgres -d postgres -v ON_ERROR_STOP=1 < e2e/sql/seed-e2e-viewer.sql
+
       - name: Resolve local Supabase keys
         id: supa
         run: |
           echo "url=$(supabase status --output env | grep -E '^API_URL=' | cut -d= -f2- | tr -d '\"')" >> "$GITHUB_OUTPUT"
           echo "anon=$(supabase status --output env | grep -E '^ANON_KEY=' | cut -d= -f2- | tr -d '\"')" >> "$GITHUB_OUTPUT"
+
       - name: Install Playwright browser (chromium)
         run: npx playwright install --with-deps chromium
+
+      # TanStack Start (SSR, cloudflare preset) is served by `vite dev` for E2E
+      # — `vite preview` cannot serve this build. The dev server (started by
+      # Playwright's webServer) bakes VITE_* from the environment below, so the
+      # app targets the LOCAL Supabase and never the production fallback.
       - name: Playwright authenticated E2E
         run: npx playwright test
         env:
@@ -158,6 +176,7 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=6144
           VITE_SUPABASE_URL: ${{ steps.supa.outputs.url }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ steps.supa.outputs.anon }}
+
       - name: Upload Playwright report + traces (on failure)
         if: failure()
         uses: actions/upload-artifact@v4

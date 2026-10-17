@@ -5,7 +5,7 @@ export const LOCAL_BACKEND_ORIGIN = "http://127.0.0.1:54321";
 export const SYNTHETIC_E2E_KEY = "e2e-local-publishable-key";
 export const SYNTHETIC_LEAD_FIXTURE = "synthetic-lead-v1";
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
-const COMMERCIAL_SECRET_KEYS = [
+export const COMMERCIAL_SECRET_KEYS = [
   "SUPABASE_SERVICE_ROLE_KEY",
   "VITE_SUPABASE_SERVICE_ROLE_KEY",
   "SUPABASE_ACCESS_TOKEN",
