@@ -214,14 +214,15 @@ function ServicesPage() {
                 Primeiro, entenda o cenário. Depois, prepare a execução. Por fim, organize as evidências. Cada etapa tem uma pergunta clara e uma entrega que apoia a próxima decisão.
               </p>
             </div>
-            <ol className="grid gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-3">
+            <ol className="grid gap-4 md:grid-cols-3">
               {DECISION_PATH.map((step) => {
                 const Icon = step.icon;
                 return (
-                  <li key={step.number} className="relative bg-background p-6 sm:p-7">
+                  <li key={step.number} className="group relative overflow-hidden rounded-2xl border border-border bg-background p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-soft motion-reduce:transition-none sm:p-7">
+                    <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-gold to-primary opacity-0 transition-opacity group-hover:opacity-100" />
                     <div className="flex items-center justify-between">
-                      <span className="font-display text-3xl text-primary/35">{step.number}</span>
-                      <Icon className="size-6 text-primary" />
+                      <span className="font-display text-4xl text-gold">{step.number}</span>
+                      <span className="grid size-11 place-items-center rounded-xl bg-primary text-primary-foreground shadow-soft"><Icon className="size-5" /></span>
                     </div>
                     <h3 className="mt-8 text-lg font-semibold text-foreground">{step.title}</h3>
                     <p className="mt-2 text-sm leading-6 text-muted-foreground">{step.text}</p>
