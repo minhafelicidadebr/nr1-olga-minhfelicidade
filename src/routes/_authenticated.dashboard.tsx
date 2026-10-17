@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { DashboardHelp, DashboardLearningPath, type GuideTopic } from "@/components/dashboard/DashboardGuide";
 import { Button } from "@/components/ui/button";
+import { MaturityPulse, AnimatedBar } from "@/components/dashboard/DashboardDataViz";
 import { DashboardQuickBar } from "@/components/DashboardQuickBar";
 import { supabase } from "@/integrations/supabase/client";
 import { SectionHeader, KpiCard, EmptyState, LoadingShimmer } from "@/components/ui/state";
@@ -457,6 +458,7 @@ function DashboardPage() {
       {/* Sprint 4 — Benchmark setorial + Trilha de auditoria */}
       <div className="mt-8 flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold uppercase tracking-widest text-primary">Acompanhar · contexto e rastreabilidade</p><DashboardHelp topic="evidence" /></div>
       <section className="mt-3 grid gap-6 lg:grid-cols-2">
+        <MaturityPulse axes={maturity.axes} />
         <BenchmarkCard axes={maturity.axes} />
         <AuditTrailCard />
       </section>
@@ -706,12 +708,7 @@ function ExecutiveMetricCard({
         <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100" />
       </div>
       {safeProgress !== undefined && (
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary">
-          <div
-            className={`h-full rounded-full transition-all ${critical ? "bg-destructive" : "bg-primary"}`}
-            style={{ width: `${safeProgress}%` }}
-          />
-        </div>
+        <div className="mt-3"><AnimatedBar value={safeProgress} className={critical ? "bg-destructive" : "bg-primary"} /></div>
       )}
       </Link>
       <div className="mt-4 border-t border-border pt-2"><DashboardHelp topic={topic} /></div>
