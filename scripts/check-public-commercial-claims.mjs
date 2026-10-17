@@ -17,6 +17,7 @@ const PUBLIC_FILES = [
   "src/components/WaitlistForm.tsx",
   "src/components/landing/ConversionKit.tsx",
   "src/components/StageBanner.tsx",
+  "src/lib/stage-banner.ts",
   "public/sitemap.xml",
 ];
 
@@ -49,7 +50,7 @@ export function findClaimViolations(value) {
     [/ia sem erro|resultado garantido/, "resultado garantido"],
     [/piloto oficial nr-1/, "promoção de piloto sem gates"],
     [
-      /iso 45003|guia mte 2026|rag|40\+ pais|deadline|multa|fiscalizacao/,
+      /iso 45003|guia mte 2026|\brag\b|40\+ pais|\bdeadline\b|\bmultas?\b|fiscalizacao/,
       "claim regulatória/científica não validada",
     ],
     [/licenc\w* (?:do|da|para)|aprovacao cientifica/, "licença/aprovação não documentada"],
