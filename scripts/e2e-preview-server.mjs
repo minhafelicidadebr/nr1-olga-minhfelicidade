@@ -79,7 +79,7 @@ const server = createServer(async (request, response) => {
     }
 
     const fetchRequest = await toRequest(request, url);
-    const fetchResponse = await application.fetch(fetchRequest, {}, { waitUntil() { } });
+    const fetchResponse = await application.fetch(fetchRequest, {}, { waitUntil() {} });
     response.writeHead(fetchResponse.status, Object.fromEntries(fetchResponse.headers.entries()));
     response.end(Buffer.from(await fetchResponse.arrayBuffer()));
   } catch (error) {

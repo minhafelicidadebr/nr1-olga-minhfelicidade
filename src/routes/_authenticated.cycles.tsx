@@ -400,8 +400,9 @@ function AvaliacaoCard({
 
   return (
     <article
-      className={`group rounded-2xl border p-5 shadow-soft transition hover:shadow-elegant ${isArchived ? "border-dashed border-border bg-surface-1 opacity-80" : "border-border bg-card"
-        }`}
+      className={`group rounded-2xl border p-5 shadow-soft transition hover:shadow-elegant ${
+        isArchived ? "border-dashed border-border bg-surface-1 opacity-80" : "border-border bg-card"
+      }`}
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -596,10 +597,11 @@ function FilterGroup<T extends string>({
               key={o.v}
               type="button"
               onClick={() => onChange(o.v)}
-              className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${active
-                ? "border-primary bg-primary text-primary-foreground shadow-soft"
-                : "border-border bg-card text-foreground hover:border-primary/40"
-                }`}
+              className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                active
+                  ? "border-primary bg-primary text-primary-foreground shadow-soft"
+                  : "border-border bg-card text-foreground hover:border-primary/40"
+              }`}
             >
               {o.l}
             </button>
@@ -649,24 +651,24 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
       const { error: insErr } = await supabase.from("cycles").insert(
         syntheticDemo
           ? {
-            organization_id: profile.organization_id,
-            name,
-            instrument,
-            instrument_version_id: instrumentVersionId,
-            data_classification: "synthetic",
-            opens_at: opensAt || null,
-            closes_at: closesAt || null,
-            created_by: user!.id,
-          }
+              organization_id: profile.organization_id,
+              name,
+              instrument,
+              instrument_version_id: instrumentVersionId,
+              data_classification: "synthetic",
+              opens_at: opensAt || null,
+              closes_at: closesAt || null,
+              created_by: user!.id,
+            }
           : {
-            organization_id: profile.organization_id,
-            name,
-            instrument,
-            instrument_version_id: instrumentVersionId,
-            opens_at: opensAt || null,
-            closes_at: closesAt || null,
-            created_by: user!.id,
-          },
+              organization_id: profile.organization_id,
+              name,
+              instrument,
+              instrument_version_id: instrumentVersionId,
+              opens_at: opensAt || null,
+              closes_at: closesAt || null,
+              created_by: user!.id,
+            },
       );
       if (insErr) throw insErr;
     },
@@ -748,10 +750,11 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
                     type="button"
                     key={opt.value}
                     onClick={() => setInstrument(opt.value as Instrument)}
-                    className={`rounded-xl border px-3 py-2.5 text-left transition ${active
+                    className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                      active
                         ? "border-primary bg-primary/10"
                         : "border-border bg-background hover:border-primary/40"
-                      }`}
+                    }`}
                   >
                     <span className="flex flex-wrap items-center gap-1.5">
                       <span
@@ -821,7 +824,7 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
           {create.isPending ? "Criando…" : "Criar avaliação"} →
         </button>
       </form>
-    </section >
+    </section>
   );
 }
 

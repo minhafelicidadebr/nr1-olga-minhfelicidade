@@ -271,8 +271,8 @@ function DocsPage() {
               Documentos auditáveis
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-primary-foreground/75">
-              Gere, versione e baixe as evidências da sua gestão psicossocial. Cada PDF é selado
-              com SHA-256 e segue NR-1 (Portaria MTE 1.419/2024) e ISO 45003.
+              Gere, versione e baixe as evidências da sua gestão psicossocial. Cada PDF é selado com
+              SHA-256 e segue NR-1 (Portaria MTE 1.419/2024) e ISO 45003.
             </p>
           </div>
           <div className="rounded-2xl border border-primary-foreground/15 bg-primary-foreground/5 p-4 backdrop-blur">
@@ -297,7 +297,11 @@ function DocsPage() {
               disabled={busyZip || !cycleId}
               className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-accent-foreground transition hover:opacity-90 disabled:opacity-50"
             >
-              {busyZip ? <Loader2 className="h-4 w-4 animate-spin" /> : <Package className="h-4 w-4" />}
+              {busyZip ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Package className="h-4 w-4" />
+              )}
               {busyZip ? "Gerando pacote…" : "Exportar pacote ZIP do ciclo"}
             </button>
           </div>
@@ -318,7 +322,11 @@ function DocsPage() {
       <section className="grid gap-4 lg:grid-cols-[1fr_1.3fr]">
         <div className="grid grid-cols-2 gap-4">
           {[
-            { l: "Cobertura do catálogo", v: `${coverage}%`, h: `${covered} de ${CATALOG.length} tipos emitidos` },
+            {
+              l: "Cobertura do catálogo",
+              v: `${coverage}%`,
+              h: `${covered} de ${CATALOG.length} tipos emitidos`,
+            },
             { l: "Versões emitidas", v: String(docs.length), h: "Todas com hash SHA-256" },
             { l: "Volume armazenado", v: fmtBytes(totalBytes), h: "Privado por organização" },
             {
@@ -328,15 +336,21 @@ function DocsPage() {
             },
           ].map((k) => (
             <div key={k.l} className="rounded-2xl border border-border bg-card p-4 shadow-soft">
-              <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">{k.l}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+                {k.l}
+              </p>
               <p className="mt-2 font-display text-2xl font-semibold text-foreground">{k.v}</p>
-              <p className="mt-1 truncate text-xs text-muted-foreground" title={k.h}>{k.h}</p>
+              <p className="mt-1 truncate text-xs text-muted-foreground" title={k.h}>
+                {k.h}
+              </p>
             </div>
           ))}
         </div>
         <div className="rounded-2xl border border-border bg-card p-5 shadow-soft">
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="font-display text-lg font-semibold text-foreground">Evidências por eixo</h2>
+            <h2 className="font-display text-lg font-semibold text-foreground">
+              Evidências por eixo
+            </h2>
             <span className="text-xs text-muted-foreground">tipos cobertos · versões</span>
           </div>
           <div className="mt-5 space-y-4">
@@ -355,7 +369,10 @@ function DocsPage() {
                   />
                 </div>
                 <div className="mt-1 h-1 overflow-hidden rounded-full bg-muted/60">
-                  <div className="h-full rounded-full bg-accent" style={{ width: `${(s.emitted / maxEmitted) * 100}%` }} />
+                  <div
+                    className="h-full rounded-full bg-accent"
+                    style={{ width: `${(s.emitted / maxEmitted) * 100}%` }}
+                  />
                 </div>
               </div>
             ))}
@@ -366,7 +383,9 @@ function DocsPage() {
       {/* Catalog table */}
       <section className="overflow-hidden rounded-3xl border border-border bg-card shadow-soft">
         <div className="border-b border-border px-5 py-4 sm:px-6">
-          <h2 className="font-display text-xl font-semibold text-foreground">Catálogo de documentos</h2>
+          <h2 className="font-display text-xl font-semibold text-foreground">
+            Catálogo de documentos
+          </h2>
           <p className="text-sm text-muted-foreground">
             “Gerar versão” registra um PDF oficial; “Demo” mostra uma amostra sem salvar.
           </p>
@@ -385,7 +404,9 @@ function DocsPage() {
               <tbody key={group}>
                 <tr className="bg-secondary/40">
                   <td colSpan={4} className="px-5 py-2 sm:px-6">
-                    <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${groupTone[group]}`}>
+                    <span
+                      className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${groupTone[group]}`}
+                    >
                       {group}
                     </span>
                   </td>
@@ -393,7 +414,10 @@ function DocsPage() {
                 {CATALOG.filter((c) => c.group === group).map((c) => {
                   const n = countByKind(c.kind);
                   return (
-                    <tr key={c.kind} className="border-t border-border transition-colors hover:bg-primary/5">
+                    <tr
+                      key={c.kind}
+                      className="border-t border-border transition-colors hover:bg-primary/5"
+                    >
                       <td className="px-5 py-4 sm:px-6">
                         <div className="flex items-center gap-3">
                           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-primary text-primary-foreground">
@@ -423,7 +447,11 @@ function DocsPage() {
                             title="PDF de demonstração com identidade do Instituto (não salva)"
                             className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/5 px-3 py-2 text-xs font-semibold text-primary transition hover:bg-primary/10 disabled:opacity-60"
                           >
-                            {busyDemo === c.kind ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
+                            {busyDemo === c.kind ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Eye className="h-3.5 w-3.5" />
+                            )}
                             Demo
                           </button>
                           <button
@@ -432,7 +460,11 @@ function DocsPage() {
                             data-testid={`generate-document-${c.kind}`}
                             className="inline-flex items-center gap-1.5 rounded-full bg-gradient-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-elegant transition hover:opacity-95 disabled:opacity-60"
                           >
-                            {busy === c.kind ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                            {busy === c.kind ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Sparkles className="h-3.5 w-3.5" />
+                            )}
                             {busy === c.kind ? "Gerando…" : "Gerar versão"}
                           </button>
                         </div>
@@ -451,7 +483,9 @@ function DocsPage() {
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
           <div>
             <h2 className="font-display text-xl font-semibold text-foreground">Versões emitidas</h2>
-            <p className="text-sm text-muted-foreground">Histórico selado e armazenado de forma privada.</p>
+            <p className="text-sm text-muted-foreground">
+              Histórico selado e armazenado de forma privada.
+            </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <input
@@ -488,13 +522,17 @@ function DocsPage() {
             <tbody>
               {isLoading && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">Carregando…</td>
+                  <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+                    Carregando…
+                  </td>
                 </tr>
               )}
               {!isLoading && visibleDocs.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
-                    {docs.length ? "Nenhum documento para este filtro." : "Nenhum documento emitido ainda. Comece pelo DRPS no catálogo acima."}
+                    {docs.length
+                      ? "Nenhum documento para este filtro."
+                      : "Nenhum documento emitido ainda. Comece pelo DRPS no catálogo acima."}
                   </td>
                 </tr>
               )}
@@ -511,17 +549,30 @@ function DocsPage() {
                     <td className="px-5 py-3 sm:px-6">
                       <p className="font-medium text-foreground">{d.title}</p>
                       {g && (
-                        <span className={`mt-1 inline-flex rounded-full border px-2 py-0 text-[10px] font-semibold ${groupTone[g]}`}>{g}</span>
+                        <span
+                          className={`mt-1 inline-flex rounded-full border px-2 py-0 text-[10px] font-semibold ${groupTone[g]}`}
+                        >
+                          {g}
+                        </span>
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs text-secondary-foreground">v{d.version}</span>
+                      <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs text-secondary-foreground">
+                        v{d.version}
+                      </span>
                     </td>
-                    <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground" title={d.sha256}>
+                    <td
+                      className="px-4 py-3 font-mono text-[11px] text-muted-foreground"
+                      title={d.sha256}
+                    >
                       {d.sha256.slice(0, 16)}…
                     </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{fmtBytes(d.byte_size)}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{new Date(d.created_at).toLocaleString("pt-BR")}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">
+                      {fmtBytes(d.byte_size)}
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {new Date(d.created_at).toLocaleString("pt-BR")}
+                    </td>
                     <td className="px-5 py-3 text-right sm:px-6">
                       <button
                         onClick={() => download(d.id)}

@@ -19,6 +19,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Commercial journey guards (claims, single source of truth, fail-closed
+      # availability, retired public chat, E2E network safety). Static checks
+      # only: no network, no remote Supabase.
+      - name: Commercial safety checks
+        run: npm run check:commercial
+
       - name: Typecheck
         run: npm run typecheck
 
@@ -46,6 +52,50 @@ jobs:
           src/routes/_authenticated.documents.tsx
           src/routes/_authenticated.tsx
 
+      # Commercial journey and E2E guard scope. Also blocking: together with the
+      # FEAT-002 step above this is the full blocking lint gate. Files added here
+      # are lint-clean (0 errors); the repository baseline below stays informational.
+      - name: Lint (commercial and E2E guard scope)
+        run: >-
+          npx eslint
+          e2e/fixtures.ts
+          e2e/services-commercial.spec.ts
+          e2e/a11y-commercial.spec.ts
+          e2e/commercial-global-teardown.mjs
+          scripts/check-commercial-availability.mjs
+          scripts/check-commercial-e2e-report.mjs
+          scripts/check-commercial-network-safety.mjs
+          scripts/check-commercial-source-of-truth.mjs
+          scripts/check-e2e-network-safety.mjs
+          scripts/check-public-chat-retired.mjs
+          scripts/check-public-commercial-claims.mjs
+          scripts/commercial-claims-scanner.test.mjs
+          scripts/commercial-e2e-reporter.mjs
+          scripts/e2e-local-backend.mjs
+          scripts/e2e-preview-server.mjs
+          scripts/release-check.mjs
+          scripts/vite-backend-probe.mjs
+          scripts/with-local-e2e-env.mjs
+          src/components/StageBanner.tsx
+          src/components/StageBanner.test.tsx
+          src/components/WaitlistForm.tsx
+          src/lib/campaign-attribution.ts
+          src/lib/campaign-attribution.test.ts
+          src/lib/commercial-authorization.ts
+          src/lib/commercial-availability.ts
+          src/lib/commercial-availability.test.ts
+          src/lib/instruments/display.ts
+          src/lib/instruments/display.test.ts
+          src/lib/lead-form.ts
+          src/lib/lead-form.test.ts
+          src/lib/seo.ts
+          src/lib/seo.test.ts
+          src/lib/services-catalog.ts
+          src/lib/services-catalog.test.ts
+          src/routes/pricing.tsx
+          src/routes/services.tsx
+          vite.config.ts
+
       - name: Lint (repository baseline, informational)
         continue-on-error: true
         run: npm run lint
@@ -64,6 +114,54 @@ jobs:
           # locally without this flag). Raise the heap ceiling for this step
           # only.
           NODE_OPTIONS: --max-old-space-size=6144
+
+      # Additional step (does not replace the production build above): the same
+      # bundle built through the E2E wrapper, which refuses anything but the
+      # loopback backend and the synthetic key (see scripts/with-local-e2e-env.mjs).
+      - name: Build with explicit local synthetic backend (E2E bundle)
+        run: npm run build:e2e
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+
+  # Commercial journey E2E (/services, /pricing redirect, lead form, a11y) in three
+  # viewports. Loopback in-memory backend only: no Supabase, no AI gateway, no
+  # secrets. The report is validated BEFORE it is uploaded.
+  commercial-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium for deterministic E2E
+        run: npx playwright install --with-deps chromium
+
+      - name: Commercial E2E (loopback backend, no retries)
+        run: npm run test:e2e:commercial
+        env:
+          CI: "true"
+          NODE_OPTIONS: --max-old-space-size=6144
+
+      - name: Validate commercial E2E report
+        run: node scripts/check-commercial-e2e-report.mjs
+
+      - name: Upload commercial E2E report after validation
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: commercial-e2e-report
+          path: |
+            artifacts/commercial-e2e-report.json
+            playwright-report
+            test-results
+          if-no-files-found: ignore
+          retention-days: 7
 
   # Gate de banco/segurança — os invariantes de privacidade e da fronteira
   # sintética precisam ser EXECUTADOS, não declarados. Ver

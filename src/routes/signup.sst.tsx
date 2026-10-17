@@ -98,12 +98,13 @@ function Stepper({ step }: { step: number }) {
         return (
           <li key={label} className="flex flex-col items-center gap-1.5">
             <div
-              className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold transition ${done
-                ? "bg-success text-success-foreground"
-                : active
-                  ? "bg-gradient-primary text-primary-foreground shadow-soft"
-                  : "border border-border bg-muted text-muted-foreground"
-                }`}
+              className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold transition ${
+                done
+                  ? "bg-success text-success-foreground"
+                  : active
+                    ? "bg-gradient-primary text-primary-foreground shadow-soft"
+                    : "border border-border bg-muted text-muted-foreground"
+              }`}
             >
               {done ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
             </div>
@@ -346,10 +347,11 @@ function SignupSST() {
                       key={s}
                       type="button"
                       onClick={() => toggleSector(s)}
-                      className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${active
-                        ? "border-primary bg-primary text-primary-foreground shadow-soft"
-                        : "border-border bg-card text-foreground hover:border-primary/40"
-                        }`}
+                      className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                        active
+                          ? "border-primary bg-primary text-primary-foreground shadow-soft"
+                          : "border-border bg-card text-foreground hover:border-primary/40"
+                      }`}
                     >
                       {active && "✓ "}
                       {s}
@@ -385,10 +387,11 @@ function SignupSST() {
                     <button
                       type="button"
                       onClick={() => setInstrument(opt.value)}
-                      className={`w-full rounded-2xl border p-4 text-left transition ${active
-                        ? "border-primary bg-primary/5 shadow-soft"
-                        : "border-border bg-card hover:border-primary/40"
-                        }`}
+                      className={`w-full rounded-2xl border p-4 text-left transition ${
+                        active
+                          ? "border-primary bg-primary/5 shadow-soft"
+                          : "border-border bg-card hover:border-primary/40"
+                      }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
