@@ -7,8 +7,7 @@
 - Estado registrado antes desta remediação: HEAD `80efdff83b6666c35f696503860d0a1016c7ecb1` (`docs: clarify final git state`), com os quatro commits de trabalho existentes (`5c23ced`, `12672f6`, `64559cd`, `80efdff`) e artefatos de design/revisão, resultados e diagnósticos não rastreados preservados.
 - `origin/main` foi confirmado em `ffc7121cd347d6052143201fba688cf44e2b06f9`, o SHA observado no briefing. A referência local `main` permaneceu em `ace2453fe9323606aae5b8c00df863c8a13fdc2a` e não foi alterada. A feature foi reconciliada com `git merge --no-ff origin/main -m "chore: reconcile feature with main"`; conflitos foram resolvidos manualmente, sem reset, clean, rebase destrutivo, stash ou descarte do worktree original.
 - O repositório principal continua em `feat/p2-3-public-ssr-fix`, HEAD `6b53d3b05130ac23b2e9b3290fb84a8f52bcb2ad`, com as alterações locais registradas na orientação e não tocadas. O worktree original e suas branches não foram modificados.
-- Após a reconciliação e a remediação, o commit de implementação é `b8f8f6ba084b54c901fad8ae0842a40f12f1751e` (`fix: remediate commercial journey review`), com pais `80efdff83b6666c35f696503860d0a1016c7ecb1` e `ffc7121cd347d6052143201fba688cf44e2b06f9`.
-- O status pós-commit preserva somente os artefatos não rastreados já existentes em `.agents/tasks/services-commercial-journey/` e `artifacts/`; a branch está `ahead 5, behind 0` de `origin/main`. O SHA final da branch após este commit documental é obtido por `git -C "C:\Users\FIB2030\Downloads\nr1-olga-minhfelicidade-main\nr1-olga-minhfelicidade-main\.worktrees\services-commercial-journey" rev-parse HEAD`.
+- Após a remediação dos findings, o commit de implementação é `ff5fb1d8f70683e15ffbc64f6e62361e499b4140` (`fix: remediate commercial review findings`), com o commit anterior `b8f8f6ba084b54c901fad8ae0842a40f12f1751e` preservado. A branch está `ahead 7, behind 0` de `origin/main`; o SHA final após o commit documental deste relatório é obtido por `git -C "C:\Users\FIB2030\Downloads\nr1-olga-minhfelicidade-main\nr1-olga-minhfelicidade-main\.worktrees\services-commercial-journey" rev-parse HEAD`.
 
 ## Reconciliação da main/Lovable
 
@@ -96,7 +95,7 @@ Todos os comandos de aplicação abaixo foram executados no worktree efetivo. Ne
 - `node scripts/with-local-e2e-env.mjs npm run build`: PASS; build de produção executado com configuração explícita local/sintética.
 - `npm run build:e2e`: PASS.
 - `npm run test:e2e:commercial` com `CI=true`: PASS, 45 testes (15 por projeto desktop/tablet/mobile), retries `0`, viewport mobile 390×844/tablet 768×900/desktop 1280×900; a execução paralela anterior teve 44/45 por timeout flakey no cadastro desktop, a reexecução isolada passou 2/2 e o run serial final passou 45/45.
-- `node scripts/check-commercial-e2e-report.mjs`: PASS; relatório ...
+- `node scripts/check-commercial-e2e-report.mjs`: PASS; relatório observado em `artifacts/commercial-e2e-report.json`, `totalTests=45`, `failedTests=0`, `skippedTests=0`, backend `http://127.0.0.1:54321`, `networkGuard=loopback-only`.
 - Harness manual do backend com fixture válida e payload alterado: PASS, válida `200`, alterada `422`, status `acceptedCount=1`, `rejectedCount=1`, código `synthetic_fixture_required`; nenhum banco foi usado.
 - `npx eslint` no escopo comercial/CI: PASS com um warning não bloqueante de Fast Refresh em `src/components/StageBanner.tsx`; nenhum erro no escopo alterado.
 - `npm run lint`: FAIL preexistente/baseline amplo, `3.339 problems (3.298 errors, 41 warnings)` no HEAD. O conjunto inclui arquivos herdados da main e arquivos fora do escopo comercial; a comparação descartável com `origin/main` (`3.381 problems: 3.339 errors, 42 warnings`) prova que o total não aumentou. Não foi mascarado nem corrigido com refatoração não relacionada.
@@ -156,5 +155,6 @@ Nenhuma PR foi aberta nesta etapa: a instrução do subagente determina que a PR
 ## Commit
 
 - HEAD pré-remediação: `80efdff83b6666c35f696503860d0a1016c7ecb1`.
-- Commit de implementação: `b8f8f6ba084b54c901fad8ae0842a40f12f1751e` — `fix: remediate commercial journey review`.
+- Commit de implementação da base: `b8f8f6ba084b54c901fad8ae0842a40f12f1751e` — `fix: remediate commercial journey review`.
+- Commit de remediação dos findings: `ff5fb1d8f70683e15ffbc64f6e62361e499b4140` — `fix: remediate commercial review findings`.
 - Este relatório recebe um commit documental separado; o SHA final entregue é o resultado de `git rev-parse HEAD` após esse commit. Não houve merge para `main` nem push.
