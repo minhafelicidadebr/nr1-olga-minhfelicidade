@@ -19,6 +19,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import committeeImage from "@/assets/lp/comite.jpg";
+import heroTeam from "@/assets/lp/services-hero-team.jpg";
 import sstImage from "@/assets/lp/sst.jpg";
 import rhImage from "@/assets/lp/rh.jpg";
 import logo from "@/assets/ifpt-logo-full.png";
@@ -143,15 +144,17 @@ function ServicesPage() {
         </div>
       </header>
 
-      <section className="relative bg-primary text-primary-foreground">
+      <section className="relative isolate overflow-hidden bg-primary text-primary-foreground">
         <img
-          src={committeeImage}
-          alt="Lideranças reunidas para decidir os próximos passos da gestão NR-1"
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          src={heroTeam}
+          alt="Equipe executiva liderada por uma mulher decidindo os próximos passos da gestão NR-1"
+          fetchPriority="high"
+          className="absolute inset-0 -z-10 h-full w-full object-cover object-[70%_center]"
         />
-        <div className="absolute inset-0 bg-primary/75" aria-hidden />
-        <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/90 to-primary/20" aria-hidden />
-        <div className="relative mx-auto flex max-w-7xl items-center px-5 py-8 sm:px-8 sm:py-12">
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-primary via-primary/85 to-primary/10" aria-hidden />
+        <div className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-primary/80 to-transparent" aria-hidden />
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/60 to-transparent" aria-hidden />
+        <div className="relative mx-auto flex max-w-7xl items-center px-5 py-14 sm:px-8 sm:py-20">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 border-l-2 border-gold pl-3 text-xs font-semibold uppercase tracking-widest text-primary-foreground/85">
               <ShieldCheck className="size-4 text-gold" />
