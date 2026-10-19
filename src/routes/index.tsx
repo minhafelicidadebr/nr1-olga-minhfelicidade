@@ -548,22 +548,29 @@ function Method() {
         />
       </Reveal>
 
-      <ol className="mt-14 grid gap-5 lg:grid-cols-4">
+      <ol className="relative mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute left-[12%] right-[12%] top-[3.1rem] hidden h-px bg-gradient-to-r from-transparent via-gold/60 to-transparent lg:block"
+        />
         {PHASES.map((p, i) => (
           <Reveal key={p.code} delay={i * 90} as="li">
-            <div className="relative flex h-full flex-col rounded-3xl border border-border bg-card p-7 shadow-soft transition duration-500 hover:-translate-y-1 hover:shadow-elegant">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-primary text-primary-foreground">
+            <div className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-soft transition duration-500 hover:-translate-y-1 hover:border-primary/40 hover:shadow-elegant motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-7">
+              <span aria-hidden className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-primary to-gold transition-transform duration-700 group-hover:scale-x-100 motion-reduce:transition-none" />
+              <span aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-primary/10 opacity-0 blur-2xl transition-opacity duration-700 group-hover:opacity-100" />
+              <div className="relative flex items-center justify-between">
+                <span className="relative inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-primary text-primary-foreground shadow-elegant ring-4 ring-card transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none">
                   <p.icon className="h-5 w-5" />
                 </span>
-                <span className="font-display text-sm font-semibold tracking-widest text-muted-foreground">
-                  {p.code}
+                <span className="rounded-full border border-gold/40 bg-gold/10 px-3 py-1 font-display text-xs font-semibold tracking-widest text-foreground">
+                  {p.code} · {String(i + 1).padStart(2, "0")}/04
                 </span>
               </div>
-              <h3 className="mt-6 font-display text-xl font-semibold text-foreground">{p.title}</h3>
-              <p className="mt-1 text-[13px] font-medium text-primary">{p.lead}</p>
-              <p className="mt-4 flex-1 text-sm leading-relaxed text-muted-foreground">{p.body}</p>
-              <p className="mt-6 border-t border-border pt-4 text-[11px] leading-snug text-muted-foreground">
+              <h3 className="relative mt-6 font-display text-xl font-semibold text-foreground">{p.title}</h3>
+              <p className="relative mt-1 inline-flex w-fit rounded-md bg-primary/10 px-2 py-0.5 text-[13px] font-medium text-primary">{p.lead}</p>
+              <p className="relative mt-4 flex-1 text-sm leading-relaxed text-muted-foreground">{p.body}</p>
+              <p className="relative mt-6 flex items-start gap-2 rounded-2xl border border-border bg-secondary/60 p-3 text-[12px] leading-snug text-foreground/80">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 {p.note}
               </p>
             </div>
