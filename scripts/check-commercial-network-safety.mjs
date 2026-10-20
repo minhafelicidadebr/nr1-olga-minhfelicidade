@@ -107,6 +107,27 @@ if (
     "playwright.config.ts: o modo autenticado perdeu o guard de BASE_URL loopback/CI autorizado.",
   );
 }
+// Web-font hosts: the root route links them (as on origin/main), so the commercial
+// journey must neither request nor preconnect to them. Requests are fulfilled
+// locally by the E2E fixture; preconnect hints cannot be routed, so the commercial
+// Playwright config limits name resolution to loopback at the browser level.
+const rootRoute = read("src/routes/__root.tsx");
+const e2eFixtures = read("e2e/fixtures.ts");
+for (const host of ["fonts.googleapis.com", "fonts.gstatic.com"]) {
+  if (rootRoute.includes(host) && !e2eFixtures.includes(`"${host}"`)) {
+    fail(`e2e/fixtures.ts: o guard precisa interceptar ${host}, linkado em src/routes/__root.tsx.`);
+  }
+}
+if (!e2eFixtures.includes("route.fulfill")) {
+  fail("e2e/fixtures.ts: as fontes externas precisam ser atendidas localmente (route.fulfill).");
+}
+if (
+  !playwrightConfig.includes(
+    "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost",
+  )
+) {
+  fail("playwright.config.ts: o modo comercial precisa limitar a resolução de nomes ao loopback.");
+}
 if (!read("e2e/global-setup.ts").includes("assertLocal()")) {
   fail(
     "e2e/global-setup.ts: o setup autenticado precisa chamar assertLocal() antes de qualquer request.",

@@ -135,6 +135,13 @@ const commercialConfig = defineConfig({
   use: {
     baseURL: COMMERCIAL_BASE_URL,
     trace: "on-first-retry",
+    launchOptions: {
+      // Preconnect hints (the web-font links in the root route) open sockets without
+      // a request Playwright can route. Resolve only loopback names, so this
+      // journey cannot reach any other host at the network layer. Font requests
+      // themselves are stubbed in e2e/fixtures.ts.
+      args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost"],
+    },
   },
   projects: [
     {
