@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { parseCampaignQuery } from "@/lib/campaign-attribution";
+import { LEGAL_DOCUMENTS } from "@/lib/legal-documents";
 import { CATALOG } from "@/lib/services-catalog";
 import { validateLeadInput, type LeadSource, type LeadValidationError } from "@/lib/lead-form";
 
 const FALLBACK_EMAIL = "contato@felicidadeparatodos.org";
 const BACKEND_URL = import.meta.env.VITE_SUPABASE_URL;
 const BACKEND_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-const TERMS_VERSION = "v0.2";
-const PRIVACY_VERSION = "v0.2";
+const TERMS_VERSION = LEGAL_DOCUMENTS.terms.version;
+const PRIVACY_VERSION = LEGAL_DOCUMENTS.privacy.version;
 const E2E_SYNTHETIC_FIXTURE_MARKER = "synthetic-lead-v1";
 
 type FormStatus = "idle" | "sending" | "ok" | "error";

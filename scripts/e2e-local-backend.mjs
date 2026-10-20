@@ -17,7 +17,7 @@ const EXPECTED_LEAD_KEYS = [
 const WORKER_OR_ANSWER_CONTENT =
   /\b(?:cpf|cnpj|rg|matr[ií]cula|registro funcional|n[uú]mero de funcion[aá]rio|funcion[aá]rio|trabalhador|resposta|question[aá]rio|item\s*\d+|escala|sa[uú]de|sintoma|diagn[oó]stico)\b/iu;
 const SYNTHETIC_NOTE = new RegExp(
-  `^Fixture: ${SYNTHETIC_LEAD_FIXTURE} \\| Serviço: jornada-prontidao-nr1 \\| Contexto: Interesse na Jornada de Prontidão e Governança NR-1\\. \\| Consentimento registrado em \\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z \\| terms=v0\\.2 \\| privacy=v0\\.2$`,
+  `^Fixture: ${SYNTHETIC_LEAD_FIXTURE} \\| Serviço: jornada-prontidao-nr1 \\| Contexto: Interesse na Jornada de Prontidão e Governança NR-1\\. \\| Consentimento registrado em \\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z \\| terms=v0\\.3 \\| privacy=v0\\.3$`,
   "u",
 );
 

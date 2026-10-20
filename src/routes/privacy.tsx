@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { LEGAL_DOCUMENTS, legalVersionNumber } from "@/lib/legal-documents";
 import { absoluteUrl } from "@/lib/seo";
 
 const CANONICAL_URL = absoluteUrl("/privacy");
@@ -27,7 +28,8 @@ function PrivacyPage() {
       </p>
       <h1 className="mt-3 font-display text-4xl font-semibold">Política de Privacidade</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Última atualização: 21/07/2026 · Versão 0.2 (rascunho)
+        Última atualização: {LEGAL_DOCUMENTS.privacy.updatedAt} · Versão{" "}
+        {legalVersionNumber(LEGAL_DOCUMENTS.privacy.version)} (rascunho)
       </p>
 
       <div className="mt-8 space-y-8 text-sm leading-relaxed">
