@@ -1,4 +1,57 @@
+import type { Page } from "@playwright/test";
+import { findClaimViolations } from "../scripts/commercial-claims-rules.mjs";
 import { test, expect } from "./fixtures";
+
+// Public surfaces swept for prohibited claims: rendered text (including collapsed
+// disclosures), attributes read by assistive technology, and head metadata. The same
+// rules run statically over the sources in scripts/check-public-commercial-claims.mjs.
+const PUBLIC_ROUTES = [
+  "/",
+  "/services",
+  "/pricing",
+  "/como-funciona",
+  "/privacy",
+  "/terms",
+  "/login",
+  "/signup",
+  "/signup/collaborator",
+  "/signup/sst",
+];
+
+async function collectPublicSurface(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const skipped = /^(?:SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/;
+    const metadataKeys =
+      /^(?:description|keywords|og:title|og:description|twitter:title|twitter:description)$/;
+    // " . " separates blocks so one element's "Sem ..." never shields the next
+    // element's claim; inline markup ("<strong>garante</strong>") stays one sentence.
+    const chunks: string[] = [document.title];
+    for (const meta of Array.from(document.querySelectorAll("meta[name], meta[property]"))) {
+      const key = (meta.getAttribute("name") ?? meta.getAttribute("property") ?? "").toLowerCase();
+      if (metadataKeys.test(key)) chunks.push(" . ", meta.getAttribute("content") ?? "", " . ");
+    }
+    const walk = (node: Node) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        chunks.push(node.nodeValue ?? "");
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const element = node as Element;
+      if (skipped.test(element.tagName)) return;
+      const display = getComputedStyle(element).display;
+      const block = !display.startsWith("inline") && display !== "contents";
+      if (block) chunks.push(" . ");
+      for (const attribute of ["alt", "aria-label", "title", "placeholder"]) {
+        const value = element.getAttribute(attribute);
+        if (value) chunks.push(" . ", value, " . ");
+      }
+      element.childNodes.forEach(walk);
+      if (block) chunks.push(" . ");
+    };
+    walk(document.body);
+    return chunks.join(" ");
+  });
+}
 
 const VIEWPORT_CONTRACT = [
   "services-hero-problem",
@@ -126,5 +179,47 @@ test.describe("services commercial journey", () => {
     const xml = await sitemap.text();
     expect(xml).toContain("https://nr1-ia.lovable.app/services");
     expect(xml).not.toContain("/pricing");
+  });
+
+  test("public DOM and metadata contain no prohibited claims", async ({ page }) => {
+    for (const route of PUBLIC_ROUTES) {
+      await page.goto(route);
+      const surface = await collectPublicSurface(page);
+      expect(surface.length, `${route}: superfície vazia`).toBeGreaterThan(200);
+      expect(surface, `${route}: título ausente da varredura`).toContain(await page.title());
+      const violations = findClaimViolations(surface);
+      expect(violations, `${route}: ${violations.join("; ")}`).toEqual([]);
+    }
+  });
+
+  test("the claims sweep sees injected text, inline markup and metadata", async ({ page }) => {
+    await page.goto("/services");
+    await page.evaluate(() => {
+      const paragraph = document.createElement("p");
+      paragraph.innerHTML = "Nossa plataforma <strong>garante</strong> conformidade total.";
+      document.body.appendChild(paragraph);
+      const meta = document.createElement("meta");
+      meta.setAttribute("name", "description");
+      meta.setAttribute("content", "Fique pronto para auditoria sem esforço");
+      document.head.appendChild(meta);
+    });
+    const violations = findClaimViolations(await collectPublicSurface(page));
+    expect(violations.some((entry) => entry.startsWith("promessa de conformidade"))).toBe(true);
+    expect(violations.some((entry) => entry.startsWith("promessa de auditoria"))).toBe(true);
+  });
+
+  test("anonymous public pages never reach the authenticated assistant", async ({ page }) => {
+    const reached: string[] = [];
+    page.on("request", (request) => {
+      if (/\/_serverFn|estrategia/i.test(new URL(request.url()).pathname)) {
+        reached.push(request.url());
+      }
+    });
+    for (const route of PUBLIC_ROUTES) {
+      await page.goto(route);
+      await expect(page.getByLabel(/Abrir Sra\. EstratégIA/)).toHaveCount(0);
+      await expect(page.getByLabel(/Pergunta à Sra\. EstratégIA/)).toHaveCount(0);
+    }
+    expect(reached, `requisições do assistente: ${reached.join(", ")}`).toEqual([]);
   });
 });
