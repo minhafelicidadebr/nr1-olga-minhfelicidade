@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Release gate: claims, source-of-truth, availability, chat retirement,
 // deterministic E2E and the existing project checks.
-import { execSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { createRunner, envFileNotTracked } from "./release-check-lib.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const results = [];
@@ -24,21 +24,9 @@ function check(name, fn) {
   }
 }
 
-// The repository-wide lint prints thousands of findings; the default execSync
-// maxBuffer (1 MiB) turns that output into ENOBUFS and hides the real reason a
-// check failed. A larger buffer only changes how much output is captured: the
-// pass/fail decision still comes from the child's exit status.
-const MAX_BUFFER = 256 * 1024 * 1024;
-
-function run(command, timeout = 1_800_000) {
-  return execSync(command, {
-    cwd: root,
-    encoding: "utf8",
-    timeout,
-    stdio: "pipe",
-    maxBuffer: MAX_BUFFER,
-  });
-}
+// Output buffer and timeouts live in release-check-lib.mjs (pinned by
+// release-check.test.mjs). The pass/fail decision still comes from each child's exit status.
+const run = createRunner(root);
 
 check("commercial checks", () => {
   run("npm run check:commercial");
@@ -48,8 +36,9 @@ check("typecheck (tsc --noEmit)", () => {
   run("npm run typecheck");
   return true;
 });
-check("lint", () => {
-  run("npm run lint");
+check("lint (0 errors)", () => {
+  // ESLint exits 0 with warnings and 1 with errors (same command as origin/main).
+  run("npx eslint . --max-warnings 9999");
   return true;
 });
 check("unit tests", () => {
@@ -81,7 +70,7 @@ check("npm audit (0 vulnerabilities)", () => {
     return String(message).includes("0 vulnerabilities") || String(message).includes("found 0");
   }
 });
-check("no .env in git index", () => run("git ls-files .env").trim() === "");
+check("no .env in git index", () => envFileNotTracked(run));
 check("feature flags fail-closed", () =>
   readFileSync(resolve(root, "src/lib/flags.ts"), "utf8").includes('return raw === "true"'),
 );

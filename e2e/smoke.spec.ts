@@ -30,12 +30,7 @@ test.describe("Smoke tests — landing page", () => {
 
   test("página de login carrega", async ({ page }) => {
     await page.goto("/login");
-    await expect(
-      page
-        .getByRole("heading", { name: /Acessar plataforma|Entrar/i })
-        .or(page.getByText(/login/i))
-        .first(),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: /acessar plataforma/i })).toBeVisible();
   });
 });
 
