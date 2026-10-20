@@ -481,7 +481,7 @@ function ServicesPage() {
             <p className="mt-3 max-w-3xl text-xs leading-5 text-muted-foreground">
               Para a referência normativa, consulte a{" "}
               <a
-                href="https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-paritaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/nr-1"
+                href="https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/nr-1"
                 className="text-primary underline"
                 rel="noreferrer"
               >

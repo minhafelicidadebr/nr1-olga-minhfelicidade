@@ -1,7 +1,7 @@
 # Matriz de claims comerciais e evidências
 
 **Status:** controle de publicação desta jornada; não é autorização científica, jurídica ou operacional.
-**Fonte regulatória para validação humana:** [NR-1 vigente no Ministério do Trabalho e Emprego](https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-paritaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/nr-1). Não há snapshot versionado dessa página no repositório e nenhuma obrigação, data ou orientação nova foi promovida para a copy pública nesta entrega.
+**Fonte regulatória para validação humana:** [NR-1 vigente no Ministério do Trabalho e Emprego](https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/nr-1) (o caminho do gov.br grafa “partitaria” e “normas-regulamentadora”; resolvido em 2026-10-19, e as grafias “paritaria” e “normas-regulamentadoras” respondem 404). Não há snapshot versionado dessa página no repositório e nenhuma obrigação, data ou orientação nova foi promovida para a copy pública nesta entrega.
 
 ## Regra
 
@@ -38,4 +38,4 @@ Proibido: afirmar conformidade, anonimato absoluto, auditoria/fiscalização pro
 
 ## Limitações
 
-A função remota antiga de chat não foi consultada, listada, removida ou publicada nesta entrega. O tombstone local e o teste Deno não provam o estado remoto. A ativação de coleta real, promoção científica, alteração de banco e deploy continuam fora do escopo.
+A função remota antiga de chat não foi consultada, listada, removida ou publicada nesta entrega. O tombstone local e o teste do handler (executado pelo Vitest em `npm test`) não provam o estado remoto. A ativação de coleta real, promoção científica, alteração de banco e deploy continuam fora do escopo.
