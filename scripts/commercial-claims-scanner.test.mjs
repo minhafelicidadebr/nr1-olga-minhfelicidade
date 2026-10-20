@@ -160,6 +160,8 @@ for (const required of [
   "src/lib/services-catalog.ts",
   "src/routes/privacy.tsx",
   "src/routes/terms.tsx",
+  "src/components/signup/SignupShell.tsx",
+  "src/routes/signup.manager.tsx",
 ]) {
   assert(PUBLIC_FILES.includes(required), `escopo do scanner sem ${required}`);
 }

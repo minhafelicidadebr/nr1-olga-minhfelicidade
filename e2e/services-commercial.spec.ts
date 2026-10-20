@@ -15,6 +15,7 @@ const PUBLIC_ROUTES = [
   "/login",
   "/signup",
   "/signup/collaborator",
+  "/signup/manager",
   "/signup/sst",
 ];
 

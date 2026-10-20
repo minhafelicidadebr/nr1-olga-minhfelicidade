@@ -29,7 +29,7 @@ const ORPHAN_SPECIFIER = /["'][^"'\n]*[/.](?:HomeDecisionJourney|ServicePlans)["
 
 // Official NR-1 page (Ministério do Trabalho e Emprego). The gov.br path really is
 // spelled "partitaria" and "normas-regulamentadora"; the variants "paritaria" and
-// "normas-regulamentadoras" answered HTTP 404 when checked on 2026-10-19. One URL in
+// "normas-regulamentadoras" answered HTTP 404 when checked on 2026-10-19 and 2026-10-20. One URL in
 // the page and in the claims matrix; the gate cannot fetch it, so it only pins them.
 export const OFFICIAL_NR1_URL =
   "https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/nr-1";

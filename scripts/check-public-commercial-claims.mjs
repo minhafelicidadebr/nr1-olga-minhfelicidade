@@ -8,6 +8,14 @@ import { pathToFileURL } from "node:url";
 import { findClaimViolations, verifyFixtures } from "./commercial-claims-rules.mjs";
 
 const root = resolve(import.meta.dirname, "..");
+// Commercial and signup surfaces. Deliberately NOT listed (not commercial copy, and
+// editing them is a legal/DPO or scientific decision, recorded in the report):
+//  - token-gated flows (respond.$token, accept-invite, scientific-review.$token);
+//    respond.$token carries a confidentiality sentence shown to a respondent who
+//    marked a sensitive item ("nenhum dado pessoal é compartilhado com a empresa");
+//  - instrument data (src/lib/instruments/copsoq2-*.ts), which cite their academic
+//    source and must not be altered here.
+// The rendered pages are also swept in e2e/services-commercial.spec.ts.
 export const PUBLIC_FILES = [
   "src/routes/__root.tsx",
   "src/routes/index.tsx",
@@ -18,8 +26,10 @@ export const PUBLIC_FILES = [
   "src/routes/terms.tsx",
   "src/routes/signup.index.tsx",
   "src/routes/signup.collaborator.tsx",
+  "src/routes/signup.manager.tsx",
   "src/routes/signup.sst.tsx",
   "src/routes/login.tsx",
+  "src/components/signup/SignupShell.tsx",
   "src/components/WaitlistForm.tsx",
   "src/components/landing/ConversionKit.tsx",
   "src/components/StageBanner.tsx",

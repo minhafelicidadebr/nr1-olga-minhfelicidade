@@ -106,7 +106,8 @@ export const CLAIM_FAMILIES = [
       /\blicenc\w*\s+(?:do|da|de|para|copsoq|nrcwe)\b/g,
       /\baprovacao\s+cientifica\b/g,
       /\b(?:cientificamente|metodologicamente)\s+(?:validad|aprovad|comprovad)[ao]s?\b/g,
-      /\b(?:instrumento|escala|metodologia)\s+(?:validad|aprovad|liberad)[ao]s?\b/g,
+      /\b(?:instrumentos?|escalas?|metodologias?)\s+(?:validad|aprovad|liberad)[ao]s?\b/g,
+      /\bvalidad[ao]s?\s+(?:internacionalmente|cientificamente|em\s+\d+\+?\s+paises)\b/g,
     ],
   },
   {
@@ -442,9 +443,12 @@ export const CLAIM_FIXTURES = {
       "Licença do instrumento concedida",
       "Aprovação científica concluída",
       "Metodologia cientificamente validada",
+      "Mensuração com IA e instrumentos validados internacionalmente",
+      "COPSOQ II validado em 40 países",
     ],
     negative: [
       "Não há aprovação científica.",
+      "Instrumento ainda não validado: licença e revisão pendentes.",
       "Instrumento, licença e revisão humana verificados antes de qualquer uso",
     ],
   },
