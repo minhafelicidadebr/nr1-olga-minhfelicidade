@@ -26,9 +26,12 @@ export const CLAIM_FAMILIES = [
     label: "promessa de conformidade",
     patterns: [
       /\b(?:garant|assegur|certific)\w*\s+(?:(?:a|sua|total|plena|completa|juridica|legal)\s+)*(?:conformidade|compliance)\b/g,
-      /\bgarantia\s+de\s+(?:conformidade|compliance)\b/g,
-      /\b(?:conformidade|compliance)\s+(?:(?:total|plena|completa|legal|juridica)\s+)?(?:garantid|assegurad|certificad)[ao]s?\b/g,
-      /\bem\s+conformidade\b/g,
+      /\bgarantia\s+(?:(?:total|plena|completa|integral|absoluta|juridica|legal)\s+)*de\s+(?:conformidade|compliance)\b/g,
+      // Up to three words may sit between "conformidade" and "garantida" ("Conformidade
+      // NR-1 garantida em 30 dias"); a negator among them ("conformidade não é
+      // garantida") is a limit, not a promise, so it cannot be one of those words.
+      /\b(?:conformidade|compliance)\s+(?:(?!(?:nao|nunca|jamais|sem|nem|nenhum\w*)\b)[\w-]+\s+){0,3}(?:garantid|assegurad|certificad)[ao]s?\b/g,
+      /\bem\s+(?:(?:total|plena|completa|integral|absoluta|perfeita)\s+)*conformidade\b/g,
       /\bconformidade\s+(?:total|plena|completa)\b/g,
       /\b100\s*%\s*(?:em\s+)?(?:conforme|conformidade|adequad[ao]s?)\b/g,
       /\b(?:fique|ficar|entre|entrar|esteja|estar)\s+(?:\w+\s+){0,2}conforme\b/g,
@@ -65,6 +68,8 @@ export const CLAIM_FAMILIES = [
       /\bretorno\s+sobre\s+(?:o\s+)?investimento\b/g,
       /\beconomia\s+(?:garantida|assegurada|comprovada|imediata)\b/g,
       /\b(?:reduz|reduza|reduzimos|reduzir|economiz\w+)\s+(?:em\s+|ate\s+|cerca\s+de\s+)?\d+\s*(?:%|por\s*cento)/g,
+      // Noun form: "Redução de 30% no absenteísmo", "redução média de até 30%".
+      /\breducao\s+(?:media\s+)?(?:(?:de|em)\s+)?(?:(?:ate|cerca\s+de|aproximadamente)\s+)?\d+(?:[.,]\d+)?\s*(?:%|por\s*cento)/g,
       /\b(?:aumente|aumentamos|aumenta)\s+(?:a\s+|sua\s+)?(?:produtividade|lucro|receita|engajamento)\b/g,
     ],
   },
@@ -239,6 +244,8 @@ export const CLAIM_FAMILIES = [
       /\blgpd\s+por\s+desenho\b/g,
       /\b(?:totalmente|100\s*%)\s+(?:seguro|segura|lgpd)\b/g,
       /\bseguranca\s+(?:total|garantida|absoluta|maxima|militar)\b/g,
+      // "Garantimos a segurança dos seus dados", "garantia de segurança".
+      /\b(?:garant|assegur)\w*\s+(?:(?:a|de|total|plena|completa|maxima|absoluta)\s+)*seguranca\b/g,
       /\bcriptografia\s+(?:de\s+ponta|militar)\b/g,
       /\b(?:compativel|aderente|adequad[ao])\s+(?:com\s+|a\s+)?(?:a\s+)?lgpd\b/g,
       /\blgpd\s+(?:compliant|garantida|assegurada|pronta)\b/g,
@@ -364,12 +371,19 @@ export const CLAIM_FIXTURES = {
       "Garantia de conformidade para o seu RH",
       "Sua empresa 100% em conformidade",
       "Fique em conformidade em poucos dias",
+      "Garantia total de conformidade com a NR-1",
+      "Sua empresa em total conformidade com a NR-1",
+      "Conformidade NR-1 garantida em 30 dias",
     ],
     negative: [
       "Não garante conformidade.",
+      "Não garantimos conformidade.",
       "Nenhum conteúdo garante conformidade, resultado financeiro ou aceitação por autoridade.",
       "Sem garantia de conformidade.",
       "A jornada não garante conformidade nem substitui avaliação profissional.",
+      "Não há garantia total de conformidade com a NR-1.",
+      "A conformidade NR-1 não é garantida por esta jornada.",
+      "Nenhuma empresa fica em total conformidade apenas por usar a jornada.",
     ],
   },
   auditoria: {
@@ -405,8 +419,14 @@ export const CLAIM_FIXTURES = {
       "Retorno financeiro garantido",
       "Economia garantida no primeiro ano",
       "Reduza em 40% os afastamentos",
+      "Redução de 30% no absenteísmo",
     ],
-    negative: ["Sem promessa de ROI.", "Não há promessa de retorno sobre investimento."],
+    negative: [
+      "Sem promessa de ROI.",
+      "Não há promessa de retorno sobre investimento.",
+      "Sem promessa de redução de absenteísmo.",
+      "Sem promessa de redução de 30% no absenteísmo.",
+    ],
   },
   resultado: {
     positive: [
@@ -548,8 +568,13 @@ export const CLAIM_FIXTURES = {
       "Segurança total dos dados",
       "Criptografia militar",
       "Totalmente seguro",
+      "Garantimos a segurança dos seus dados",
     ],
-    negative: ["Não há segurança garantida.", "Sem criptografia de ponta a ponta prometida."],
+    negative: [
+      "Não há segurança garantida.",
+      "Sem criptografia de ponta a ponta prometida.",
+      "Não garantimos a segurança dos seus dados.",
+    ],
   },
 };
 

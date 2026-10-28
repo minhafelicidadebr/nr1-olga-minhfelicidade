@@ -166,6 +166,38 @@ for (const required of [
   assert(PUBLIC_FILES.includes(required), `escopo do scanner sem ${required}`);
 }
 
+// 10. Modifier variants of a family are the same claim: a modifier between the
+//     guarantee word and "de conformidade" or between "em" and "conformidade", a few
+//     words between "conformidade" and "garantida", the guarantee verb in front of
+//     "segurança" and the noun form "redução de N%".
+const MODIFIER_VARIANTS = [
+  ["Garantia total de conformidade com a NR-1", "conformidade"],
+  ["Sua empresa em total conformidade com a NR-1", "conformidade"],
+  ["Conformidade NR-1 garantida em 30 dias", "conformidade"],
+  ["Garantimos a segurança dos seus dados", "seguranca"],
+  ["Redução de 30% no absenteísmo", "retorno"],
+];
+for (const [sample, id] of MODIFIER_VARIANTS) {
+  for (const spelling of [sample, stripAccents(sample)]) {
+    assert(reports(spelling, id), `variante com modificador liberada (${id}): ${spelling}`);
+  }
+}
+// ...while the matching limits stay publishable: a negator governs the claim, or sits
+// between "conformidade" and "garantida".
+for (const limit of [
+  "Não garantimos conformidade.",
+  "Não há garantia total de conformidade com a NR-1.",
+  "Nenhuma empresa fica em total conformidade apenas por usar a jornada.",
+  "A conformidade NR-1 não é garantida em nenhum prazo.",
+  "Não garantimos a segurança dos seus dados.",
+  "Sem promessa de redução de absenteísmo.",
+  "Sem promessa de redução de 30% no absenteísmo.",
+]) {
+  for (const spelling of [limit, stripAccents(limit)]) {
+    assert.deepEqual(findClaimViolations(spelling), [], `limite bloqueado: ${spelling}`);
+  }
+}
+
 console.log(
   `commercial claims scanner fixtures: PASS (${CLAIM_FAMILIES.length} famílias, ${REAL_COPY_PAIRS.length} pares de texto real)`,
 );
