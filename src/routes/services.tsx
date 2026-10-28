@@ -120,6 +120,15 @@ function ServicesPage() {
             >
               Início
             </Link>
+            {/* Hidden below sm like "Início": at 390 px it would wrap the CTA to three lines
+                and leave the first-fold contract 3 px of margin instead of 19. The footer
+                link below is the way in on a phone. */}
+            <Link
+              to="/login"
+              className="hidden text-sm text-muted-foreground hover:text-foreground sm:inline"
+            >
+              Entrar
+            </Link>
             <a
               href="#contato"
               className="inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -632,6 +641,9 @@ function ServicesPage() {
             </Link>
             <Link to="/privacy" className="hover:text-foreground">
               Privacidade
+            </Link>
+            <Link to="/login" className="hover:text-foreground">
+              Entrar
             </Link>
           </nav>
         </div>

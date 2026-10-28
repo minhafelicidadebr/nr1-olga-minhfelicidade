@@ -53,6 +53,9 @@ function LandingPage() {
             <Link to="/services" className="text-muted-foreground hover:text-foreground">
               Serviços
             </Link>
+            <Link to="/login" className="text-muted-foreground hover:text-foreground">
+              Entrar
+            </Link>
             <Link
               to="/services"
               hash="contato"
@@ -217,9 +220,11 @@ function LandingPage() {
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <span>Instituto Felicidade Para Todos</span>
           <nav className="flex flex-wrap gap-4" aria-label="Links institucionais">
+            <Link to="/como-funciona">Como funciona</Link>
             <Link to="/services">Jornada de serviços</Link>
             <Link to="/privacy">Privacidade</Link>
             <Link to="/terms">Termos</Link>
+            <Link to="/login">Entrar</Link>
           </nav>
         </div>
       </footer>
