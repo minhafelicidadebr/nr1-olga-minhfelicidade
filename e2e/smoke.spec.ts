@@ -12,6 +12,24 @@ test.describe("Smoke tests — landing page", () => {
     await expect(page.getByRole("heading", { name: /decisões de prontidão/i })).toBeVisible();
   });
 
+  test("mantém as fontes da marca e a tipografia declarada", async ({ page }) => {
+    await page.goto("/");
+    // Links of the root route, as on origin/main. The network guard answers both font
+    // hosts with an empty stub, so the stack below comes from the declared tokens.
+    for (const origin of ["https://fonts.googleapis.com", "https://fonts.gstatic.com"]) {
+      await expect(page.locator(`link[rel="preconnect"][href="${origin}"]`)).toHaveCount(1);
+    }
+    await expect(
+      page.locator('link[rel="stylesheet"][href^="https://fonts.googleapis.com/css2"]'),
+    ).toHaveAttribute("href", /family=Fraunces[^"]*&family=Inter/);
+    const stacks = await page.evaluate(() => ({
+      heading: getComputedStyle(document.querySelector("h1")!).fontFamily,
+      body: getComputedStyle(document.body).fontFamily,
+    }));
+    expect(stacks.heading).toMatch(/^"?Fraunces/);
+    expect(stacks.body).toMatch(/^"?Inter/);
+  });
+
   test("links institucionais funcionam", async ({ page }) => {
     await page.goto("/terms");
     await expect(page.getByRole("heading", { name: /termos de uso/i })).toBeVisible();
