@@ -6,8 +6,13 @@ import { MAX_BUFFER, createRunner, envFileNotTracked } from "./release-check-lib
 
 const root = resolve(import.meta.dirname, "..");
 const MIB = 1024 * 1024;
+// The child exits from the write callback, that is, only after the whole chunk has been
+// handed to the pipe. A stdout pipe is synchronous on Windows but asynchronous on POSIX
+// (https://nodejs.org/api/process.html#a-note-on-process-io), so a bare
+// `write(...); process.exit(n)` kept only 64-584 KiB of the 5 MiB on Linux and made the
+// test depend on the operating system instead of on the runner.
 const emit = (megabytes, exitCode = 0) =>
-  `node -e "process.stdout.write('x'.repeat(${megabytes} * 1048576)); process.exit(${exitCode})"`;
+  `node -e "process.stdout.write('x'.repeat(${megabytes} * 1048576), () => process.exit(${exitCode}))"`;
 
 // 1. Large child output no longer fails with ENOBUFS (the repository-wide lint prints
 //    thousands of lines). Control: the default 1 MiB buffer does fail on the same output.
