@@ -141,10 +141,14 @@ function ServicesPage() {
 
       <main>
         <section className="border-b border-border bg-primary text-primary-foreground">
+          {/* Below sm the hero is spaced tighter (block-level eyebrow, 24 px and 20 px leading) so
+              every #services-hero-* box ends at least 24 px above the 844 px fold of the
+              first-viewport contract. From sm up each of these classes restores the previous
+              value, so the tablet and desktop layouts are unchanged. */}
           <div className="mx-auto max-w-7xl px-5 pt-1 pb-0 sm:px-8 sm:py-8 lg:py-10">
             <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.72fr)] lg:items-start lg:gap-12">
               <div>
-                <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary-foreground/80">
+                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary-foreground/80 sm:inline-flex">
                   <ShieldCheck className="size-4 text-gold" aria-hidden="true" />
                   Oferta assistida e progressiva
                 </p>
@@ -153,12 +157,12 @@ function ServicesPage() {
                 </h1>
                 <p
                   id="services-hero-problem"
-                  className="mt-3 max-w-2xl text-base leading-7 text-primary-foreground/85 sm:text-lg"
+                  className="mt-3 max-w-2xl text-base leading-6 text-primary-foreground/85 sm:text-lg sm:leading-7"
                 >
                   Quando a organização ainda não sabe se está pronta para avançar, a jornada
                   transforma incerteza em uma sequência de decisões, responsáveis e evidências.
                 </p>
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-primary-foreground/70">
+                <p className="mt-2 max-w-2xl text-sm leading-5 text-primary-foreground/70 sm:leading-6">
                   Sem checkout, cobrança ou promessa de contratação automática: o primeiro passo
                   comercial é uma conversa institucional.
                 </p>
