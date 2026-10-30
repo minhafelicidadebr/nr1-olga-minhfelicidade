@@ -9,8 +9,8 @@ const MIB = 1024 * 1024;
 // The child exits from the write callback, that is, only after the whole chunk has been
 // handed to the pipe. A stdout pipe is synchronous on Windows but asynchronous on POSIX
 // (https://nodejs.org/api/process.html#a-note-on-process-io), so a bare
-// `write(...); process.exit(n)` kept only 64-584 KiB of the 5 MiB on Linux and made the
-// test depend on the operating system instead of on the runner.
+// `write(...); process.exit(n)` kept only 64-571 KiB of the 5 MiB on Linux (143 KiB on the CI
+// runner) and made the test depend on the operating system instead of on the runner.
 const emit = (megabytes, exitCode = 0) =>
   `node -e "process.stdout.write('x'.repeat(${megabytes} * 1048576), () => process.exit(${exitCode}))"`;
 

@@ -141,10 +141,10 @@ function ServicesPage() {
 
       <main>
         <section className="border-b border-border bg-primary text-primary-foreground">
-          {/* Below sm the hero is spaced tighter (block-level eyebrow, 24 px and 20 px leading) so
-              every #services-hero-* box ends at least 24 px above the 844 px fold of the
-              first-viewport contract. From sm up each of these classes restores the previous
-              value, so the tablet and desktop layouts are unchanged. */}
+          {/* Below sm the hero is spaced tighter (block-level eyebrow, 24 px and 20 px leading):
+              with an Arial-metric font the last #services-hero-* box ends 41 px above the 844 px
+              fold of the first-viewport contract. From sm up each of these classes restores the
+              previous value, so the tablet and desktop layouts are unchanged. */}
           <div className="mx-auto max-w-7xl px-5 pt-1 pb-0 sm:px-8 sm:py-8 lg:py-10">
             <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,0.72fr)] lg:items-start lg:gap-12">
               <div>

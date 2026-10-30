@@ -67,16 +67,17 @@ const VIEWPORT_CONTRACT = [
 ];
 
 // The loopback E2E answers the web-font hosts with an empty stub (e2e/fixtures.ts), so the page
-// is drawn with the operating system's fonts: Segoe UI and Georgia on Windows, DejaVu on Linux.
-// They wrap the text differently (at 390 px the same /services page ends 82 px lower on Linux),
-// so the first-viewport geometry is measured with a metric-compatible stack instead. Liberation
-// Sans, installed by `playwright install --with-deps`, has Arial's advance widths and vertical
-// metrics, which makes the boxes identical on Windows and Linux. The declared brand fonts remain
-// covered by the typography test in smoke.spec.ts, which does not use this override.
+// is drawn with the operating system's fallback fonts: Segoe UI and Georgia on Windows, DejaVu
+// Sans and Liberation Serif on Linux. They wrap the text differently (at 390 px the same
+// /services page ends 82 px lower on Linux), so the first-viewport geometry is measured with a
+// metric-compatible stack instead. Liberation Sans, installed by `playwright install
+// --with-deps`, has Arial's advance widths and vertical metrics, which makes the boxes identical
+// on Windows and Linux. The declared brand fonts remain covered by the typography test in
+// smoke.spec.ts, which does not use this override.
 const METRIC_COMPATIBLE_FONTS =
   '* { font-family: Arial, "Liberation Sans", Helvetica, sans-serif !important; }';
 
-async function measureWithMetricCompatibleFonts(page: Page): Promise<void> {
+async function forceMetricCompatibleFonts(page: Page): Promise<void> {
   await page.addStyleTag({ content: METRIC_COMPATIBLE_FONTS });
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -108,7 +109,7 @@ test.describe("services commercial journey", () => {
 
   test("first viewport communicates the required decision facts", async ({ page }) => {
     await page.goto("/services");
-    await measureWithMetricCompatibleFonts(page);
+    await forceMetricCompatibleFonts(page);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     expect(
       await page.evaluate(
