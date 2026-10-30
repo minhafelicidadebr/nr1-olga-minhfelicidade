@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures";
+import { test, expect, waitForHydration } from "./fixtures";
 
 test("supports keyboard focus and native disclosures on services", async ({ page }) => {
   await page.goto("/services");
@@ -16,6 +16,7 @@ test("instrument DOM distinguishes nominal labels from the synthetic rendered sa
   page,
 }) => {
   await page.goto("/signup/sst");
+  await waitForHydration(page);
   await page.getByLabel("Nome completo").fill("Pessoa Sintética");
   await page.getByLabel("E-mail corporativo").fill("synthetic@example.test");
   await page.getByLabel("Senha").fill("synthetic-password");

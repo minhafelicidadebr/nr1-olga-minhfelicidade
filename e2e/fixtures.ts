@@ -1,4 +1,4 @@
-import { test as base, expect, type APIRequestContext } from "@playwright/test";
+import { test as base, expect, type APIRequestContext, type Page } from "@playwright/test";
 import {
   assertCommercialE2EEnvironment,
   assertSafeRuntimeRequest,
@@ -81,5 +81,17 @@ export const test = base.extend<{ networkGuard: void; request: APIRequestContext
     { auto: true },
   ],
 });
+
+// The pages are server-rendered. Until React takes a form over, typing fills the DOM but not the
+// component state: the next submit validates empty fields and the following render resets the
+// controlled inputs, so the flow stalls on its first step (intermittent, more often under load).
+// React tags every host node it has hydrated with a `__reactProps$…` property, which is the
+// earliest signal that its handlers are live. Call this after `goto` and before filling a form.
+export async function waitForHydration(page: Page, selector = "form"): Promise<void> {
+  await page.waitForFunction((target) => {
+    const element = document.querySelector(target);
+    return element !== null && Object.keys(element).some((key) => key.startsWith("__reactProps$"));
+  }, selector);
+}
 
 export { expect };

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { findClaimViolations } from "../scripts/commercial-claims-rules.mjs";
-import { test, expect } from "./fixtures";
+import { test, expect, waitForHydration } from "./fixtures";
 
 // Public surfaces swept for prohibited claims: rendered text (including collapsed
 // disclosures), attributes read by assistive technology, and head metadata. The same
@@ -167,6 +167,7 @@ test.describe("services commercial journey", () => {
 
   test("submits only a synthetic lead to the loopback backend", async ({ page }) => {
     await page.goto("/services#contato");
+    await waitForHydration(page, "#contato form");
     await page.getByLabel("E-mail de trabalho *").fill("synthetic-buyer@example.test");
     await page.getByLabel("Organização").fill("Organização sintética");
     await page.getByLabel("Nº de colaboradores").fill("200");
