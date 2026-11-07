@@ -684,7 +684,9 @@ function ExecutiveMetricCard({
 }) {
   const safeProgress = progress === undefined ? undefined : Math.min(100, Math.max(0, progress));
   return (
-    <article className="group relative min-w-0 rounded-lg border border-border bg-card p-5 shadow-soft transition-shadow hover:shadow-elegant">
+    <article className="group relative min-w-0 overflow-hidden rounded-lg border border-border bg-card p-5 shadow-soft transition duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-elegant motion-reduce:transform-none">
+      <span aria-hidden className={`pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${critical ? "from-destructive via-destructive/60" : "from-primary via-gold"} to-transparent opacity-60 transition-opacity group-hover:opacity-100`} />
+      <span aria-hidden className={`pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full blur-2xl transition-opacity duration-500 opacity-0 group-hover:opacity-100 ${critical ? "bg-destructive/10" : "bg-primary/10"}`} />
       <Link to={to} className="block focus-ring">
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -1037,26 +1039,7 @@ function BenchmarkCard({ axes }: { axes: MaturityAxis[] }) {
                     </span>
                   </span>
                 </div>
-                <div className="relative h-2 rounded-full bg-surface-2">
-                  {/* p25-p75 band */}
-                  <div
-                    className="absolute top-0 h-full rounded-full bg-primary/20"
-                    style={{ left: `${p25}%`, width: `${Math.max(2, p75 - p25)}%` }}
-                    aria-hidden
-                  />
-                  {/* mean marker */}
-                  <div
-                    className="absolute top-[-2px] h-3 w-0.5 bg-muted-foreground"
-                    style={{ left: `${mean}%` }}
-                    aria-hidden
-                  />
-                  {/* your score */}
-                  <div
-                    className="absolute top-[-3px] h-4 w-1 rounded-sm bg-primary shadow"
-                    style={{ left: `${a.score}%` }}
-                    aria-hidden
-                  />
-                </div>
+                <QuartileTrack score={a.score} mean={mean} p25={p25} p75={p75} />
               </li>
             );
           })}
