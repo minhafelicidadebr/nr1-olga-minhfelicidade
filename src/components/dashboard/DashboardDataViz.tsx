@@ -26,6 +26,35 @@ export function AnimatedBar({ value, className = "bg-primary" }: { value: number
   );
 }
 
+/** Sector quartile track: P25–P75 band, mean tick and animated gold needle for "you". */
+export function QuartileTrack({ score, mean, p25, p75 }: { score: number; mean: number; p25: number; p75: number }) {
+  const reduce = useReducedMotion();
+  const clamp = (n: number) => Math.min(100, Math.max(0, n));
+  return (
+    <div className="relative h-3 rounded-full bg-secondary" aria-hidden>
+      <motion.div
+        className="absolute inset-y-0 origin-left rounded-full bg-gradient-to-r from-primary/15 to-primary/30"
+        style={{ left: `${clamp(p25)}%`, width: `${Math.max(2, p75 - p25)}%` }}
+        initial={{ scaleX: reduce ? 1 : 0 }}
+        whileInView={{ scaleX: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: reduce ? 0 : 0.8, ease: EASE }}
+      />
+      <div className="absolute -top-0.5 h-4 w-px bg-muted-foreground/70" style={{ left: `${clamp(mean)}%` }} />
+      <motion.div
+        className="absolute -top-1 h-5 w-5 -translate-x-1/2"
+        initial={{ left: reduce ? `${clamp(score)}%` : "0%", opacity: reduce ? 1 : 0 }}
+        whileInView={{ left: `${clamp(score)}%`, opacity: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: reduce ? 0 : 1.2, ease: EASE, delay: reduce ? 0 : 0.2 }}
+      >
+        <span className="absolute inset-0 rounded-full bg-gold/25" />
+        <span className="absolute inset-[5px] rounded-full border-2 border-card bg-gold shadow-soft" />
+      </motion.div>
+    </div>
+  );
+}
+
 /** Radial gauge + per-axis animated bars for the six NR-1 maturity axes. */
 export function MaturityPulse({ axes }: { axes: MaturityAxis[] }) {
   const reduce = useReducedMotion();
