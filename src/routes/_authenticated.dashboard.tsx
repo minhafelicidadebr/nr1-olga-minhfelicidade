@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { DashboardHelp, DashboardLearningPath, type GuideTopic } from "@/components/dashboard/DashboardGuide";
 import { Button } from "@/components/ui/button";
-import { MaturityPulse, AnimatedBar } from "@/components/dashboard/DashboardDataViz";
+import { MaturityPulse, AnimatedBar, QuartileTrack } from "@/components/dashboard/DashboardDataViz";
 import { DashboardQuickBar } from "@/components/DashboardQuickBar";
 import { supabase } from "@/integrations/supabase/client";
 import { SectionHeader, KpiCard, EmptyState, LoadingShimmer } from "@/components/ui/state";
