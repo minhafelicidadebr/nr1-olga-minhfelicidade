@@ -155,8 +155,8 @@ export function InteractiveMaturityRadar({ score, level, axes }: { score: number
 
   return (
     <div className="grid gap-6 lg:grid-cols-[auto_1fr] lg:items-start">
-      <div className="mx-auto w-full max-w-[300px]">
-        <svg viewBox={`0 0 ${size} ${size}`} className="w-full" role="img" aria-label={`Radar de maturidade: ${score} de 100`}>
+      <div className="mx-auto w-full max-w-[340px]">
+        <svg viewBox={`-36 0 ${size + 72} ${size}`} className="w-full" role="img" aria-label={`Radar de maturidade: ${score} de 100`}>
           <defs>
             <radialGradient id="mr-fill" cx="50%" cy="50%" r="60%">
               <stop offset="0%" stopColor="var(--gold)" stopOpacity="0.35" />
@@ -208,9 +208,9 @@ export function InteractiveMaturityRadar({ score, level, axes }: { score: number
               </g>
             );
           })}
-          <circle cx={c} cy={c} r={26} fill="var(--card)" stroke="var(--gold)" strokeOpacity={0.5} />
-          <text x={c} y={c + 2} textAnchor="middle" fontSize="20" fontWeight={700} className="fill-foreground font-display">{score}</text>
-          <text x={c} y={c + 14} textAnchor="middle" fontSize="8" className="fill-muted-foreground">/100</text>
+          <circle cx={c} cy={c} r={19} fill="var(--card)" stroke="var(--gold)" strokeOpacity={0.5} />
+          <text x={c} y={c + 2} textAnchor="middle" fontSize="16" fontWeight={700} className="fill-foreground font-display">{score}</text>
+          <text x={c} y={c + 12} textAnchor="middle" fontSize="7" className="fill-muted-foreground">/100</text>
         </svg>
         <div className="mt-2 flex flex-wrap justify-center gap-3 text-[10px] text-muted-foreground">
           <span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-destructive" />Prioridade &lt;40</span>
