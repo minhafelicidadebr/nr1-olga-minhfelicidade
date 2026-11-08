@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from "motion/react";
+import { useState } from "react";
 import type { MaturityAxis } from "@/lib/maturity";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -126,5 +127,151 @@ export function MaturityPulse({ axes }: { axes: MaturityAxis[] }) {
         </div>
       </div>
     </section>
+  );
+}
+
+const LEVELS = [
+  { n: 1, label: "Inicial", min: 0 },
+  { n: 2, label: "Estruturado", min: 30 },
+  { n: 3, label: "Gerenciado", min: 50 },
+  { n: 4, label: "Integrado", min: 68 },
+  { n: 5, label: "Excelência", min: 85 },
+];
+
+/** Pedagogical interactive radar: zones, synced hover between list and vertices, level ladder. */
+export function InteractiveMaturityRadar({ score, level, axes }: { score: number; level: number; axes: MaturityAxis[] }) {
+  const reduce = useReducedMotion();
+  const [active, setActive] = useState<string | null>(null);
+  const size = 260, c = size / 2, r = size / 2 - 34;
+  const pt = (i: number, f: number) => {
+    const a = (Math.PI * 2 * i) / axes.length - Math.PI / 2;
+    return [c + Math.cos(a) * r * f, c + Math.sin(a) * r * f] as const;
+  };
+  const ring = (f: number) => axes.map((_, i) => pt(i, f).join(",")).join(" ");
+  const data = axes.map((a, i) => pt(i, a.score / 100).join(",")).join(" ");
+  const weakest = [...axes].sort((a, b) => a.score - b.score)[0];
+  const focus = axes.find((a) => a.key === active) ?? weakest;
+  const t = (s: number) => (s >= 70 ? "var(--primary)" : s >= 40 ? "var(--gold)" : "var(--destructive)");
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[auto_1fr] lg:items-start">
+      <div className="mx-auto w-full max-w-[300px]">
+        <svg viewBox={`0 0 ${size} ${size}`} className="w-full" role="img" aria-label={`Radar de maturidade: ${score} de 100`}>
+          <defs>
+            <radialGradient id="mr-fill" cx="50%" cy="50%" r="60%">
+              <stop offset="0%" stopColor="var(--gold)" stopOpacity="0.35" />
+              <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.22" />
+            </radialGradient>
+          </defs>
+          {/* zones: prioridade / evolução / consolidado */}
+          <polygon points={ring(1)} fill="color-mix(in oklab, var(--primary) 7%, transparent)" />
+          <polygon points={ring(0.7)} fill="color-mix(in oklab, var(--gold) 9%, transparent)" />
+          <polygon points={ring(0.4)} fill="color-mix(in oklab, var(--destructive) 8%, transparent)" />
+          {[0.4, 0.7, 1].map((f) => (
+            <polygon key={f} points={ring(f)} fill="none" stroke="var(--border)" strokeDasharray={f === 1 ? undefined : "3 3"} />
+          ))}
+          {axes.map((a, i) => {
+            const [x, y] = pt(i, 1);
+            const [lx, ly] = pt(i, 1.2);
+            const on = focus?.key === a.key;
+            return (
+              <g key={a.key}>
+                <line x1={c} y1={c} x2={x} y2={y} stroke={on ? t(a.score) : "var(--border)"} strokeWidth={on ? 1.5 : 0.75} />
+                <text x={lx} y={ly} textAnchor="middle" dominantBaseline="middle" fontSize="9.5" fontWeight={on ? 700 : 500} className={on ? "fill-foreground" : "fill-muted-foreground"}>
+                  {a.label.length > 14 ? a.label.slice(0, 13) + "…" : a.label}
+                </text>
+              </g>
+            );
+          })}
+          <motion.polygon
+            points={data}
+            fill="url(#mr-fill)"
+            stroke="var(--primary)"
+            strokeWidth={2}
+            strokeLinejoin="round"
+            style={{ transformOrigin: "50% 50%" }}
+            initial={{ scale: reduce ? 1 : 0.2, opacity: reduce ? 1 : 0 }}
+            whileInView={{ scale: 1, opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: reduce ? 0 : 1.2, ease: EASE }}
+          />
+          {axes.map((a, i) => {
+            const [x, y] = pt(i, a.score / 100);
+            const on = focus?.key === a.key;
+            return (
+              <g key={a.key} onMouseEnter={() => setActive(a.key)} onMouseLeave={() => setActive(null)} className="cursor-pointer">
+                {on && !reduce && (
+                  <motion.circle cx={x} cy={y} r={6} fill={t(a.score)} initial={{ opacity: 0.5, scale: 1 }} animate={{ opacity: 0, scale: 2.4 }} transition={{ duration: 1.6, repeat: Infinity }} style={{ transformOrigin: `${x}px ${y}px` }} />
+                )}
+                <circle cx={x} cy={y} r={on ? 5.5 : 3.5} fill={t(a.score)} stroke="var(--card)" strokeWidth={2} />
+                <circle cx={x} cy={y} r={12} fill="transparent" />
+              </g>
+            );
+          })}
+          <circle cx={c} cy={c} r={26} fill="var(--card)" stroke="var(--gold)" strokeOpacity={0.5} />
+          <text x={c} y={c + 2} textAnchor="middle" fontSize="20" fontWeight={700} className="fill-foreground font-display">{score}</text>
+          <text x={c} y={c + 14} textAnchor="middle" fontSize="8" className="fill-muted-foreground">/100</text>
+        </svg>
+        <div className="mt-2 flex flex-wrap justify-center gap-3 text-[10px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-destructive" />Prioridade &lt;40</span>
+          <span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-gold" />Em evolução 40–69</span>
+          <span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-primary" />Consolidado ≥70</span>
+        </div>
+      </div>
+
+      <div className="min-w-0 space-y-4">
+        {/* level ladder */}
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Escada de maturidade</p>
+          <ol className="mt-2 grid grid-cols-5 gap-1">
+            {LEVELS.map((l) => (
+              <li key={l.n} className="min-w-0">
+                <div className={`h-1.5 rounded-full ${l.n < level ? "bg-primary" : l.n === level ? "bg-gold" : "bg-secondary"}`} />
+                <p className={`mt-1 truncate text-[10px] ${l.n === level ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{l.n}. {l.label}</p>
+              </li>
+            ))}
+          </ol>
+          {level < 5 && (
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Faltam <strong className="text-foreground">{Math.max(0, LEVELS[level].min - score)} pontos</strong> para o nível {level + 1} · {LEVELS[level].label}.
+            </p>
+          )}
+        </div>
+
+        {focus && (
+          <div className="rounded-xl border border-gold/30 bg-gold/5 p-3" aria-live="polite">
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+              {active ? "Eixo em leitura" : "Comece por aqui"}
+            </p>
+            <p className="mt-0.5 text-sm font-semibold text-foreground">{focus.label} · {focus.score}% <span className="font-normal text-muted-foreground">({tone(focus.score).label})</span></p>
+            <p className="text-xs text-muted-foreground">{focus.hint} · peso {Math.round(focus.weight * 100)}% no índice</p>
+          </div>
+        )}
+
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {axes.map((a) => {
+            const on = focus?.key === a.key;
+            return (
+              <li key={a.key}>
+                <button
+                  type="button"
+                  onMouseEnter={() => setActive(a.key)}
+                  onMouseLeave={() => setActive(null)}
+                  onFocus={() => setActive(a.key)}
+                  onBlur={() => setActive(null)}
+                  className={`w-full rounded-xl border p-3 text-left transition focus-ring ${on ? "border-primary/40 bg-surface-2 shadow-soft" : "border-transparent bg-surface-1"}`}
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-sm font-semibold text-foreground">{a.label}</span>
+                    <span className={`font-display text-sm font-semibold ${tone(a.score).text}`}>{a.score}%</span>
+                  </div>
+                  <div className="mt-1.5"><AnimatedBar value={a.score} className={tone(a.score).bar} /></div>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
   );
 }
