@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { MaturityAxis } from "@/lib/maturity";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -151,6 +151,15 @@ export function InteractiveMaturityRadar({ score, level, axes }: { score: number
   const data = axes.map((a, i) => pt(i, a.score / 100).join(",")).join(" ");
   const weakest = [...axes].sort((a, b) => a.score - b.score)[0];
   const focus = axes.find((a) => a.key === active) ?? weakest;
+  const [shown, setShown] = useState(reduce ? score : 0);
+  useEffect(() => {
+    if (reduce) { setShown(score); return; }
+    let raf = 0; const t0 = performance.now();
+    const step = (now: number) => { const k = Math.min(1, (now - t0) / 1200); setShown(Math.round(score * (1 - Math.pow(1 - k, 3)))); if (k < 1) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [score, reduce]);
+  const nextMin = level < 5 ? LEVELS[level].min / 100 : null;
   const t = (s: number) => (s >= 70 ? "var(--primary)" : s >= 40 ? "var(--gold)" : "var(--destructive)");
 
   return (
@@ -162,6 +171,10 @@ export function InteractiveMaturityRadar({ score, level, axes }: { score: number
               <stop offset="0%" stopColor="var(--gold)" stopOpacity="0.35" />
               <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.22" />
             </radialGradient>
+            <linearGradient id="mr-stroke" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="var(--primary)" />
+              <stop offset="100%" stopColor="var(--gold)" />
+            </linearGradient>
           </defs>
           {/* zones: prioridade / evolução / consolidado */}
           <polygon points={ring(1)} fill="color-mix(in oklab, var(--primary) 7%, transparent)" />
@@ -183,11 +196,26 @@ export function InteractiveMaturityRadar({ score, level, axes }: { score: number
               </g>
             );
           })}
+          {nextMin !== null && (
+            <motion.polygon
+              points={ring(nextMin)}
+              fill="none"
+              stroke="var(--gold)"
+              strokeWidth={1.25}
+              strokeDasharray="5 4"
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 0.9 }}
+              viewport={{ once: true }}
+              transition={{ delay: reduce ? 0 : 1, duration: reduce ? 0 : 0.6 }}
+            >
+              <title>Meta do próximo nível</title>
+            </motion.polygon>
+          )}
           <motion.polygon
             points={data}
             fill="url(#mr-fill)"
-            stroke="var(--primary)"
-            strokeWidth={2}
+            stroke="url(#mr-stroke)"
+            strokeWidth={2.5}
             strokeLinejoin="round"
             style={{ transformOrigin: "50% 50%" }}
             initial={{ scale: reduce ? 1 : 0.2, opacity: reduce ? 1 : 0 }}
@@ -205,17 +233,25 @@ export function InteractiveMaturityRadar({ score, level, axes }: { score: number
                 )}
                 <circle cx={x} cy={y} r={on ? 5.5 : 3.5} fill={t(a.score)} stroke="var(--card)" strokeWidth={2} />
                 <circle cx={x} cy={y} r={12} fill="transparent" />
+                {on && (
+                  <g>
+                    <rect x={x - 15} y={y - 24} width={30} height={15} rx={7.5} fill="var(--ink)" />
+                    <text x={x} y={y - 13.5} textAnchor="middle" fontSize="8.5" fontWeight={700} fill="var(--gold)">{a.score}%</text>
+                  </g>
+                )}
               </g>
             );
           })}
-          <circle cx={c} cy={c} r={19} fill="var(--card)" stroke="var(--gold)" strokeOpacity={0.5} />
-          <text x={c} y={c + 2} textAnchor="middle" fontSize="16" fontWeight={700} className="fill-foreground font-display">{score}</text>
+          <circle cx={c} cy={c} r={21} fill="var(--card)" stroke="var(--border)" strokeWidth={3} />
+          <motion.circle cx={c} cy={c} r={21} fill="none" stroke="var(--gold)" strokeWidth={3} strokeLinecap="round" pathLength={1} transform={`rotate(-90 ${c} ${c})`} initial={{ pathLength: reduce ? score / 100 : 0 }} whileInView={{ pathLength: score / 100 }} viewport={{ once: true }} transition={{ duration: reduce ? 0 : 1.2, ease: EASE }} />
+          <text x={c} y={c + 2} textAnchor="middle" fontSize="16" fontWeight={700} className="fill-foreground font-display">{shown}</text>
           <text x={c} y={c + 12} textAnchor="middle" fontSize="7" className="fill-muted-foreground">/100</text>
         </svg>
         <div className="mt-2 flex flex-wrap justify-center gap-3 text-[10px] text-muted-foreground">
           <span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-destructive" />Prioridade &lt;40</span>
           <span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-gold" />Em evolução 40–69</span>
           <span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-primary" />Consolidado ≥70</span>
+          {nextMin !== null && <span className="inline-flex items-center gap-1"><i className="h-0 w-3 border-t-2 border-dashed border-gold" />Meta do próximo nível</span>}
         </div>
       </div>
 
