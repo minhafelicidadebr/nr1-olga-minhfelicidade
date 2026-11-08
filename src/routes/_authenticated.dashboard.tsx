@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { DashboardHelp, DashboardLearningPath, type GuideTopic } from "@/components/dashboard/DashboardGuide";
 import { Button } from "@/components/ui/button";
-import { MaturityPulse, AnimatedBar, QuartileTrack } from "@/components/dashboard/DashboardDataViz";
+import { MaturityPulse, AnimatedBar, QuartileTrack, InteractiveMaturityRadar } from "@/components/dashboard/DashboardDataViz";
 import { DashboardQuickBar } from "@/components/DashboardQuickBar";
 import { supabase } from "@/integrations/supabase/client";
 import { SectionHeader, KpiCard, EmptyState, LoadingShimmer } from "@/components/ui/state";
@@ -543,11 +543,10 @@ function DashboardPage() {
                     {pct}%
                   </span>
                 </div>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-secondary">
-                  <div
-                    className={`h-full transition-all ${pct >= 80 ? "bg-success" : pct >= 50 ? "bg-primary" : "bg-warning"}`}
-                    style={{ width: `${pct}%` }}
-                  />
+                <div className="mt-2 grid grid-cols-7 gap-1" aria-hidden>
+                  {steps.map((ok, i) => (
+                    <span key={i} className={`h-2 rounded-full transition ${ok ? "bg-gradient-to-r from-primary to-gold" : i === steps.indexOf(false) ? "animate-pulse bg-gold/40" : "bg-secondary"}`} />
+                  ))}
                 </div>
               </div>
             );
@@ -651,7 +650,8 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-lg border border-border bg-card p-6 shadow-soft transition hover:shadow-elegant">
+    <section className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-soft transition hover:shadow-elegant sm:p-6">
+      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-gold to-primary" aria-hidden />
       <header className="flex items-end justify-between gap-4">
         <div>
           <h2 className="font-display text-lg font-semibold text-foreground">{title}</h2>
@@ -813,7 +813,8 @@ function MaturityRadarCard({
   const weakestAxis = [...maturity.axes].sort((a, b) => a.score - b.score)[0];
 
   return (
-    <section className="rounded-lg border border-border bg-card p-6 shadow-soft transition hover:shadow-elegant">
+    <section className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-soft transition hover:shadow-elegant sm:p-6">
+      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-gold to-primary" aria-hidden />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-widest text-primary">
@@ -823,7 +824,7 @@ function MaturityRadarCard({
             Nível {maturity.level} · {maturity.levelLabel}
           </h2>
           <p className="text-xs text-muted-foreground">
-            Referência: Guia Oficial MTE 2026 — 6 eixos ponderados sobre dados vivos.
+            Referência: Guia Oficial MTE 2026 — 6 eixos ponderados sobre dados vivos. Passe o mouse ou toque em um eixo para ler o que ele significa.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -846,121 +847,8 @@ function MaturityRadarCard({
         </div>
       </header>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[auto_1fr] lg:items-center">
-        <div className="mx-auto shrink-0">
-          <svg
-            width={size}
-            height={size}
-            viewBox={`0 0 ${size} ${size}`}
-            role="img"
-            aria-label={`Radar de maturidade ${maturity.score}%`}
-          >
-            {/* Grid rings */}
-            {[0.25, 0.5, 0.75, 1].map((f) => (
-              <polygon
-                key={f}
-                points={maturity.axes
-                  .map((_, i) => {
-                    const angle = (Math.PI * 2 * i) / maturity.axes.length - Math.PI / 2;
-                    return `${cx + Math.cos(angle) * r * f},${cy + Math.sin(angle) * r * f}`;
-                  })
-                  .join(" ")}
-                fill="none"
-                stroke="var(--border)"
-                strokeWidth={0.75}
-                opacity={f === 1 ? 0.9 : 0.35}
-              />
-            ))}
-            {/* Axes */}
-            {maturity.axes.map((_, i) => {
-              const angle = (Math.PI * 2 * i) / maturity.axes.length - Math.PI / 2;
-              return (
-                <line
-                  key={i}
-                  x1={cx}
-                  y1={cy}
-                  x2={cx + Math.cos(angle) * r}
-                  y2={cy + Math.sin(angle) * r}
-                  stroke="var(--border)"
-                  strokeWidth={0.75}
-                  opacity={0.5}
-                />
-              );
-            })}
-            {/* Data polygon */}
-            <path
-              d={path}
-              fill="color-mix(in oklab, var(--primary) 18%, transparent)"
-              stroke="var(--primary)"
-              strokeWidth={2}
-            />
-            {maturity.axes.map((a, i) => {
-              const angle = (Math.PI * 2 * i) / maturity.axes.length - Math.PI / 2;
-              const rr = (a.score / 100) * r;
-              return (
-                <circle
-                  key={a.key}
-                  cx={cx + Math.cos(angle) * rr}
-                  cy={cy + Math.sin(angle) * rr}
-                  r={3}
-                  fill="var(--primary)"
-                />
-              );
-            })}
-            {/* Center score */}
-            <text
-              x={cx}
-              y={cy - 4}
-              textAnchor="middle"
-              className="fill-foreground font-display"
-              fontSize="28"
-              fontWeight={700}
-            >
-              {maturity.score}
-            </text>
-            <text
-              x={cx}
-              y={cy + 14}
-              textAnchor="middle"
-              className="fill-muted-foreground"
-              fontSize="10"
-            >
-              /100
-            </text>
-          </svg>
-        </div>
-
-        <ul className="space-y-2">
-          {maturity.axes.map((a) => {
-            const tone =
-              a.score >= 68
-                ? "bg-success"
-                : a.score >= 50
-                  ? "bg-primary"
-                  : a.score >= 30
-                    ? "bg-warning"
-                    : "bg-destructive";
-            return (
-              <li key={a.key} className="rounded-xl bg-surface-1 p-3">
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="text-sm font-semibold text-foreground">{a.label}</p>
-                  <span className="font-display text-sm font-semibold text-foreground">
-                    {a.score}%
-                  </span>
-                </div>
-                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-secondary">
-                  <div
-                    className={`h-full ${tone} transition-all`}
-                    style={{ width: `${a.score}%` }}
-                  />
-                </div>
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  {a.hint} · peso {Math.round(a.weight * 100)}%
-                </p>
-              </li>
-            );
-          })}
-        </ul>
+      <div className="mt-6">
+        <InteractiveMaturityRadar score={maturity.score} level={maturity.level} axes={maturity.axes} />
       </div>
     </section>
   );
@@ -991,7 +879,8 @@ function BenchmarkCard({ axes }: { axes: MaturityAxis[] }) {
   const sector = data?.sector ?? "geral";
 
   return (
-    <div className="rounded-3xl border border-border bg-card p-6 shadow-elegant">
+    <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-soft sm:p-6 lg:col-span-2">
+      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-gold to-primary" aria-hidden />
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-wider text-muted-foreground">
@@ -1081,7 +970,8 @@ function AuditTrailCard() {
   const ok = total > 0 && broken === 0;
 
   return (
-    <div className="rounded-3xl border border-border bg-card p-6 shadow-elegant">
+    <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-soft sm:p-6 lg:col-span-2">
+      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-gold to-primary" aria-hidden />
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-wider text-muted-foreground">Trilha forense</p>
@@ -1095,8 +985,8 @@ function AuditTrailCard() {
           total === 0
             ? "border-border bg-surface-1 text-muted-foreground"
             : ok
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
-              : "border-rose-500/30 bg-rose-500/10 text-rose-700"
+              ? "border-success/30 bg-success/10 text-success"
+              : "border-destructive/30 bg-destructive/10 text-destructive"
         }`}
       >
         <div className="flex items-center gap-2">
@@ -1127,11 +1017,11 @@ function AuditTrailCard() {
           body="Ações críticas (fechar ciclo, publicar documento, alterar controles) serão registradas com hash encadeado."
         />
       ) : (
-        <ol className="space-y-2">
+        <ol className="grid gap-2 md:grid-cols-2">
           {(events ?? []).map((e) => (
             <li
               key={e.id}
-              className="flex items-start justify-between gap-3 rounded-xl bg-surface-1 px-3 py-2 text-xs"
+              className="flex items-start justify-between gap-3 rounded-xl border-l-2 border-gold/60 bg-surface-1 px-3 py-2 text-xs transition hover:bg-surface-2"
             >
               <div className="min-w-0">
                 <p className="truncate font-medium text-foreground">

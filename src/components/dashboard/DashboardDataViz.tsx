@@ -132,10 +132,10 @@ export function MaturityPulse({ axes }: { axes: MaturityAxis[] }) {
 
 const LEVELS = [
   { n: 1, label: "Inicial", min: 0 },
-  { n: 2, label: "Estruturado", min: 30 },
-  { n: 3, label: "Gerenciado", min: 50 },
-  { n: 4, label: "Integrado", min: 68 },
-  { n: 5, label: "Excelência", min: 85 },
+  { n: 2, label: "Emergente", min: 30 },
+  { n: 3, label: "Estruturado", min: 50 },
+  { n: 4, label: "Gerenciado", min: 68 },
+  { n: 5, label: "Otimizado", min: 85 },
 ];
 
 /** Pedagogical interactive radar: zones, synced hover between list and vertices, level ladder. */
