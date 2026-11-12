@@ -6,7 +6,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 const GATEWAY = "https://ai.gateway.lovable.dev/v1";
-const EMBED_MODEL = "text-embedding-3-small";
+const EMBED_MODEL = "openai/text-embedding-3-small";
 const CHAT_MODEL = "google/gemini-2.5-flash";
 
 const SYSTEM_PROMPT = `Você é a Sra. EstratégIA, mentora digital especialista em NR-1 psicossocial,
@@ -18,7 +18,7 @@ COPSOQ II, ISO 45003 e Guia MTE 2026. Sempre responda em português do Brasil se
 4. **Limites e ressalvas**
 5. **Fontes** (lista numerada)
 
-Use APENAS o CONTEXTO fornecido para fundamentar. Se o contexto não cobrir, diga “não consta no corpus”.
+Priorize o CONTEXTO recuperado e cite-o como [n]. Se nenhum trecho for recuperado, responda com seu conhecimento consolidado sobre NR-1 (GRO/PGR), Guia MTE, ISO 45003 e COPSOQ II, sinalizando "Fundamento geral — validar com profissional habilitado" e sem inventar números de artigos, portarias ou dados da organização.
 Trate dados psicossociais com k-anonimato ≥ 5 e LGPD. Nunca invente normas.`;
 
 async function embed(text: string, apiKey: string): Promise<number[] | null> {
