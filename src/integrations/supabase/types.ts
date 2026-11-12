@@ -70,6 +70,30 @@ export type Database = {
           },
         ]
       }
+      ai_chat_rate_limits: {
+        Row: {
+          key_hash: string
+          request_count: number
+          scope: string
+          updated_at: string
+          window_start: string
+        }
+        Insert: {
+          key_hash: string
+          request_count?: number
+          scope: string
+          updated_at?: string
+          window_start?: string
+        }
+        Update: {
+          key_hash?: string
+          request_count?: number
+          scope?: string
+          updated_at?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       audit_events: {
         Row: {
           actor_id: string | null
@@ -3021,6 +3045,18 @@ export type Database = {
           _ts: string
         }
         Returns: string
+      }
+      check_and_increment_ai_rate_limit: {
+        Args: {
+          _key: string
+          _limit: number
+          _scope: string
+          _window_seconds: number
+        }
+        Returns: {
+          allowed: boolean
+          retry_after_seconds: number
+        }[]
       }
       compute_control_divergences: {
         Args: { _org?: string }
