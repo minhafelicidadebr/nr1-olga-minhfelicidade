@@ -15,6 +15,13 @@
       "when": 1794500384174,
       "tag": "0001_ai_chat_rate_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794500501477,
+      "tag": "0002_tighten_instrument_versions_scientific_approvals_read",
+      "breakpoints": true
     }
   ]
 }
