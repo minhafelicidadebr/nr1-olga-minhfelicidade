@@ -8,7 +8,6 @@ import { flags } from "@/lib/flags";
 import { SectionHeader, EmptyState, LoadingShimmer } from "@/components/ui/state";
 import {
   describeInstrumentCard,
-  instrumentSpecLabel,
   instrumentShortLabel,
   listInstrumentOptions,
 } from "@/lib/instruments/display";
@@ -741,6 +740,11 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
                 // silently regressed to the demo fallback before this fix
                 // (MICRO-WAVE 29).
                 const card = describeInstrumentCard(opt.value);
+                const itemLabel = card.nominalOnly
+                  ? opt.nominalItemCount === null
+                    ? `Sem manifesto governado · ${card.itemsLabel} renderizados`
+                    : `${opt.nominalItemCount} itens nominais · ${card.itemsLabel} renderizados`
+                  : `${card.itemsLabel} · ${card.dimensionsLabel}${card.showDuration ? ` · ${card.durationLabel}` : ""}`;
                 return (
                   <button
                     type="button"
@@ -759,9 +763,7 @@ function NewCyclePanel({ onDone }: { onDone: () => void }) {
                         {card.title}
                       </span>
                       <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
-                        {card.nominalOnly
-                          ? instrumentSpecLabel(opt.value)
-                          : `${card.itemsLabel} · ${card.dimensionsLabel}${card.showDuration ? ` · ${card.durationLabel}` : ""}`}
+                        {itemLabel}
                       </span>
                       {card.nominalOnly && (
                         <span className="rounded-full bg-warning/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-warning">

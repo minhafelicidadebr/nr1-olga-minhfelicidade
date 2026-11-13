@@ -21,7 +21,7 @@ import {
   Trash2,
   MapPin,
 } from "lucide-react";
-import { estimateMinutes, instrumentSpecLabel, listInstrumentOptions } from "@/lib/instruments/display";
+import { listInstrumentOptions } from "@/lib/instruments/display";
 
 // Setores tradicionais comuns em empresas brasileiras — clique para adicionar.
 const SECTOR_PRESETS = [
@@ -559,7 +559,7 @@ function CompanyPage() {
                       )}
                     </div>
                     <span className="text-[11px] text-muted-foreground">
-                      {instrumentSpecLabel(opt.value)}
+                      {opt.effectiveItemCount} itens · {opt.effectiveDimensionCount} dimensões
                     </span>
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{opt.hint}</p>

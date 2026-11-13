@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, Building2, ChartNoAxesColumn, CheckCircle2, FileCheck2, HeartPulse, Layers3, ShieldCheck, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/landing/Reveal";
-import { AskEstrategiaInline } from "@/components/landing/ConversionKit";
 import { PLANS } from "@/lib/saas/plans";
 import { formatBRL, SERVICE_PLAN_STORIES } from "@/lib/saas/services-pricing";
 
@@ -36,7 +35,7 @@ export function ImpactEvidence() {
             <a href={GALLUP_SOURCE} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center gap-2 border-b border-primary/25 pb-1 text-xs font-semibold text-primary transition-colors hover:border-primary">Fonte e metodologia: Gallup Q12 · 2024 <ArrowUpRight className="size-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transform-none" /></a>
           </article>
         </div>
-        <div className="mt-7 flex flex-col justify-between gap-5 sm:flex-row sm:items-center"><p className="max-w-xl text-sm leading-6 text-muted-foreground"><strong className="text-foreground">Bem-estar é investimento em pessoas.</strong> A gestão de riscos psicossociais ajuda a organizar prioridades, responsabilidades e acompanhamento — sem prometer um retorno automático.</p><AskEstrategiaInline prompt="Como transformar esses indicadores globais em prioridades responsáveis para minha organização, sem presumir retorno financeiro?" /></div>
+        <div className="mt-7 flex flex-col justify-between gap-5 sm:flex-row sm:items-center"><p className="max-w-xl text-sm leading-6 text-muted-foreground"><strong className="text-foreground">Bem-estar é investimento em pessoas.</strong> A gestão de riscos psicossociais ajuda a organizar prioridades, responsabilidades e acompanhamento — sem prometer um retorno automático.</p><a href="/services#contato" className="inline-flex items-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:underline">Conversar com o Instituto <ArrowRight className="size-4" /></a></div>
       </div>
     </section>
   );

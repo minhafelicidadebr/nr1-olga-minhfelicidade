@@ -1,4 +1,7 @@
-# PLANO DE FECHAMENTO OPERACIONAL — PulsoLab NR-1
+# HISTÓRICO — PLANO DE FECHAMENTO OPERACIONAL — PulsoLab NR-1
+
+> Não publicar como catálogo comercial. A proposta vigente é a Jornada de Prontidão e Governança NR-1 em `/services`; ofertas, datas, valores e hipóteses deste documento não são fonte pública.
+
 
 **Data:** 23/07/2026
 **Método:** Tree of Thoughts · Evidence-First · Release Fail-Closed

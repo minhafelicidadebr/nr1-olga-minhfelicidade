@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { STORAGE } from "./e2e/global-setup";
+import { assertCommercialE2EEnvironment } from "./scripts/check-e2e-network-safety.mjs";
 
 /**
  * Playwright E2E — App Base NR-1 (P2.2 authenticated).
@@ -16,7 +17,35 @@ import { STORAGE } from "./e2e/global-setup";
  */
 const BASE_URL = process.env.E2E_BASE_URL ?? "http://127.0.0.1:4173";
 
-export default defineConfig({
+// Commercial journey E2E (`npm run test:e2e:commercial`): enabled ONLY by
+// scripts/with-local-e2e-env.mjs. Everything below the authenticated config is
+// the unchanged P2.2 setup; this flag selects the separate commercial config
+// at the bottom of the file.
+const COMMERCIAL_E2E = process.env.COMMERCIAL_E2E === "1";
+const COMMERCIAL_BASE_URL = "http://127.0.0.1:4173";
+
+function isLoopback(value: string): boolean {
+  try {
+    const { protocol, hostname } = new URL(value);
+    return protocol === "http:" && ["localhost", "127.0.0.1", "::1"].includes(hostname);
+  } catch {
+    return false;
+  }
+}
+
+// Runs while the config is loaded, i.e. BEFORE Playwright starts any webServer
+// or sends any request.
+if (COMMERCIAL_E2E) {
+  assertCommercialE2EEnvironment(process.env);
+} else {
+  const externalCiAuthorization =
+    process.env.CI === "true" && process.env.E2E_ALLOW_EXTERNAL_CI === "1";
+  if (!isLoopback(BASE_URL) && !externalCiAuthorization) {
+    throw new Error("E2E abortado: BASE_URL precisa ser loopback ou CI explicitamente autorizado.");
+  }
+}
+
+const authenticatedConfig = defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
@@ -91,3 +120,53 @@ export default defineConfig({
     },
   },
 });
+
+// Commercial journey: built bundle served by scripts/e2e-preview-server.mjs with
+// an in-memory loopback backend (no Supabase, no gateway), three viewports, no
+// retries. The request guards live in e2e/fixtures.ts.
+const commercialConfig = defineConfig({
+  testDir: "./e2e",
+  fullyParallel: true,
+  forbidOnly: true,
+  retries: 0,
+  workers: process.env.CI ? 1 : undefined,
+  globalTeardown: "./e2e/commercial-global-teardown.mjs",
+  reporter: [["list"], ["./scripts/commercial-e2e-reporter.mjs"]],
+  use: {
+    baseURL: COMMERCIAL_BASE_URL,
+    trace: "on-first-retry",
+    launchOptions: {
+      // Preconnect hints (the web-font links in the root route) open sockets without
+      // a request Playwright can route. Resolve only loopback names, so this
+      // journey cannot reach any other host at the network layer. Font requests
+      // themselves are stubbed in e2e/fixtures.ts.
+      args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost"],
+    },
+  },
+  projects: [
+    {
+      name: "desktop",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } },
+    },
+    {
+      name: "tablet",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 768, height: 900 } },
+    },
+    {
+      name: "mobile",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+      },
+    },
+  ],
+  webServer: {
+    command: "node scripts/e2e-preview-server.mjs",
+    url: COMMERCIAL_BASE_URL,
+    reuseExistingServer: false,
+    timeout: 120_000,
+  },
+});
+
+export default COMMERCIAL_E2E ? commercialConfig : authenticatedConfig;

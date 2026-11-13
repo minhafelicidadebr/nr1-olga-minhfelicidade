@@ -1,83 +1,28 @@
-# MATRIZ DE PROMOÇÃO DOS SERVIÇOS — PulsoLab NR-1
+# Matriz de promoção — jornada única
 
-## O que pode ser vendido e quando
+> **HISTÓRICO — NÃO PUBLICAR COMO TABELA DE OFERTAS.**
+> A fonte de verdade pública é `src/lib/services-catalog.ts`, consumida por `/services`.
 
-| Serviço                            | Pode promover agora? | Dados reais? | Condições                            |
-| ---------------------------------- | -------------------- | ------------ | ------------------------------------ |
-| Diagnóstico Executivo de Prontidão | ✅ Sim               | Não          | contrato, escopo, claims prudentes   |
-| Sprint de Governança e Implantação | ✅ Sim               | Não          | dados sintéticos/documentais         |
-| Buyer Trust & Procurement Pack     | ✅ Sim               | Não          | revisão jurídica e de segurança      |
-| Workshop de Arquitetura NR-1       | ✅ Sim               | Não          | sem diagnóstico real                 |
-| Design Partner Sintético           | ✅ Sim               | Não          | ambiente demo e contrato de codesign |
-| Preparação de Piloto               | ✅ Sim               | Não          | sem campanha real                    |
-| Treinamento de Administradores     | ✅ Sim               | Não          | ambiente staging/demo                |
-| Piloto Controlado                  | ⏳ Não ainda         | Sim          | release check verde e gates G0-G5    |
-| SaaS Assistido                     | ⏳ Não ainda         | Sim          | piloto + billing live + CS           |
-| Self-service amplo                 | ⛔ Não               | Sim          | escala, SLOs, incidentes comprovados |
+| Camada | Estado público | Regra |
+| --- | --- | --- |
+| A1 — Compreender | Entrada recomendada | Valor e prazo somente derivados do catálogo; dados sintéticos/documentais |
+| A2 — Preparar | Próxima etapa | Somente após A1 ou evidência equivalente validada em qualificação assistida |
+| A3 — Comprovar | Complemento opcional | Diligência de procurement, jurídico e compliance; sem certificação/auditoria/parecer |
+| B1–B4 | Condicionada | Gates operacionais e científicos; sem preço, prazo, contrato ou CTA público |
+| SaaS/plans | Não é oferta pública | Billing inativo; `/pricing` redireciona para a jornada |
 
----
+## Claims publicáveis
 
-## Sequência comercial
+- jornada assistida de prontidão e governança;
+- demonstração com dados sintéticos;
+- entregáveis, limites e valores “a partir” derivados do catálogo;
+- fases futuras dependentes de gates;
+- confirmação assistida de escopo e disponibilidade.
 
-1. Discovery
-2. Diagnóstico de Prontidão
-3. Sprint de Governança
-4. Design Partner Sintético
-5. Preparação de Piloto
-6. Conselho de Release
-7. Piloto Controlado
-8. SaaS Assistido
-9. Contrato anual
-10. Expansão
+## Claims não publicáveis
 
----
+Conformidade garantida, anonimato absoluto, resultado financeiro garantido, medo de multa/fiscalização, credenciais não verificadas, licença/aprovação científica pendente, RAG público, SLA, checkout ou assinatura SaaS contratável.
 
-## Pacote comercial mínimo (por serviço)
+## Benchmark
 
-- [ ] One-page da oferta
-- [ ] Escopo detalhado
-- [ ] Cronograma
-- [ ] Entregáveis
-- [ ] Limites (o que NÃO está incluído)
-- [ ] Responsabilidades (RACI simplificada)
-- [ ] Preço
-- [ ] Contrato
-- [ ] DPA (quando aplicável)
-- [ ] Success Plan
-- [ ] Evidência de ambiente (screenshots/demo)
-- [ ] Política de claims (permitidos/proibidos)
-- [ ] FAQ de segurança
-
----
-
-## Claims
-
-### Permitidos agora
-
-- "plataforma em pré-lançamento operacional controlado"
-- "ambiente demonstrativo com dados sintéticos"
-- "apoia a estruturação da gestão"
-- "jornada assistida de prontidão e governança"
-- "módulos em validação operacional"
-- "pilotos condicionados a gates"
-
-### Proibidos agora
-
-- "conformidade garantida"
-- "PGR automático"
-- "laudo automático"
-- "100% anônimo"
-- "SLA enterprise"
-- "produção validada"
-- "pronto para qualquer empresa"
-- "elimina risco"
-- "IA sem erro"
-
----
-
-## Implementação no código
-
-A landing page (`/`) e a página de planos (`/pricing`) já refletem os claims
-permitidos. O `StageBanner.tsx` exibe permanentemente o estado "DEMO SINTÉTICA"
-enquanto `productStage() === 'demo_sintetica'`. A transição para "piloto" ou
-"producao" é controlada por variável de ambiente (`VITE_PRODUCT_STAGE`).
+NEXA e DNF são exemplos externos de posicionamento/modelos comerciais, não média de mercado auditada e não serviços diretamente comparáveis a A1–A3. Eles não devem ser copiados para a página.

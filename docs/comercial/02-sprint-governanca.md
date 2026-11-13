@@ -1,50 +1,32 @@
-# Sprint de Governança e Implantação NR-1
+# A2 — Preparar: Sprint de Governança e Implantação
 
-**Serviço:** Pista A (receita segura imediata)
-**Pode promover:** ✅ Agora
-**Dados reais de trabalhadores:** Não
-**Duração típica:** 4-6 semanas
+> **Fonte pública única:** `src/lib/services-catalog.ts`.
+> Este documento é referência interna de escopo; não autoriza contratação nem publica valores alternativos.
 
----
+## Escopo
 
-## O que é
+A2 organiza responsáveis, decisões, arquitetura documental e critérios de prontidão usando informações documentais e demonstração sintética.
 
-Sprint intensivo para estruturar a governança interna necessária à gestão de
-riscos psicossociais — RACI, políticas, arquitetura de dados, plano de
-comunicação e readiness gate — usando dados sintéticos e documentais.
+## Entregáveis do catálogo
 
-## Entregáveis
+- Matriz de responsáveis e decisões;
+- arquitetura documental e fluxo de acesso;
+- checklist de privacidade e controles a validar;
+- plano de comunicação e decisões pendentes;
+- readiness gate com critérios explícitos.
 
-1. **Matriz RACI** customizada (DPO, SST, gestores, jurídico)
-2. **Política de governança** de saúde mental no trabalho
-3. **Arquitetura de dados** (fluxo de coleta, armazenamento, acesso)
-4. **Privacy readiness** (checklist LGPD, bases legais, subprocessadores)
-5. **Plano de comunicação** aos trabalhadores
-6. **Readiness gate** (critérios para abrir campanha real)
-7. **Blueprint de implantação** (staging → piloto → produção)
+## Pré-requisitos
 
-## O que NÃO está incluído
+A1 concluído ou evidência equivalente validada em qualificação assistida, sponsor executivo identificado e disponibilidade dos responsáveis pelas decisões.
 
-- Coleta real de respostas
-- Diagnóstico psicossocial
-- Campanha aberta
-- Claims de conformidade
-- SLA de produção
+## Limites
 
-## Investimento
+Não inclui coleta real de respostas, não abre campanha, não habilita uso real e não emite claims de conformidade.
 
-| Porte                        | Valor     |
-| ---------------------------- | --------- |
-| Até 200 colaboradores        | R$ 19.900 |
-| 200–1.000 colaboradores      | R$ 39.900 |
-| Acima de 1.000 colaboradores | R$ 59.900 |
+## Investimento e contratação
 
-Condições: pagamento em até 3x sem juros via Pix ou boleto.
-Proposta válida por 15 dias.
+O valor de referência “a partir” e o prazo vigente devem ser lidos exclusivamente do catálogo. O avanço só é considerado depois da qualificação assistida; escopo e disponibilidade são confirmados institucionalmente.
 
----
+## Histórico
 
-## Pós-sprint: próximos passos naturais
-
-→ Design Partner Sintético (Serviço 4)
-→ Preparação de Piloto (Serviço 5)
+Versões anteriores listavam portes, condições e ofertas posteriores fora da jornada A1–A3. Esses itens foram retirados da superfície comercial e não são fonte de verdade.

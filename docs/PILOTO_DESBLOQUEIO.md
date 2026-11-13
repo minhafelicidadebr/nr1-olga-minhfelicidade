@@ -1,4 +1,7 @@
-# CHECKLIST DE DESBLOQUEIO DO PILOTO — Dados Reais
+# HISTÓRICO — CHECKLIST DE DESBLOQUEIO DO PILOTO — Dados Reais
+
+> Não publicar como oferta. Este documento é um gate interno; B1–B4 permanecem sem preço e sem contratação pública até liberação documentada.
+
 
 **Objetivo:** virar a chave de DEMO SINTÉTICA → PILOTO CONTROLADO com dados
 reais de trabalhadores, com segurança regulatória, científica e operacional.
@@ -150,15 +153,12 @@ com a venda dos serviços da Pista A que não precisam de dados reais.
 
 ---
 
-## O que NÃO precisa esperar
+## O que permanece no escopo comercial sem coleta real
 
-Enquanto as fases correm, você pode (e deve) vender agora:
+Enquanto as fases condicionadas permanecem bloqueadas, a superfície `/services` pode registrar interesse nas opções A1–A3 derivadas do catálogo:
 
-- Diagnóstico de Prontidão (R$ 9.900)
-- Sprint de Governança (R$ 19.900)
-- Design Partner Sintético (R$ 14.900)
-- Buyer Trust Pack
-- Preparação de Piloto (R$ 7.900) — inclusive PARA o cliente que fará o piloto
+- A1 — Compreender, como entrada recomendada;
+- A2 — Preparar, somente após A1 ou evidência equivalente validada em qualificação assistida;
+- A3 — Comprovar, complemento opcional para procurement, jurídico e compliance.
 
-O Diagnóstico e a Sprint de Governança **produzem exatamente** as evidências das
-Fases 2-5 para o cliente-piloto. Vender esses serviços É trabalhar no desbloqueio.
+Os valores de referência são exibidos apenas como “a partir” no catálogo. Este checklist não autoriza contratação, não cria preço, não libera B1–B4 e não substitui qualquer registro documental exigido pelos gates.

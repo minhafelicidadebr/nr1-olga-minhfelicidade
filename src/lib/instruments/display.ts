@@ -1,23 +1,11 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Display do instrumento — rótulos derivados do Registry (fonte única)
 // ─────────────────────────────────────────────────────────────────────────────
-// PROBLEMA QUE ESTE MÓDULO RESOLVE (28/07/2026):
-// Havia três seletores de instrumento com informações contraditórias e
-// hardcoded:
-//   - `_authenticated.cycles.tsx`  → "COPSOQ Curto ~10min · 41q"
-//   - `_authenticated.company.tsx` → "COPSOQ II Versão Curta / 41 questões"
-//   - `signup.sst.tsx`             → "Curto (demo) · 16 dimensões-rótulo"
-//
-// Os dois primeiros prometiam 41/76/119 itens. O runtime, porém, renderiza
-// SEMPRE o DEMO_INSTRUMENT (16 itens) enquanto `cycles.instrument_version_id`
-// for NULL — que é o estado de todo ciclo criado pela UI hoje. É exatamente a
-// fratura descrita no ADR-0001: "O signup promete versões de 41/76/119/53 itens
-// que o runtime não diferencia."
-//
-// A correção: derivar contagem de itens, dimensões e status do MANIFESTO no
-// Instrument Registry, nunca de literais na UI. Quando não há manifesto
-// governado para uma opção, ela é marcada como indisponível em vez de exibir
-// um número que o produto não entrega.
+// O ciclo diferencia três coisas que não podem ser misturadas na interface:
+//   1. especificação nominal de um manifesto versionado;
+//   2. formulário que o ciclo está vinculado a renderizar;
+//   3. a amostra sintética de 16 itens usada pelo caminho demo/teste.
+// Nenhuma duração é estimada aqui sem fonte metodológica versionada.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { DEMO_INSTRUMENT } from "./demo-instrument";
@@ -56,68 +44,66 @@ const NAME_BY_ENUM: Record<CycleInstrument, string> = {
   srq20: "SRQ-20 · OMS",
 };
 
-/** Especificação metodológica publicada de cada versão (itens, dimensões, tempo). */
-export const INSTRUMENT_SPEC: Record<CycleInstrument, { items: number; dimensions: number; minutes: string }> = {
-  copsoq_short: { items: 40, dimensions: 23, minutes: "8–10" },
-  copsoq_medium: { items: 76, dimensions: 28, minutes: "15–20" },
-  copsoq_long: { items: 128, dimensions: 30, minutes: "25–35" },
-  copsoq_iii_brasil: { items: 53, dimensions: 25, minutes: "12–15" },
-  srq20: { items: 20, dimensions: 1, minutes: "3–5" },
-};
+/** Formulário que será efetivamente renderizado pelo ciclo. */
+export type RenderedInstrumentForm = "governed_manifest" | "synthetic_16_item_sample" | "srq20";
 
-/** Rótulo da especificação real do formulário, ex.: "76 itens · 28 dimensões · ~15–20 min". */
-export function instrumentSpecLabel(value: CycleInstrument): string {
-  const s = INSTRUMENT_SPEC[value];
-  return `${s.items} itens · ${s.dimensions} dimensões · ~${s.minutes} min`;
-}
-
-/** SRQ-20 tem 20 itens fixos, definidos em `src/lib/srq20.ts`. */
+/** Itens de SRQ-20 vêm da lista versionada em `src/lib/srq20.ts`. */
 const SRQ20_ITEM_COUNT = 20;
 
 export type InstrumentDisplay = {
   value: CycleInstrument;
   /** Nome da opção conforme o enum do ciclo. */
   label: string;
-  /** Status da versão no Registry, ou null quando não há manifesto. */
+  /** Status da versão nominal no Registry, ou null quando não há manifesto. */
   status: InstrumentStatus | null;
-  /** Itens que o respondente realmente verá ao abrir este ciclo hoje. */
+  /** Especificação nominal do manifesto correspondente ao enum. */
+  nominalItemCount: number | null;
+  nominalDimensionCount: number | null;
+  nominalManifestName: string | null;
+  /** Itens que o formulário efetivamente renderiza ao abrir este ciclo. */
   effectiveItemCount: number;
-  /** Dimensões do instrumento efetivamente renderizado. */
+  /** Dimensões do formulário efetivamente renderizado. */
   effectiveDimensionCount: number;
-  /** Nome do manifesto que será de fato renderizado. */
+  /** Nome do manifesto/formulário que será de fato renderizado. */
   effectiveManifestName: string;
-  /** Itens do manifesto governado correspondente, quando existe. */
+  /** Alias mantido para consumidores existentes: contagem nominal no Registry. */
   registryItemCount: number | null;
+  /** Identifica explicitamente o formulário renderizado. */
+  renderedForm: RenderedInstrumentForm;
+  /** 16 quando o caminho efetivo é a amostra demo; null nos demais caminhos. */
+  syntheticSampleItemCount: number | null;
   /** Pode ser usado em coleta real? Exige `production_approved`. */
   usableForRealCampaign: boolean;
-  /**
-   * `true` quando o rótulo escolhido NÃO corresponde ao que será renderizado —
-   * o caso hoje universal para as opções COPSOQ, que caem no DEMO_INSTRUMENT.
-   */
+  /** O rótulo nominal não corresponde ao formulário efetivamente renderizado. */
   nominalOnly: boolean;
   /** Explicação curta e honesta para exibir sob a opção. */
   hint: string;
 };
-
-/** Estimativa de duração: ~9s por item, arredondado para minutos. */
-export function estimateMinutes(itemCount: number): number {
-  return Math.max(1, Math.round((itemCount * 9) / 60));
-}
 
 function manifestFor(value: CycleInstrument): InstrumentManifest | undefined {
   const code = CODE_BY_ENUM[value];
   return code ? getInstrument(code) : undefined;
 }
 
-function dimensionCount(m: InstrumentManifest): number {
-  return m.dimensions.length;
+function dimensionCount(manifest: InstrumentManifest): number {
+  return manifest.dimensions.length;
+}
+
+function nominalFields(registry: InstrumentManifest | undefined) {
+  return {
+    nominalItemCount: registry ? registry.items.length : null,
+    nominalDimensionCount: registry ? registry.dimensions.length : null,
+    nominalManifestName: registry?.name ?? null,
+    registryItemCount: registry ? registry.items.length : null,
+    status: registry?.status ?? null,
+  };
 }
 
 /**
  * Constrói os metadados de exibição de uma opção de instrumento.
  *
  * `boundVersionId` reflete `cycles.instrument_version_id`. Quando ausente
- * (estado atual de todo ciclo criado pela UI), o respondente cai no caminho
+ * (estado atual de opções sem vínculo governado), o respondente cai no caminho
  * legado e recebe o DEMO_INSTRUMENT — e é isso que o hint informa.
  */
 export function describeInstrument(
@@ -126,8 +112,7 @@ export function describeInstrument(
 ): InstrumentDisplay {
   const label = NAME_BY_ENUM[value];
   const registry = manifestFor(value);
-  const registryItemCount = registry ? registry.items.length : null;
-  const status = registry ? registry.status : null;
+  const nominal = nominalFields(registry);
 
   // SRQ-20 não passa pelo Registry e tem renderer próprio com 20 itens fixos.
   if (value === "srq20") {
@@ -135,13 +120,18 @@ export function describeInstrument(
       value,
       label,
       status: null,
+      nominalItemCount: null,
+      nominalDimensionCount: null,
+      nominalManifestName: null,
       effectiveItemCount: SRQ20_ITEM_COUNT,
       effectiveDimensionCount: 1,
       effectiveManifestName: "SRQ-20 (OMS)",
       registryItemCount: null,
+      renderedForm: "srq20",
+      syntheticSampleItemCount: null,
       usableForRealCampaign: false,
       nominalOnly: false,
-      hint: `${SRQ20_ITEM_COUNT} itens · ~${estimateMinutes(SRQ20_ITEM_COUNT)}min · triagem de saúde mental, fora do motor de risco`,
+      hint: `${SRQ20_ITEM_COUNT} itens do formulário SRQ-20; triagem de saúde mental fora do motor de risco.`,
     };
   }
 
@@ -149,96 +139,84 @@ export function describeInstrument(
   const bound = boundVersionId ? listInstruments().find((m) => m.id === boundVersionId) : undefined;
 
   if (bound) {
-    const usable = bound.status === "production_approved";
     return {
       value,
       label,
+      ...nominal,
       status: bound.status,
       effectiveItemCount: bound.items.length,
       effectiveDimensionCount: dimensionCount(bound),
       effectiveManifestName: bound.name,
-      registryItemCount,
-      usableForRealCampaign: usable,
+      renderedForm: "governed_manifest",
+      syntheticSampleItemCount: null,
+      usableForRealCampaign: bound.status === "production_approved",
       nominalOnly: false,
-      hint: `${bound.items.length} itens · ${dimensionCount(bound)} dimensões · ~${estimateMinutes(bound.items.length)}min · versão ${bound.status}`,
+      hint: `${bound.items.length} itens e ${dimensionCount(bound)} dimensões no formulário vinculado; status da versão: ${bound.status}.`,
     };
   }
 
-  // Caminho legado (hoje universal): renderiza o DEMO_INSTRUMENT.
+  // Caminho legado: renderiza a amostra DEMO_INSTRUMENT, que é sintética.
   const demoItems = DEMO_INSTRUMENT.items.length;
   const demoDims = dimensionCount(DEMO_INSTRUMENT);
-
-  const registryNote =
-    registryItemCount != null
-      ? `Manifesto de ${registryItemCount} itens existe no Registry com status "${status}" e ainda não pode coletar.`
-      : "Não há manifesto registrado para esta versão.";
+  const registryNote = registry
+    ? `A especificação nominal registrada tem ${registry.items.length} itens e status "${registry.status}", mas não está vinculada a este ciclo. Ainda não pode coletar dados reais.`
+    : "Não há manifesto registrado para esta versão; a especificação nominal não é apresentada como operacional.";
 
   return {
     value,
     label,
-    status,
+    ...nominal,
     effectiveItemCount: demoItems,
     effectiveDimensionCount: demoDims,
     effectiveManifestName: DEMO_INSTRUMENT.name,
-    registryItemCount,
+    renderedForm: "synthetic_16_item_sample",
+    syntheticSampleItemCount: demoItems,
     usableForRealCampaign: false,
     nominalOnly: true,
-    hint: `Responde ${demoItems} itens (demonstração) · ~${estimateMinutes(demoItems)}min. ${registryNote}`,
+    hint: `Formulário renderizado: amostra sintética de ${demoItems} itens e ${demoDims} dimensões para demonstração/teste. ${registryNote}`,
   };
 }
 
 /** Lista completa de opções para os seletores da UI. */
 export function listInstrumentOptions(boundVersionId?: string | null): InstrumentDisplay[] {
-  return CYCLE_INSTRUMENTS.map((v) => describeInstrument(v, boundVersionId));
+  return CYCLE_INSTRUMENTS.map((value) => describeInstrument(value, boundVersionId));
 }
 
 /**
- * View-model da carta de instrumento em "Nova avaliação"
- * (`_authenticated.cycles.tsx`). Existe para que a decisão "este card
- * representa o COPSOQ II-Br canônico (40 itens/23 dimensões) ou o
- * fallback demo (16 itens)?" seja computada em UM lugar, testável sem
- * DOM, em vez de depender de um valor `boundVersionId` calculado
- * separadamente no componente e passado por fora — que é exatamente o
- * tipo de divergência entre a intenção do código e o que o componente
- * de fato renderiza que motivou esta função (MICRO-WAVE 29).
- *
- * A decisão de vínculo é interna a esta função: ela sempre resolve
- * `copsoq_short` contra `COPSOQ2_BR_SHORT_VERSION_ID`, nunca contra um
- * valor externo que o chamador poderia esquecer de repassar ou passar
- * incorretamente.
+ * View-model da carta de instrumento em "Nova avaliação".
+ * A carta canônica resolve internamente o vínculo BR-Short; demais opções
+ * permanecem nominal/demo conforme o Registry e o caminho de renderização real.
  */
 export type InstrumentCardViewModel = {
   title: string;
   itemsLabel: string;
   dimensionsLabel: string;
-  showDuration: boolean;
-  durationLabel: string | null;
+  showDuration: false;
+  durationLabel: null;
   description: string;
   nominalOnly: boolean;
   statusBadge: InstrumentStatus | null;
+  renderedForm: RenderedInstrumentForm;
 };
 
 export function describeInstrumentCard(value: CycleInstrument): InstrumentCardViewModel {
   const isCanonicalBrShortOption = value === "copsoq_short";
   const boundVersionId = isCanonicalBrShortOption ? COPSOQ2_BR_SHORT_CANONICAL_VERSION_ID : null;
-  const d = describeInstrument(value, boundVersionId);
-  const isCanonicalBrShort = isCanonicalBrShortOption && !d.nominalOnly;
+  const display = describeInstrument(value, boundVersionId);
+  const isCanonicalBrShort = isCanonicalBrShortOption && !display.nominalOnly;
 
   return {
-    title: isCanonicalBrShort ? "COPSOQ II-Br — Curto" : d.label,
-    itemsLabel: `${d.effectiveItemCount} itens`,
-    dimensionsLabel: `${d.effectiveDimensionCount} dimensões`,
-    // Nenhuma evidência governada de tempo de preenchimento existe para o
-    // canônico BR-40/23 especificamente — a heurística genérica
-    // (itemCount*9s) não é exibida para não inventar um número. Opções
-    // nominais/demo mantêm a estimativa, como antes desta correção.
-    showDuration: !isCanonicalBrShort,
-    durationLabel: isCanonicalBrShort ? null : `~${estimateMinutes(d.effectiveItemCount)}min`,
+    title: isCanonicalBrShort ? "COPSOQ II-Br — Curto" : display.label,
+    itemsLabel: `${display.effectiveItemCount} itens`,
+    dimensionsLabel: `${display.effectiveDimensionCount} dimensões`,
+    showDuration: false,
+    durationLabel: null,
     description: isCanonicalBrShort
-      ? "Versão brasileira curta configurada para esta avaliação. Ambiente permanece sintético enquanto a governança científica e de licenciamento não estiver concluída."
-      : d.hint,
-    nominalOnly: d.nominalOnly,
-    statusBadge: d.status,
+      ? `Versão brasileira curta configurada para esta avaliação: ${display.effectiveItemCount} itens e ${display.effectiveDimensionCount} dimensões. O ambiente permanece sintético enquanto a governança científica e de licenciamento não estiver concluída.`
+      : display.hint,
+    nominalOnly: display.nominalOnly,
+    statusBadge: display.status,
+    renderedForm: display.renderedForm,
   };
 }
 

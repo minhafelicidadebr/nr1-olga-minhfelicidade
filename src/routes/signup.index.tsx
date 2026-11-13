@@ -37,7 +37,7 @@ const personas = [
   {
     to: "/signup/collaborator" as const,
     title: "Colaborador",
-    desc: "Responda à pesquisa COPSOQ II de forma 100% anônima — sem cadastro, com o link do seu RH",
+    desc: "Acesso de participação condicionado a convite e aos requisitos documentados; não use dados reais nesta demonstração.",
     icon: UserCircle2,
     accent: "from-amber-500/20 to-amber-500/5",
   },
@@ -60,13 +60,13 @@ function SignupPersona() {
             Gestão de Riscos <span className="text-primary">Psicossociais</span>
           </h1>
           <p className="mt-4 max-w-md text-sm text-muted-foreground">
-            Plataforma científica para mensuração, aprendizagem e transformação do bem-estar
-            organizacional com IA e instrumentos validados internacionalmente.
+            Ambiente de demonstração para organizar contexto e decisões de governança. As fases
+            futuras dependem de gates operacionais e científicos.
           </p>
           <div className="mt-8 grid grid-cols-3 gap-3">
             {[
-              { t: "COPSOQ II", s: "Validado 40+ países" },
-              { t: "NR-1 Gestão", s: "Deadline 05/2026" },
+              { t: "Demonstração", s: "Dados sintéticos" },
+              { t: "NR-1", s: "Gates pendentes" },
               { t: "Multi-persona", s: "SST · RH · Colab." },
             ].map((c) => (
               <div

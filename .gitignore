@@ -48,3 +48,5 @@ e2e/.auth/
 playwright-report/
 test-results/
 blob-report/
+# Commercial E2E report written by scripts/commercial-e2e-reporter.mjs: CI uploads it, it is never versioned
+artifacts/

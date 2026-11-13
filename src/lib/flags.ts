@@ -78,6 +78,21 @@ const REAL_OPERATION_FLAGS = [
   "FLAG_OFFICIAL_DOCUMENTS",
 ] as const;
 
+export type RealOperationFlag = (typeof REAL_OPERATION_FLAGS)[number];
+
+/**
+ * Flags de operação real habilitadas na configuração. SOMENTE exibição (banner):
+ * ler esta lista não concede permissão e não altera o estágio nem o gate de demo.
+ */
+export function enabledRealOperationFlagsFrom(env: EnvSource): RealOperationFlag[] {
+  return REAL_OPERATION_FLAGS.filter((f) => readFlagFrom(env, f));
+}
+
+/** Versão do ambiente corrente de `enabledRealOperationFlagsFrom`. */
+export function enabledRealOperationFlags(): RealOperationFlag[] {
+  return enabledRealOperationFlagsFrom(ambientEnv());
+}
+
 /** Versão injetável de `isSyntheticDemo`. */
 export function isSyntheticDemoFrom(env: EnvSource): boolean {
   return (

@@ -55,6 +55,47 @@ const TRACK_S_ENV_FILE = ".env.track-s.local";
 const HISTORIC_PROJECT_REF = "taoxjkinvloceuoqewci";
 
 /**
+ * COMMERCIAL_E2E (build:e2e / test:e2e:commercial, ligado SOMENTE por
+ * scripts/with-local-e2e-env.mjs): backend loopback efemero + chave sintetica.
+ * Valores identicos aos de scripts/check-e2e-network-safety.mjs (o scanner
+ * check:commercial:network confere essa igualdade). Fora desse modo nada aqui
+ * muda a resolucao: os modes ordinarios mantem a precedencia e o fallback
+ * publico acima, exatamente como na main.
+ */
+const COMMERCIAL_E2E_URL = "http://127.0.0.1:54321";
+const COMMERCIAL_E2E_KEY = "e2e-local-publishable-key";
+const COMMERCIAL_E2E_FORBIDDEN_ENV = [
+  "SUPABASE_SERVICE_ROLE_KEY",
+  "VITE_SUPABASE_SERVICE_ROLE_KEY",
+  "SUPABASE_ACCESS_TOKEN",
+  "SUPABASE_DB_PASSWORD",
+  "LOVABLE_API_KEY",
+  "OPENAI_API_KEY",
+  "ANTHROPIC_API_KEY",
+  "AI_GATEWAY_API_KEY",
+];
+
+/**
+ * Fail-closed do E2E comercial: aborta o build ANTES de gerar o bundle se o
+ * backend resolvido nao for exatamente o loopback sintetico (isso inclui o caso
+ * de VITE_* ausentes, em que a resolucao ordinaria cairia no fallback publico),
+ * ou se houver credencial privilegiada/gateway no ambiente.
+ */
+function assertCommercialE2EBackend(url: string, key: string): void {
+  if (url !== COMMERCIAL_E2E_URL || key !== COMMERCIAL_E2E_KEY) {
+    throw new Error(
+      "[commercial-e2e] build abortado: o E2E comercial exige o backend loopback " +
+        `${COMMERCIAL_E2E_URL} e a chave sintetica; nenhum fallback e permitido neste modo.`,
+    );
+  }
+  for (const name of COMMERCIAL_E2E_FORBIDDEN_ENV) {
+    if (process.env[name]) {
+      throw new Error(`[commercial-e2e] build abortado: credencial ${name} nao e permitida.`);
+    }
+  }
+}
+
+/**
  * Lê UM arquivo dotenv. Existe porque `loadEnv` do Vite MESCLA
  * `.env` + `.env.local` + `.env.<mode>` + `.env.<mode>.local`, e `.env` é
  * carregado em QUALQUER mode.
@@ -134,6 +175,9 @@ function resolvePublicBackend(mode: string): { url: string; key: string } {
     process.env.SUPABASE_PUBLISHABLE_KEY ||
     FALLBACK_BACKEND_KEY;
 
+  // E2E comercial: sem excecao para o fallback publico (ver assertCommercialE2EBackend).
+  if (process.env.COMMERCIAL_E2E === "1") assertCommercialE2EBackend(url, key);
+
   return { url, key };
 }
 
@@ -152,9 +196,13 @@ export default async (env: ConfigEnv) => {
         "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(key),
         "process.env.SUPABASE_URL": JSON.stringify(url),
         "process.env.SUPABASE_PUBLISHABLE_KEY": JSON.stringify(key),
-        // MVP oficial: estágio declarado "piloto" (piloto controlado assistido).
-        // Flags de operação real continuam fail-closed e independentes.
-        "import.meta.env.VITE_PRODUCT_STAGE": JSON.stringify(process.env.VITE_PRODUCT_STAGE || "piloto"),
+        // SHA/identificador público (não secreto) do build. Vazio mantém a
+        // disponibilidade comercial fail-closed (`interest_only`).
+        "import.meta.env.VITE_BUILD_COMMIT": JSON.stringify(process.env.VITE_BUILD_COMMIT || ""),
+        // VITE_PRODUCT_STAGE NÃO tem default técnico aqui (a main definia
+        // "piloto"). Ausente/inválido resolve para `demo_sintetica` em
+        // src/lib/flags.ts; um estágio declarado vem só do ambiente e nunca
+        // substitui os gates de campanha, risco e documentos.
       },
     },
   })(env);
