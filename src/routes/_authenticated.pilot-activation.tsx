@@ -6,6 +6,8 @@ import { CheckCircle2, Circle, Clock, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { rpcArgsWithNulls } from "@/lib/supabase-rpc-args";
 import { PilotStateBanner } from "@/components/PilotStateBanner";
+import { RealClientOperationKit } from "@/components/RealClientOperationKit";
+import { canActivateRealCycle, hasReviewEvidence } from "@/lib/real-client-operation";
 import { amIPlatformAdmin } from "@/lib/leads.functions";
 import {
   usePilotRuntimeState,
@@ -15,6 +17,14 @@ import {
 } from "@/lib/pilot-runtime-state";
 
 export const Route = createFileRoute("/_authenticated/pilot-activation")({
+  head: () => ({ meta: [
+    { title: "Operação real NR-1 | Instituto Felicidade para Todos" },
+    { name: "description", content: "Prepare serviços, privacidade e ativação explícita de ciclos reais de avaliação NR-1." },
+    { property: "og:title", content: "Operação real NR-1" },
+    { property: "og:description", content: "Roteiro assistido de serviços e preparação da avaliação real." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: PilotActivationPage,
 });
 
@@ -53,7 +63,7 @@ type Activation = {
 };
 type Cycle = { id: string; name: string; status: string; instrument_version_id: string | null };
 type RetentionPolicy = { id: string; policy_version: string };
-type Org = { id: string; name: string; headcount: number; sectors: string[] };
+type Org = { id: string; name: string; cnpj: string | null; headcount: number; sectors: string[] };
 
 function StepIcon({ status }: { status: StepStatus }) {
   if (status === "done") return <CheckCircle2 className="h-5 w-5 text-emerald-600" />;
@@ -106,7 +116,11 @@ function PilotActivationPage() {
   const isPlatformAdminFn = useServerFn(amIPlatformAdmin);
   const [consentDocId, setConsentDocId] = useState("");
   const [privacyDocId, setPrivacyDocId] = useState("");
-  const [retentionDays, setRetentionDays] = useState("365");
+  const [retentionDays, setRetentionDays] = useState("");
+  const [retentionBasis, setRetentionBasis] = useState("");
+  const [reviewReference, setReviewReference] = useState("");
+  const [reviewConfirmed, setReviewConfirmed] = useState(false);
+  const [activationConfirmed, setActivationConfirmed] = useState(false);
   const [revokeReason, setRevokeReason] = useState("");
   const [showConsentSetup, setShowConsentSetup] = useState(false);
 
@@ -125,7 +139,7 @@ function PilotActivationPage() {
       if (!profile?.organization_id) return null;
       const { data, error } = await supabase
         .from("organizations")
-        .select("id, name, headcount, sectors")
+        .select("id, name, cnpj, headcount, sectors")
         .eq("id", profile.organization_id)
         .single();
       if (error) throw error;
@@ -268,12 +282,13 @@ function PilotActivationPage() {
       if (!Number.isInteger(days) || days <= 0) {
         throw new Error("Informe um número de dias válido.");
       }
+      if (!retentionBasis.trim()) throw new Error("Informe a base legal revisada pelo encarregado/jurídico.");
       if (!org.data) throw new Error("Empresa não encontrada.");
       const { data: newPolicyId, error } = await supabase.rpc("create_retention_policy", {
         _organization_id: org.data.id,
         _policy_version: `pilot-${new Date().toISOString().slice(0, 10)}`,
         _retention_period: `${days} days`,
-        _legal_basis: "Consentimento do titular e obrigação legal NR-1",
+        _legal_basis: retentionBasis.trim(),
       });
       if (error) throw error;
       if (activation) {
@@ -301,13 +316,31 @@ function PilotActivationPage() {
 
   const submitForApproval = useMutation({
     mutationFn: async (activationId: string) => {
+      if (!hasReviewEvidence(reviewReference, reviewConfirmed)) {
+        throw new Error("Confirme a revisão e informe a referência da evidência.");
+      }
       const { error } = await supabase.rpc("approve_pilot_activation", {
         _activation_id: activationId,
-        _evidence: { note: "Revisão de privacidade concluída pela preparação do piloto." },
+        _evidence: { reference: reviewReference.trim(), reviewed: true },
       });
       if (error) throw error;
     },
     onSuccess: refresh,
+  });
+
+  const activate = useMutation({
+    mutationFn: async () => {
+      if (!activation || !canActivateRealCycle(runtime.data, activationConfirmed)) {
+        throw new Error("Abra o ciclo, conclua os requisitos e confirme a autorização antes de ativar.");
+      }
+      const { error } = await supabase.rpc("activate_pilot", { _activation_id: activation.id });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      refresh();
+      qc.invalidateQueries({ queryKey: ["pilot-eligible-cycles"] });
+      setActivationConfirmed(false);
+    },
   });
 
   const revoke = useMutation({
@@ -355,7 +388,8 @@ function PilotActivationPage() {
       : !instrumentReady
         ? "waiting_platform"
         : "current";
-  const step6Status: StepStatus = pilotReady ? "done" : "locked";
+  const pilotActive = r?.runtime_state === "PILOT_ACTIVE";
+  const step6Status: StepStatus = pilotActive ? "done" : pilotReady ? "current" : "locked";
 
   return (
     <div className="px-6 py-10 sm:px-10">
@@ -374,6 +408,10 @@ function PilotActivationPage() {
         </p>
       </header>
 
+      <RealClientOperationKit organization={org.data?.name ?? ""} cnpj={org.data?.cnpj ?? ""} cycle={selectedCycle?.name ?? ""} />
+      {[org.error, cycles.error, activations.error, documents.error, policies.error, runtime.error].some(Boolean) && (
+        <p role="alert" className="mt-4 rounded-xl border border-destructive/30 p-4 text-sm text-destructive">Não foi possível verificar todos os requisitos. Atualize a página antes de aprovar ou ativar a coleta.</p>
+      )}
       <div className="mt-6 space-y-4">
         <Step
           index={1}
@@ -528,7 +566,7 @@ function PilotActivationPage() {
           explanation={
             retentionReady
               ? "Política de retenção de dados anexada a esta avaliação."
-              : "Defina por quanto tempo os dados desta avaliação serão retidos antes de exclusão automática."
+              : "Defina prazo e base legal com o encarregado/jurídico. A política registrada não comprova que a exclusão foi executada; acompanhe o descarte na área de retenção."
           }
         >
           {step4Status === "current" && (
@@ -550,6 +588,9 @@ function PilotActivationPage() {
                   </select>
                 </label>
               )}
+              <label className="block text-xs">Base legal revisada para a retenção
+                <input value={retentionBasis} onChange={(e) => setRetentionBasis(e.target.value)} className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2" />
+              </label>
               <div className="flex flex-wrap items-end gap-2">
                 <label className="text-xs">
                   Ou crie uma nova — reter por (dias)
@@ -563,7 +604,7 @@ function PilotActivationPage() {
                 </label>
                 <button
                   onClick={() => oneClickRetention.mutate()}
-                  disabled={oneClickRetention.isPending}
+                  disabled={!retentionBasis.trim() || !retentionDays || oneClickRetention.isPending}
                   className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                 >
                   Confirmar retenção
@@ -604,13 +645,14 @@ function PilotActivationPage() {
             />
           )}
           {step5Status === "current" && activation && (
-            <button
-              onClick={() => submitForApproval.mutate(activation.id)}
-              disabled={submitForApproval.isPending}
-              className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-            >
-              Enviar para aprovação
-            </button>
+            <div className="space-y-3">
+              <p className="text-xs text-muted-foreground">A aprovação é registrada pelo usuário com papel de encarregado/DPO, após revisão efetiva. Não é uma solicitação de revisão automática.</p>
+              <label className="block text-xs">Referência da evidência de revisão
+                <input value={reviewReference} onChange={(e) => setReviewReference(e.target.value)} placeholder="Código ou link do parecer revisado" className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2" />
+              </label>
+              <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={reviewConfirmed} onChange={(e) => setReviewConfirmed(e.target.checked)} className="mt-1" />Confirmo que revisei a privacidade e os documentos deste ciclo.</label>
+              <button onClick={() => submitForApproval.mutate(activation.id)} disabled={!hasReviewEvidence(reviewReference, reviewConfirmed) || submitForApproval.isPending} className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">Registrar aprovação do DPO</button>
+            </div>
           )}
           {submitForApproval.error && (
             <p className="mt-2 text-sm text-destructive">
@@ -642,11 +684,23 @@ function PilotActivationPage() {
           title="Pronto para iniciar"
           status={step6Status}
           explanation={
-            pilotReady
-              ? "Preparação concluída. A ativação da coleta com trabalhadores reais é o próximo passo, feita por uma pessoa autorizada, fora desta tela."
-              : "Esta etapa é concluída automaticamente quando todas as anteriores estiverem prontas."
+            pilotActive
+              ? "Coleta real habilitada para este ciclo. Acompanhe a participação e realize a devolutiva agregada."
+              : pilotReady
+                ? "Requisitos preparados. Abra o ciclo em Avaliações e confirme a autorização explícita para iniciar."
+                : "Conclua os requisitos anteriores. Nenhuma coleta real é ativada automaticamente."
           }
-        />
+        >
+          {pilotReady && (
+            <div className="space-y-3">
+              <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={activationConfirmed} onChange={(e) => setActivationConfirmed(e.target.checked)} className="mt-1" />Autorizo iniciar a coleta real deste ciclo, com as versões de privacidade e retenção revisadas.</label>
+              {r?.cycle_status !== "open" && <Link to="/cycles" className="block text-sm text-primary underline">Abrir ciclo em Avaliações antes de ativar</Link>}
+              <button onClick={() => activate.mutate()} disabled={!canActivateRealCycle(r, activationConfirmed) || activate.isPending} className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{activate.isPending ? "Ativando…" : "Ativar coleta real deste ciclo"}</button>
+            </div>
+          )}
+          {activate.error && <p role="alert" className="mt-2 text-sm text-destructive">Não foi possível ativar. Confirme os requisitos e sua permissão de responsável autorizado.</p>}
+          {pilotActive && <Link to="/cycles" className="inline-flex rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Acompanhar avaliação real</Link>}
+        </Step>
       </div>
 
       {r && (
@@ -684,6 +738,7 @@ function ConsentSetupPanel({
   const [documentType, setDocumentType] = useState<"consent" | "privacy_notice">("consent");
   const [version, setVersion] = useState("");
   const [reference, setReference] = useState("");
+  const [reviewed, setReviewed] = useState(false);
 
   return (
     <div className="space-y-3 rounded-xl border border-dashed border-border bg-secondary/30 p-4">
@@ -713,7 +768,7 @@ function ConsentSetupPanel({
           />
         </label>
         <label className="text-xs">
-          Referência da revisão (opcional)
+          Referência da versão integral revisada
           <input
             value={reference}
             onChange={(e) => setReference(e.target.value)}
@@ -722,11 +777,12 @@ function ConsentSetupPanel({
           />
         </label>
       </div>
+      <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} className="mt-1" />Confirmo que a versão integral foi revisada e está disponível na referência informada.</label>
       {error && <p className="text-sm text-destructive">{error}</p>}
       <div className="flex flex-wrap gap-2">
         <button
           onClick={() => onCreate({ documentType, version, reference })}
-          disabled={!version.trim() || isPending}
+          disabled={!version.trim() || !hasReviewEvidence(reference, reviewed) || isPending}
           className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
         >
           Registrar e publicar esta versão
